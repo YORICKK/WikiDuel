@@ -1269,7 +1269,8 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
   var q = window.__wdErr = [], seen = {}, count = 0;
   function add(msg, src, line, col, stack) {
     // Erreurs des extensions installées dans le navigateur (MetaMask, bloqueurs…) : pas des erreurs du jeu.
-    if (/(chrome|moz|safari|safari-web|ms-browser)-extension:\/\//.test(String(src || '') + ' ' + String(stack || ''))) return;
+    // Navigateurs intégrés (Instagram, Facebook) et bugs connus de Safari : pas des erreurs du jeu.
+    if (/(chrome|moz|safari|safari-web|ms-browser)-extension:\/\/|iabjs:\/\/|Java object is gone|_AutofillCallbackHandler|Indexed Database server/.test(String(msg || '') + ' ' + String(src || '') + ' ' + String(stack || ''))) return;
     msg = String(msg || 'Erreur inconnue').slice(0, 300);
     var key = msg + '|' + line;
     if (seen[key] || count >= 20) return; // pas de doublons, 20 erreurs max par visite

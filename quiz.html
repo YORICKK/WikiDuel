@@ -259,7 +259,8 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
 (function () {
   var q = window.__wdErr = [], seen = {}, count = 0;
   function add(msg, src, line, col, stack) {
-    if (/(chrome|moz|safari|safari-web|ms-browser)-extension:\/\//.test(String(src || '') + ' ' + String(stack || ''))) return;
+    // Navigateurs intégrés (Instagram, Facebook) et bugs connus de Safari : pas des erreurs du jeu.
+    if (/(chrome|moz|safari|safari-web|ms-browser)-extension:\/\/|iabjs:\/\/|Java object is gone|_AutofillCallbackHandler|Indexed Database server/.test(String(msg || '') + ' ' + String(src || '') + ' ' + String(stack || ''))) return;
     msg = String(msg || 'Erreur inconnue').slice(0, 300);
     var key = msg + '|' + line;
     if (seen[key] || count >= 20) return;

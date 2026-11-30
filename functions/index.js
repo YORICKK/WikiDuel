@@ -1085,8 +1085,12 @@ exports.defisPage = onRequest({ region: 'europe-west1' }, async (req, res) => {
 /* ===================== Erreurs des joueurs ===================== */
 // Chaque erreur envoyée par un téléphone (errors/<id>) est réécrite dans les journaux Google Cloud
 // sous forme d'erreur : elle apparaît dans Error Reporting, qui peut envoyer une alerte par e-mail.
+// Erreurs qui ne viennent pas du jeu : navigateurs intégrés d'Instagram et Facebook, bugs connus de Safari.
+const ERR_NOISE = /(chrome|moz|safari|safari-web|ms-browser)-extension:\/\/|iabjs:\/\/|Java object is gone|_AutofillCallbackHandler|Indexed Database server/;
+const isNoise = e => ERR_NOISE.test(String(e.msg || '') + ' ' + String(e.src || '') + ' ' + String(e.stack || ''));
 exports.logClientError = onValueCreated(Object.assign({ ref: '/errors/{id}' }, DB_OPTS), async event => {
   const e = event.data.val() || {};
+  if (isNoise(e)) return;
   const err = new Error('[Joueur] ' + String(e.msg || 'Erreur inconnue'));
   err.stack = '[Joueur] ' + String(e.msg || '') + '\n' + (e.stack || ('    at ' + (e.src || 'page') + ':' + (e.line || 0) + ':' + (e.col || 0)));
   logger.error(err, { page: e.page, ecran: e.screen, navigateur: e.ua, uid: e.uid, id: event.params.id });
@@ -1388,7 +1392,7 @@ exports.adminStats = onCall({ region: 'europe-west1', memory: '512MiB' }, async 
 
   const buys = []; Object.values(purchases).forEach(p => Object.values(p || {}).forEach(x => buys.push(x)));
   const real = buys.filter(x => x.livemode);
-  const errs = Object.values(errors).filter(e => e && e.at).sort((x, y) => y.at - x.at);
+  const errs = Object.values(errors).filter(e => e && e.at && !isNoise(e)).sort((x, y) => y.at - x.at);
 
   const list = accounts.filter(u => u.google).sort((x, y) => x.created - y.created).map(u => {
     const p = users[u.uid] || {};
