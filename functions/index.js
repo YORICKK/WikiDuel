@@ -860,6 +860,8 @@ const THEME_DAYS = {
   '12-31': { name: 'Saint-Sylvestre', emoji: '🎆', targets: ['Feu d\'artifice', 'Champagne (AOC)', 'Saint-Sylvestre', 'Réveillon', 'Minuit'] },
   '01-01': { name: 'Nouvel An', emoji: '🥂', targets: ['Nouvel An', 'Calendrier grégorien', 'Feu d\'artifice', 'Janvier', 'Janus'] },
   '02-14': { name: 'Saint-Valentin', emoji: '❤️', targets: ['Saint-Valentin', 'Amour', 'Cupidon', 'Rose', 'Roméo et Juliette'] },
+  '03-17': { name: 'Saint-Patrick', emoji: '☘️', targets: ['Fête de la Saint-Patrick', 'Patrick d\'Irlande', 'Irlande (pays)', 'Trèfle'] },
+  '05-01': { name: 'Fête du Travail', emoji: '🌼', targets: ['Fête du Travail', 'Muguet de mai', 'Muguet'] },
   '03-14': { name: 'Journée de Pi', emoji: 'π', targets: ['Pi', 'Archimède', 'Cercle', 'Nombre irrationnel'] },
   '04-01': { name: 'Poisson d\'avril', emoji: '🐟', targets: ['Poisson d\'avril', 'Canular', 'Humour'] },
   '05-04': { name: 'Star Wars Day', emoji: '✨', targets: ['Star Wars', 'Dark Vador', 'Sabre laser', 'Yoda'] },
@@ -874,9 +876,15 @@ function easterDate(y) {
   const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
   return String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
 }
+// Nouvel An chinois (calendrier lunaire : dates tirées des tables officielles).
+const CHINESE_NEW_YEAR = ['2027-02-06', '2028-01-26', '2029-02-13', '2030-02-03', '2031-01-23', '2032-02-11', '2033-01-31', '2034-02-19', '2035-02-08'];
+// Fête des mères en Suisse : 2e dimanche de mai.
+function mothersDay(y) { const first = new Date(Date.UTC(y, 4, 1)).getUTCDay(); return '05-' + String(1 + (7 - first) % 7 + 7).padStart(2, '0'); }
 function themeOf(date) {
   const md = date.slice(5);
   if (md === easterDate(+date.slice(0, 4))) return { name: 'Pâques', emoji: '🐣', targets: ['Pâques', 'Œuf de Pâques', 'Lapin de Pâques', 'Chocolat', 'Cloches de Pâques'] };
+  if (CHINESE_NEW_YEAR.includes(date)) return { name: 'Nouvel An chinois', emoji: '🐉', targets: ['Nouvel An chinois', 'Calendrier chinois', 'Dragon oriental', 'Lanterne chinoise', 'Astrologie chinoise'] };
+  if (md === mothersDay(+date.slice(0, 4))) return { name: 'Fête des mères', emoji: '💐', targets: ['Fête des Mères', 'Mère', 'Maternité'] };
   return THEME_DAYS[md] || null;
 }
 function zurichMidnightOf(date) {
