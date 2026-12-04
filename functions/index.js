@@ -854,6 +854,7 @@ exports.dailyGhosts = onSchedule({ schedule: 'every day 00:10', timeZone: 'Europ
 const THEME_DAYS = {
   '10-31': { name: 'Halloween', emoji: '🎃', targets: ['Halloween', 'Citrouille', 'Vampire', 'Sorcellerie', 'Fantôme', 'Dracula', 'Loup-garou', 'Zombie', 'Squelette humain', 'Chauve-souris'] },
   '12-06': { name: 'Saint-Nicolas', emoji: '🎅', targets: ['Nicolas de Myre', 'Père Fouettard', 'Pain d\'épices', 'Mandarine'] },
+  '12-12': { name: 'Fête de l\'Escalade', emoji: '🛡️', targets: ['Escalade (Genève)'] },
   '12-24': { name: 'Réveillon de Noël', emoji: '🎄', targets: ['Noël', 'Père Noël', 'Sapin de Noël', 'Renne', 'Bûche de Noël', 'Nativité', 'Crèche de Noël', 'Calendrier de l\'Avent'] },
   '12-25': { name: 'Noël', emoji: '🎄', targets: ['Noël', 'Père Noël', 'Sapin de Noël', 'Renne', 'Nativité', 'Marché de Noël', 'Cadeau', 'Gui (plante)'] },
   '12-31': { name: 'Saint-Sylvestre', emoji: '🎆', targets: ['Feu d\'artifice', 'Champagne (AOC)', 'Saint-Sylvestre', 'Réveillon', 'Minuit'] },
