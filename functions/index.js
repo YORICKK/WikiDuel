@@ -321,7 +321,7 @@ async function quizWeekAdd(uid, score, name) {
 
 /* ===================== Succès (catégories de badges) ===================== */
 // Toutes les heures : classe les badges qui ne le sont pas encore (rattrapage, et si Wikidata était indisponible).
-exports.classifyBadges = onSchedule({ schedule: 'every 60 minutes', region: 'europe-west1', timeoutSeconds: 300 }, async () => {
+async function jobClassifyBadges() { // lancée par « tick »
   if (!db) db = admin.database();
   const all = (await db.ref('badgeOwners').once('value')).val() || {};
   const todo = Object.keys(all).filter(k => all[k] && all[k].t && all[k].c === undefined).slice(0, 400);
@@ -330,7 +330,7 @@ exports.classifyBadges = onSchedule({ schedule: 'every 60 minutes', region: 'eur
   const upd = {}; todo.forEach(k => { upd['badgeOwners/' + k + '/c'] = (cats[all[k].t] || []).join(','); });
   await db.ref().update(upd);
   logger.info('Badges classés', { n: todo.length });
-});
+}
 // Compte, pour chaque succès, le nombre de badges différents du joueur dans la catégorie.
 async function achievementCounts(uid) {
   const [mine, owners] = await Promise.all([db.ref('badges/' + uid).once('value'), db.ref('badgeOwners').once('value')]);
@@ -478,7 +478,7 @@ async function closeAuction(id) {
   await db.ref('auctions/' + id).update({ status: 'unsold', closedAt: now });
   return 'invendu';
 }
-exports.closeAuctions = onSchedule({ schedule: 'every 5 minutes', region: 'europe-west1' }, async () => {
+async function jobCloseAuctions() { // lancée par « tick »
   if (!db) db = admin.database();
   const snap = await db.ref('auctions').orderByChild('status').equalTo('open').once('value');
   const due = []; snap.forEach(c => { if ((c.val() || {}).endsAt <= Date.now()) due.push(c.key); });
@@ -487,7 +487,7 @@ exports.closeAuctions = onSchedule({ schedule: 'every 5 minutes', region: 'europ
   const old = await db.ref('auctions').orderByChild('closedAt').endAt(Date.now() - 7 * 864e5).limitToFirst(500).once('value');
   const upd = {}; old.forEach(c => { if (c.val() && c.val().closedAt) upd['auctions/' + c.key] = null; });
   if (Object.keys(upd).length) await db.ref().update(upd);
-});
+}
 exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
   const v = event.data.val() || {};
@@ -837,7 +837,7 @@ async function addDailyGhost(date) {
   await db.ref('daily/' + date + '/ghosted').set(true);
   return best ? best.name : '(aucune réussite)';
 }
-exports.dailyGhosts = onSchedule({ schedule: 'every day 00:10', timeZone: 'Europe/Zurich', region: 'europe-west1' }, async () => {
+async function jobDailyGhosts() { // lancée par « tick »
   if (!db) db = admin.database();
   // Les 7 derniers jours (rattrape un jour manqué) ; chaque défi n'est traité qu'une fois (daily/<date>/ghosted).
   for (let i = 1; i <= 7; i++) {
@@ -845,7 +845,7 @@ exports.dailyGhosts = onSchedule({ schedule: 'every day 00:10', timeZone: 'Europ
     const who = await addDailyGhost(date);
     if (who) logger.info('Fantôme du défi du jour ajouté', { date, meilleur: who });
   }
-});
+}
 
 /* ===================== Défis du jour automatiques (et jours thématiques) ===================== */
 // Chaque soir, le serveur s'assure que les défis de demain et d'après-demain existent, et les crée sinon.
@@ -971,11 +971,11 @@ async function planDays(days) {
   }
   return made;
 }
-exports.planDaily = onSchedule({ schedule: 'every day 21:00', timeZone: 'Europe/Zurich', region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB' }, async () => {
+async function jobPlanDaily() { // lancée par « tick »
   if (!db) db = admin.database();
   const made = await planDays(2);
   logger.info('Défis du jour préparés', { crees: made });
-});
+}
 // Les jours thématiques déjà programmés à l'avance reçoivent aussi leur thème (affichage seulement).
 exports.planDailyNow = onCall({ region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB' }, async req => {
   if (!db) db = admin.database();
@@ -1140,7 +1140,7 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async req => {
 
 /* ===================== Nettoyage quotidien (politique de confidentialité) ===================== */
 // Salons, résultats et chemins : supprimés après 30 jours. File d'attente et appariements : après 1 jour.
-exports.cleanup = onSchedule({ schedule: 'every day 04:00', timeZone: 'Europe/Zurich', region: 'europe-west1' }, async () => {
+async function jobCleanup() { // lancée par « tick »
   if (!db) db = admin.database();
   const now = Date.now();
   const roomCutoff = now - 30 * 864e5, dayCutoff = now - 864e5;
@@ -1163,7 +1163,7 @@ exports.cleanup = onSchedule({ schedule: 'every day 04:00', timeZone: 'Europe/Zu
   const n = Object.keys(upd).length;
   if (n) await db.ref().update(upd);
   logger.info('Nettoyage quotidien', { suppressions: n });
-});
+}
 
 /* ===================== Salons abandonnés ===================== */
 // Salon pas terminé (salle d'attente ou partie en cours) où plus personne n'est en ligne :
@@ -1185,7 +1185,7 @@ function idleRoomUpdates(rooms, now) {
   });
   return upd;
 }
-exports.closeIdleRooms = onSchedule({ schedule: 'every 15 minutes', region: 'europe-west1' }, async () => {
+async function jobCloseIdleRooms() { // lancée par « tick »
   if (!db) db = admin.database();
   const snaps = await Promise.all(['lobby', 'playing'].map(s => db.ref('rooms').orderByChild('status').equalTo(s).once('value')));
   const rooms = Object.assign({}, ...snaps.map(s => s.val() || {}));
@@ -1193,7 +1193,7 @@ exports.closeIdleRooms = onSchedule({ schedule: 'every 15 minutes', region: 'eur
   const closed = Object.keys(upd).filter(k => /^rooms\/[^/]+$/.test(k));
   if (Object.keys(upd).length) await db.ref().update(upd);
   if (closed.length) logger.info('Salons abandonnés fermés', { salons: closed.map(k => k.slice(6)) });
-});
+}
 /* ===================== WikiDuel+ : paiement Stripe ===================== */
 // Les clés Stripe ne sont jamais dans le code : ce sont des secrets Firebase
 // (firebase functions:secrets:set STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET).
@@ -1285,7 +1285,7 @@ exports.stripeWebhook = onRequest({ region: 'europe-west1', secrets: [STRIPE_SEC
 // et qui n'ont joué ni le défi de la course ni le quiz du jour. Clé privée VAPID : secret Firebase.
 const VAPID_PUBLIC = 'BJy6n4uraZoMR59gu3TDVYiHxa-PAtcEvqK17PPo0Mp0F24JvkN_7YAiJ8P-FSReOrIksnjCQ6B4JDIFycgPITo';
 const VAPID_PRIVATE_KEY = defineSecret('VAPID_PRIVATE_KEY');
-exports.dailyReminder = onSchedule({ schedule: 'every day 18:00', timeZone: 'Europe/Zurich', region: 'europe-west1', secrets: [VAPID_PRIVATE_KEY] }, async () => {
+async function jobDailyReminder() { // lancée par « tick »
   if (!db) db = admin.database();
   const webpush = require('web-push');
   webpush.setVapidDetails('https://wikiduel.ch', VAPID_PUBLIC, VAPID_PRIVATE_KEY.value().trim());
@@ -1316,7 +1316,7 @@ exports.dailyReminder = onSchedule({ schedule: 'every day 18:00', timeZone: 'Eur
   }
   if (gone) await db.ref().update(drop);
   logger.info('Rappel envoyé', { date: today, envoyes: sent, expires: gone, dejaJoue: skipped });
-});
+}
 
 /* ===================== Photo de profil : un de ses badges ===================== */
 // Le joueur choisit l'image Wikipédia d'un badge qu'il possède. Contrôles :
@@ -1503,4 +1503,32 @@ exports.adminStats = onCall({ region: 'europe-west1', memory: '512MiB' }, async 
     players: list,
     sources: { since: srcSince, rows: srcRows, funnel }
   };
+});
+
+/* ===================== Tâches planifiées ===================== */
+// Une seule tâche planifiée (Cloud Scheduler n'en offre que 3 gratuites par compte de facturation) :
+// toutes les 5 minutes, « tick » lance chaque travail à son heure (heure de Zurich, d'après l'heure prévue du déclenchement).
+function zurichClock(t) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t));
+  return { h: +p.find(x => x.type === 'hour').value, m: +p.find(x => x.type === 'minute').value };
+}
+function dueJobs(t) {
+  const { h, m } = zurichClock(t), slot = m - m % 5, at = (H, M) => h === H && slot === M;
+  const jobs = ['closeAuctions'];                       // toutes les 5 minutes
+  if (slot % 15 === 0) jobs.push('closeIdleRooms');     // toutes les 15 minutes
+  if (slot === 0) jobs.push('classifyBadges');          // toutes les heures
+  if (at(0, 10)) jobs.push('dailyGhosts');              // 00 h 10
+  if (at(4, 0)) jobs.push('cleanup');                   // 04 h 00
+  if (at(18, 0)) jobs.push('dailyReminder');            // 18 h 00
+  if (at(21, 0)) jobs.push('planDaily');                // 21 h 00
+  return jobs;
+}
+const JOBS = { closeAuctions: jobCloseAuctions, closeIdleRooms: jobCloseIdleRooms, classifyBadges: jobClassifyBadges,
+  dailyGhosts: jobDailyGhosts, cleanup: jobCleanup, dailyReminder: jobDailyReminder, planDaily: jobPlanDaily };
+exports.tick = onSchedule({ schedule: 'every 5 minutes', timeZone: 'Europe/Zurich', region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB', secrets: [VAPID_PRIVATE_KEY] }, async event => {
+  if (!db) db = admin.database();
+  const t = Date.parse(event && event.scheduleTime) || Date.now();
+  for (const name of dueJobs(t)) {
+    try { await JOBS[name](); } catch (e) { logger.error('Tâche planifiée échouée : ' + name, { error: e.message }); } // une tâche en échec ne bloque pas les autres
+  }
 });

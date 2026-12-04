@@ -1,5 +1,5 @@
-// Rappel des défis du jour (notifications), partagé par la course (index.html) et le quiz (quiz.html).
-// Proposé seulement après avoir joué un défi du jour ; envoyé à 18 h si on n'a pas encore joué (voir dailyReminder).
+﻿// Rappel des défis du jour (notifications), partagé par la course (index.html) et le quiz (quiz.html).
+// Proposé seulement après avoir joué un défi du jour ; envoyé à 18 h si on n'a pas encore joué (voir jobDailyReminder dans functions/index.js).
 // WDRemind.init({ db: () => db, uid: () => uid, store, accent: 'var(--flag)' }) puis WDRemind.maybeAsk() / toggle().
 'use strict';
 window.WDRemind = (function () {
