@@ -1104,7 +1104,7 @@ exports.defisPage = onRequest({ region: 'europe-west1' }, async (req, res) => {
     '<meta property="og:title" content="Défis du jour passés et solutions"><meta property="og:description" content="' + escHtml(desc) + '">' +
     '<meta property="og:url" content="' + SITE + '/defis"><meta property="og:image" content="' + SITE + '/og.png"><meta name="twitter:card" content="summary_large_image">' +
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@500;700&display=swap">' +
-    '<link rel="stylesheet" href="/legal.css"></head><body><main class="wrap">' +
+    '<link rel="stylesheet" href="/legal.css"><link rel="stylesheet" href="/refonte.css"></head><body><main class="wrap">' +
     '<a class="back" href="/">← Jouer à WikiDuel</a><div class="logo">Wiki<span>Duel</span></div>' +
     '<nav class="pages" aria-label="Pages"><a href="/comment-jouer">Comment jouer</a><a href="/course-wikipedia">Course Wikipédia</a><a href="/quiz-photo">Quiz photo</a><a href="/defis">Défis passés et solutions</a></nav>' +
     '<h1>Défis du jour passés et solutions</h1>' +

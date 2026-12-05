@@ -99,3 +99,22 @@ input.field:focus { box-shadow: 3px 3px 0 var(--hl); }
 
 /* Pendant une partie : fond uni, pour la lecture des articles */
 html.in-game body { background-image: none; }
+
+/* ---------- Pages d'information (comment jouer, course Wikipédia, quiz photo, défis passés, CGV, confidentialité) ---------- */
+main.wrap > .logo { display: inline-block; font-size: 24px; padding: 0 .1em; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
+@media (prefers-color-scheme: dark) { main.wrap > .logo { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 40%, transparent) 55%, color-mix(in srgb, var(--hl) 40%, transparent) 92%, transparent 92%); } }
+main.wrap .back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: var(--card); color: var(--ink); }
+main.wrap .lead-p { color: var(--ink); opacity: .82; }
+main.wrap h2 { border-top: 2px dashed var(--line); }
+main.wrap .box { border-radius: 16px; padding: 16px 18px; margin: 0 0 16px; }
+main.wrap .box, main.wrap .back { border: 2px solid var(--edge) !important; box-shadow: 4px 4px 0 var(--drop) !important; }
+main.wrap .back { box-shadow: 3px 3px 0 var(--drop) !important; }
+main.wrap .cta { border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--drop); transition: transform .08s ease, box-shadow .08s ease; }
+main.wrap .cta:active, main.wrap .back:active { transform: translate(3px, 3px); box-shadow: none !important; }
+main.wrap .route b { color: var(--flag); padding: 1px 6px; }
+main.wrap nav.pages a { padding: 2px 8px; border-radius: 8px; border: 2px solid transparent; text-decoration: none; font-weight: 700; }
+main.wrap nav.pages a:hover { border-color: var(--edge); background: var(--card); }
+main.wrap details.faq { border: 2px solid var(--edge); border-radius: 14px; background: var(--card); padding: 12px 16px; margin: 0 0 10px; box-shadow: 3px 3px 0 var(--drop); }
+main.wrap details.faq[open] summary { margin-bottom: 4px; }
+main.wrap .scroll { background: var(--card); border: 2px solid var(--edge); border-radius: 12px; box-shadow: 3px 3px 0 var(--drop); }
+main.wrap .scroll table { margin: 0; }
