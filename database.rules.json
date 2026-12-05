@@ -129,6 +129,7 @@
       }
     },
 
+    "counters": { ".read": true, ".write": false },
     "history": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && root.child('users/' + $uid + '/premium').val() === true",

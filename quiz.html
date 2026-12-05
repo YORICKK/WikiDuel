@@ -156,6 +156,9 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .sheet { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(10,20,50,.25); }
 .insta { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font: 700 14px var(--display); }
 .insta:hover { border-color: #d62976; color: #d62976; }
+.insta-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.played { margin: 0; font: 600 13px var(--display); color: var(--muted, #777); text-align: center; }
+.played b { color: var(--ink); font-variant-numeric: tabular-nums; }
 footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--muted); }
 
 /* Salon */
@@ -363,7 +366,10 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
       <button id="board" class="home-link"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Classement</button>
       <button id="histBtn" class="home-link"><svg class="ic" aria-hidden="true"><use href="/icons.svg#chart"></use></svg> Mes parties</button>
     </nav>
-    <a class="insta" href="https://www.instagram.com/wikiduel/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg> Suis WikiDuel sur Instagram</a>
+    <div class="insta-wrap">
+      <a class="insta" href="https://www.instagram.com/wikiduel/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg> Suis WikiDuel sur Instagram</a>
+      <p id="played" class="played" hidden></p>
+    </div>
     <footer>Images : <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>, crédits affichés après chaque partie. WikiDuel n'est pas affilié à la Wikimedia Foundation.<br>
       <a href="/">WikiDuel</a> · <a href="/quiz-photo">Le quiz photo</a> · <a href="/course-wikipedia">La course Wikipédia</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a></footer>
   </div>
@@ -498,6 +504,18 @@ function zurichDate(t) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Eu
 function dailyNum(d) { return Math.round((Date.parse(d) - Date.parse(LAUNCH)) / 864e5) + 1; }
 function dateLabel(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
 const fmtPts = n => n.toLocaleString('fr-CH');
+// Compteur public de parties jouées (course + quiz), tenu par le serveur.
+function showPlayed() {
+  const el = document.getElementById('played'); if (!el) return;
+  db.ref('counters').on('value', s => {
+    const c = s.val() || {}, course = c.course || 0, quiz = c.quiz || 0, n = course + quiz;
+    if (!n) { el.hidden = true; return; }
+    const f = x => Number(x).toLocaleString('fr-CH');
+    el.innerHTML = '<b>' + f(n) + '</b> parties jouées · course ' + f(course) + ' · quiz ' + f(quiz);
+    el.hidden = false;
+  }, () => { el.hidden = true; });
+}
+
 const imgUrl = it => '/quiz-data/img/' + it.id + '.jpg' + (it.iv ? '?v=' + it.iv : ''); // iv : image remplacée (contourne le cache de 7 jours)
 // Crédit d'une image : auteur · licence (lien vers le texte de la licence) · lien vers la page Commons.
 function crHtml(it) {
@@ -601,6 +619,7 @@ const ready = (async () => {
   const user = await new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
   uid = user ? user.uid : (await auth.signInAnonymously()).user.uid;
   db = firebase.database();
+  showPlayed();
   window.__wdFlush = () => {
     const q = window.__wdErr || [];
     while (q.length) {

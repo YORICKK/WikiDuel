@@ -488,14 +488,37 @@ async function jobCloseAuctions() { // lancée par « tick »
   const upd = {}; old.forEach(c => { if (c.val() && c.val().closedAt) upd['auctions/' + c.key] = null; });
   if (Object.keys(upd).length) await db.ref().update(upd);
 }
+// Compteur public des parties jouées (affiché sous le bouton Instagram) : course = chaque partie inscrite
+// dans l'historique d'un joueur (solo, défi du jour, entre amis, classée), quiz = chaque quiz terminé.
+async function countGame(kind) {
+  try { await db.ref('counters/' + kind).transaction(n => (n || 0) + 1); } catch (e) { logger.warn('Compteur non mis à jour', { kind, error: e.message }); }
+}
+// Première mise en place : total d'après les données existantes (l'historique est limité en nombre de parties par joueur,
+// on prend alors le nombre de parties comptées sur son profil s'il est plus grand). Une seule fois.
+async function initCounters() {
+  if ((await db.ref('counters/init').once('value')).val()) return;
+  const val = async p => (await db.ref(p).once('value')).val() || {};
+  const [users, history, quizSolo, quizDaily] = await Promise.all(['users', 'history', 'quizSolo', 'quizDaily'].map(val));
+  let course = 0, quiz = 0;
+  new Set(Object.keys(users).concat(Object.keys(history))).forEach(uid => {
+    const u = users[uid] || {}, h = Object.keys(history[uid] || {}).length;
+    course += Math.max(h, (u.soloDone || 0) + (u.games || 0));
+  });
+  Object.values(quizSolo).forEach(o => { quiz += Object.keys(o || {}).length; });
+  Object.values(quizDaily).forEach(o => Object.values(o || {}).forEach(x => { if (x && x.res) quiz++; }));
+  await db.ref('counters').transaction(cur => (cur && cur.init) ? undefined : { course, quiz, init: true });
+  logger.info('Compteur de parties initialisé', { course, quiz });
+}
 exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
+  await countGame('quiz');
   const v = event.data.val() || {};
   await awardQuiz(event.params.uid, v.score, v.name);
 });
 exports.quizDailyXp = onValueCreated(Object.assign({ ref: '/quizDaily/{date}/{uid}/res' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
   const v = event.data.val() || {};
+  await countGame('quiz');
   const name = (await db.ref('quizDaily/' + event.params.date + '/' + event.params.uid + '/name').once('value')).val();
   await awardQuiz(event.params.uid, v.score, name);
   await bumpStreak(event.params.uid, event.params.date, name); // le quiz du jour compte aussi pour la série
@@ -504,6 +527,7 @@ exports.pruneSoloHistory = onValueCreated(Object.assign({ ref: '/history/{uid}/{
   if (!db) db = admin.database();
   const v = event.data.val();
   const uid = event.params.uid;
+  if (v && v.at) await countGame('course'); // toute partie de course (solo, du jour, entre amis, classée)
   if (!v || v.mode !== 'solo') return;
   await pruneHistory(uid);
   if (!v.finished || !Array.isArray(v.path)) return;
@@ -1528,6 +1552,7 @@ const JOBS = { closeAuctions: jobCloseAuctions, closeIdleRooms: jobCloseIdleRoom
 exports.tick = onSchedule({ schedule: 'every 5 minutes', timeZone: 'Europe/Zurich', region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB', secrets: [VAPID_PRIVATE_KEY] }, async event => {
   if (!db) db = admin.database();
   const t = Date.parse(event && event.scheduleTime) || Date.now();
+  try { await initCounters(); } catch (e) { logger.error('Initialisation du compteur échouée', { error: e.message }); }
   for (const name of dueJobs(t)) {
     try { await JOBS[name](); } catch (e) { logger.error('Tâche planifiée échouée : ' + name, { error: e.message }); } // une tâche en échec ne bloque pas les autres
   }
