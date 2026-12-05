@@ -174,6 +174,7 @@
         "seed": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "startAt": { ".validate": "newData.isNumber()" },
         "theme": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,20}$/) && root.child('users/' + auth.uid + '/premium').val() === true" },
+        "mode": { ".validate": "newData.val() === 'infini'" },
         "players": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('hostId').exists()",
@@ -183,7 +184,7 @@
             "a": {
               "$g": {
                 "$i": {
-                  ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['p', 's'])",
+                  ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['p', 's'])",
                   "p": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 3" },
                   "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
                   "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
@@ -278,10 +279,10 @@
           ".validate": "newData.hasChildren(['at', 'score', 'ok'])",
           "at": { ".validate": "newData.val() === now" },
           "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
-          "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
-          "m": { ".validate": "newData.val() === 'amis'" },
-          "marks": { ".validate": "newData.isString() && newData.val().matches(/^[01]{10}$/)" },
-          "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){9}$/)" },
+          "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+          "m": { ".validate": "newData.val() === 'amis' || newData.val() === 'infini' || newData.val() === 'amis-infini'" },
+          "marks": { ".validate": "newData.isString() && newData.val().matches(/^[01]{1,100}$/)" },
+          "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){0,99}$/)" },
           "name": { ".validate": "newData.isString() && newData.val().length <= 16" },
           "$other": { ".validate": false }
         }

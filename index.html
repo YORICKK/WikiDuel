@@ -2116,6 +2116,7 @@ async function pickAvatar(key, title, el) {
   if (el) el.classList.remove('busy');
 }
 $('accAv').onclick = openAvatarPicker;
+if (location.hash === '#photo') ready.then(() => { history.replaceState(null, '', location.pathname + location.search); openAvatarPicker(); }).catch(() => {});
 $('avX').onclick = closeAvatarPicker;
 $('avSheet').onclick = e => { if (e.target === $('avSheet')) closeAvatarPicker(); };
 $('avGrid').onclick = e => { const o = e.target.closest('.av-opt'); if (o && !o.classList.contains('on')) pickAvatar(o.dataset.k, o.dataset.t, o); };
