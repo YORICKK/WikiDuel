@@ -202,9 +202,15 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
 .players li.me { border-color: var(--quiz); }
 /* Salon : thème de la partie (WikiDuel+) */
 .themes-box { display: grid; gap: 8px; }
+.opt-row { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.opt-row .label { white-space: nowrap; }
+select.field { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 15px var(--display); }
+select.field:disabled { opacity: .6; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 8px 12px; font: 700 14px var(--display); cursor: pointer; }
 .chips button.on { background: var(--quiz); border-color: var(--quiz); color: #fff; }
+.chips.seg2 { display: grid; grid-template-columns: 1fr 1fr; }
+.chips.seg2 button { border-radius: 12px; padding: 8px 10px; line-height: 1.25; }
 .chips button:disabled { opacity: .45; cursor: default; }
 .chips button:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
 .theme-lock, .theme-now { margin: 0; font: 500 14px/1.4 var(--display); color: var(--muted); }
@@ -437,13 +443,12 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
     <button class="btn ghost small" id="lShare" style="justify-self:start">Inviter sur WhatsApp</button>
     <ul class="players" id="lPlayers"></ul>
     <div class="themes-box" id="lModes" hidden>
-      <span class="label">Mode de jeu</span>
-      <div class="chips" id="lModeChips"><button type="button" data-m="">Classique · 10 questions</button><button type="button" data-m="infini">Infini · le dernier en vie gagne</button></div>
+      <span class="label">Mode</span>
+      <div class="chips seg2" id="lModeChips"><button type="button" data-m="">Classique · 10 questions</button><button type="button" data-m="infini">Infini · dernier en vie</button></div>
     </div>
     <p class="theme-now" id="lModeNow" hidden></p>
     <div class="themes-box" id="lThemes" hidden>
-      <span class="label">Thème de la partie</span>
-      <div class="chips" id="lThemeChips"></div>
+      <label class="opt-row"><span class="label">Thème</span><select class="field" id="lThemeSel" aria-label="Thème de la partie"></select></label>
       <p class="theme-lock" id="lThemeLock" hidden></p>
     </div>
     <p class="theme-now" id="lThemeNow" hidden></p>
@@ -1151,6 +1156,7 @@ function avTag(id, img) {
   return '<img class="lb-av" src="' + esc(src) + '" alt="" loading="lazy"' + (!img && id && !(id in avKnown) ? ' data-av="' + esc(id) + '"' : '') + '>';
 }
 function fillAvatars(box) {
+  if (!db) return;
   const ids = [...new Set([...box.querySelectorAll('img[data-av]')].map(i => i.dataset.av))];
   ids.forEach(id => db.ref('users/' + id + '/avatar/img').once('value').then(s => {
     const v = s.val(), ok = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v);
@@ -1455,15 +1461,18 @@ function renderThemes(d, host) {
   if (!host) { $('lThemes').hidden = true; if (cur) $('lThemeNow').textContent = 'Thème choisi par l’hôte : ' + themeName(cur); return; }
   $('lThemes').hidden = false;
   const keys = [''].concat(Object.keys(S.bank.cats));
-  $('lThemeChips').innerHTML = keys.map(k => '<button type="button" data-k="' + k + '" class="' + (k === cur ? 'on' : '') + '"' +
-    (S.premium || !k ? '' : ' disabled') + ' aria-pressed="' + (k === cur) + '">' + esc(themeName(k)) + '</button>').join('');
+  const sel = $('lThemeSel');
+  if (document.activeElement !== sel) {
+    sel.innerHTML = keys.map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(themeName(k)) + '</option>').join('');
+    sel.value = cur;
+  }
+  sel.disabled = !S.premium;
   $('lThemeLock').hidden = !!S.premium;
-  if (!S.premium) $('lThemeLock').innerHTML = DIA + ' Avec <a href="/?premium=voir">WikiDuel+</a>, choisis le thème de la partie : capitales, drapeaux, fleuves…';
+  if (!S.premium) $('lThemeLock').innerHTML = DIA + ' Choix du thème avec <a href="/?premium=voir">WikiDuel+</a>';
 }
-$('lThemeChips').onclick = e => {
-  const b = e.target.closest('button[data-k]');
-  if (!b || b.disabled || !R || !R.data || R.data.hostId !== uid || !S.premium) return;
-  R.ref.child('theme').set(b.dataset.k || null).catch(err => { $('lThemeLock').hidden = false; $('lThemeLock').textContent = 'Thème non enregistré : ' + err.message; });
+$('lThemeSel').onchange = e => {
+  if (!R || !R.data || R.data.hostId !== uid || !S.premium) return;
+  R.ref.child('theme').set(e.target.value || null).catch(err => { $('lThemeLock').hidden = false; $('lThemeLock').textContent = 'Thème non enregistré : ' + err.message; });
 };
 async function hostStart() {
   if (!R || !R.data || R.data.hostId !== uid) return;

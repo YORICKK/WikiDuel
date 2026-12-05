@@ -711,7 +711,31 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .bd-auc-row label { display: grid; gap: 4px; font: 600 12px var(--display); color: var(--muted); }
 .bd-auc-row .field { min-height: 44px; font-size: 16px; }
 select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 600 16px var(--display); }
-.mk-list { list-style: none; margin: 0; padding: 0; }
+.mk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* Marché : une ligne par vente (photo, nom, état, prix en gros) */
+.mk-row { width: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px 10px 10px;
+  border-radius: 16px; background: var(--card); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--drop, transparent); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.mk-row:hover { border-color: var(--ink); }
+.mk-row:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.mk-row.hl { border-color: var(--flag); }
+.mk-row.done { opacity: .75; }
+.mk-ph { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; font: 800 26px var(--display); color: #fff;
+  background: linear-gradient(140deg, hsl(var(--h, 220) 55% 58%), hsl(calc(var(--h, 220) + 40) 60% 38%)); }
+.mk-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-info { min-width: 0; display: grid; gap: 5px; }
+.mk-info b { font: 800 17px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-info small { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 600 13px/1.3 var(--display); color: var(--muted); }
+.mk-info small .ic { width: 14px; height: 14px; }
+.mk-info .urgent { color: var(--flag); }
+.mk-pill { padding: 1px 8px; border-radius: 99px; font: 800 11px/1.6 var(--display); background: var(--flag); color: #fff; white-space: nowrap; }
+.mk-pill.ok { background: var(--ok); }
+.mk-pill.off { background: var(--muted); }
+.mk-pr { display: grid; justify-items: end; gap: 3px; }
+.mk-pr b { display: flex; align-items: center; gap: 4px; font: 800 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.mk-pr b .ic { width: 18px; height: 18px; }
+.mk-pr small { font: 600 11px var(--display); color: var(--muted); white-space: nowrap; }
+.mk-wallet { display: grid; gap: 0; }
+.mk-wallet small { font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .mk-list > li.lb-empty { grid-column: 1 / -1; }
 .mk-list .bd { width: 100%; height: 100%; }
 .bd.mk-mine { border-color: var(--flag); }
@@ -1140,12 +1164,12 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
       <h2 class="big">Marché</h2>
       <p class="mk-intro">Les <b>Liens</b> <svg class="ic liens" aria-hidden="true"><use href="/icons.svg#liens"></use></svg> permettent d’échanger des badges entre joueurs.</p>
     </div>
-    <div class="mk-bar"><span class="mk-bal" id="mkBal"><svg class="ic liens" aria-hidden="true"><use href="/icons.svg#liens"></use></svg> 0</span><button type="button" class="btn ghost small" id="mkMine"><svg class="ic" aria-hidden="true"><use href="/icons.svg#badge"></use></svg> Mes badges</button></div>
+    <div class="mk-bar"><span class="mk-wallet"><small>Ton solde</small><span class="mk-bal" id="mkBal"><svg class="ic liens" aria-hidden="true"><use href="/icons.svg#liens"></use></svg> 0</span></span><button type="button" class="btn ghost small" id="mkMine"><svg class="ic" aria-hidden="true"><use href="/icons.svg#badge"></use></svg> Mes badges</button></div>
     <p class="theme-note" id="mkGate" hidden></p>
     <div class="seg" id="mkTabs" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <button type="button" data-t="open" class="on">En cours</button><button type="button" data-t="bids">Mes offres</button><button type="button" data-t="sales">Mes ventes</button>
     </div>
-    <ul class="mk-list bd-grid" id="mkList"></ul>
+    <ul class="mk-list" id="mkList"></ul>
   </div>
 </section>
 
@@ -2180,15 +2204,16 @@ function renderMarket() {
   }
   $('mkList').innerHTML = list.map(a => {
     const img = thumbCache[a.t], mine = a.seller === uid, best = a.bidder === uid, open = a.status === 'open' && a.endsAt > now;
-    // Une étiquette au plus sur l'image : ce qui concerne le joueur, ou l'issue de la vente.
+    // Une étiquette au plus : ce qui concerne le joueur, ou l'issue de la vente.
     const tag = a.status === 'sold' ? (best ? ['Gagné', 'ok'] : mine ? ['Vendu', 'ok'] : ['Vendu', 'off'])
       : a.status === 'unsold' ? ['Invendu', 'off'] : a.status === 'cancelled' ? ['Annulée', 'off']
-      : !open ? ['Clôture…', 'off'] : mine ? ['Ta vente', ''] : best ? ['Ton offre', 'ok'] : null;
-    return '<li><button type="button" class="bd' + (mine || best ? ' mk-mine' : '') + '" data-view="' + a.id + '" style="--h:' + hueOf(a.t) + '" aria-label="' + esc(a.t) + ', ' + a.price + ' Liens">' +
-      '<span class="bd-pic">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : esc(String(a.t || '?').charAt(0).toUpperCase())) +
-      (tag ? '<span class="mk-tag ' + tag[1] + '">' + tag[0] + '</span>' : '') + '</span>' +
-      '<b>' + esc(a.t) + '</b>' +
-      '<small class="mk-p">' + a.price + ' ' + IC('liens', 'liens') + (open ? '<em>' + leftText(a.endsAt - now) + '</em>' : '') + '</small></button></li>';
+      : !open ? ['Clôture…', 'off'] : mine ? ['Ta vente', ''] : best ? ['Ta meilleure offre', 'ok'] : null;
+    const left = a.endsAt - now, when = open ? '<span' + (left < 15 * 60000 ? ' class="urgent"' : '') + '>' + IC('hourglass') + ' fin dans ' + leftText(left) + '</span>' : '';
+    const who = a.bids ? a.bids + ' offre' + (a.bids > 1 ? 's' : '') : open ? 'aucune offre' : '';
+    return '<li><button type="button" class="mk-row' + (mine || best ? ' hl' : '') + (open ? '' : ' done') + '" data-view="' + a.id + '" style="--h:' + hueOf(a.t) + '" aria-label="' + esc(a.t) + ', ' + a.price + ' Liens">' +
+      '<span class="mk-ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : esc(String(a.t || '?').charAt(0).toUpperCase())) + '</span>' +
+      '<span class="mk-info"><b>' + esc(a.t) + '</b><small>' + (tag ? '<span class="mk-pill ' + tag[1] + '">' + tag[0] + '</span>' : '') + when + (who ? '<span>· ' + who + '</span>' : '') + '</small></span>' +
+      '<span class="mk-pr"><b>' + a.price + ' ' + IC('liens', 'liens') + '</b><small>' + (a.bidder ? (open ? 'offre actuelle' : 'prix final') : 'prix de départ') + '</small></span></button></li>';
   }).join('');
   if (S.badgeOpen && S.badgeOpen.aid && !$('bdSheet').hidden) { const a = all.find(x => x.id === S.badgeOpen.aid); if (a) renderMkSheet(a); }
   loadThumbs(list.map(a => a.t)).then(() => { if (!$('market').hidden && list.some(a => thumbCache[a.t] && !$('mkList').querySelector('img[src="' + CSS.escape(thumbCache[a.t]) + '"]'))) renderMarketSoon(); });
@@ -2523,6 +2548,7 @@ function avTag(id, img) {
   return '<img class="lb-av" src="' + esc(src) + '" alt="" loading="lazy"' + (!img && id && !(id in avKnown) ? ' data-av="' + esc(id) + '"' : '') + '>';
 }
 function fillAvatars(box) {
+  if (!db) return;
   const ids = [...new Set([...box.querySelectorAll('img[data-av]')].map(i => i.dataset.av))];
   ids.forEach(id => db.ref('users/' + id + '/avatar/img').once('value').then(s => {
     const v = s.val(), ok = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v);
