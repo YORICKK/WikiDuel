@@ -172,6 +172,7 @@
         "g": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
         "seed": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "startAt": { ".validate": "newData.isNumber()" },
+        "theme": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,20}$/) && root.child('users/' + auth.uid + '/premium').val() === true" },
         "players": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('hostId').exists()",

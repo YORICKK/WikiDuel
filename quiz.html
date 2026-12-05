@@ -163,6 +163,16 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
 .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .players li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font: 700 16px var(--display); }
 .players li.me { border-color: var(--quiz); }
+/* Salon : thème de la partie (WikiDuel+) */
+.themes-box { display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 8px 12px; font: 700 14px var(--display); cursor: pointer; }
+.chips button.on { background: var(--quiz); border-color: var(--quiz); color: #fff; }
+.chips button:disabled { opacity: .45; cursor: default; }
+.chips button:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.theme-lock, .theme-now { margin: 0; font: 500 14px/1.4 var(--display); color: var(--muted); }
+.theme-lock a { color: var(--quiz); font-weight: 700; }
+.dia { display: inline-block; width: .95em; height: .95em; margin-left: .2em; vertical-align: -.08em; color: #3fb8ff; }
 .players small { font: 500 13px var(--mono); color: var(--muted); }
 .players .off { opacity: .5; }
 
@@ -379,6 +389,12 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
     <div class="code" id="lCode">····</div>
     <button class="btn ghost small" id="lShare" style="justify-self:start">Inviter sur WhatsApp</button>
     <ul class="players" id="lPlayers"></ul>
+    <div class="themes-box" id="lThemes" hidden>
+      <span class="label">Thème de la partie</span>
+      <div class="chips" id="lThemeChips"></div>
+      <p class="theme-lock" id="lThemeLock" hidden></p>
+    </div>
+    <p class="theme-now" id="lThemeNow" hidden></p>
     <p id="lWait" style="color:var(--muted);margin:0">En attente de l'hôte…</p>
     <button class="btn quiz" id="lStart" hidden>Lancer la partie</button>
     <button class="btn ghost" id="lLeave">Quitter le salon</button>
@@ -455,13 +471,21 @@ const IC = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="tru
 const QN = 10, QDUR = 10000, REVEAL = 2600, SLOT = QDUR + 3500;
 const DAILY_LIMIT = 15 * 60000; // délai pour enregistrer le quiz du jour après le départ (voir database.rules.json)
 const LAUNCH = '2026-11-13'; // quiz du jour n°1
-const INV_SINCE = '2026-11-26', INV_N = 4; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
+const INV_SINCE = '2026-11-26', INV_N = 4;
+// Questions « un drapeau, quatre capitales » (quiz du jour : à partir de cette date ; environ une question de drapeau sur deux).
+// Pays sans capitale unique ou évidente (Vatican, Singapour, Luxembourg, Israël, Afrique du Sud) : pas de question de capitale.
+const CAP_SINCE = '2026-12-06';
+const CAPITAL = {"Turquie":"Ankara","France":"Paris","États-Unis":"Washington","Russie":"Moscou","Japon":"Tokyo","Italie":"Rome","Allemagne":"Berlin","Inde":"New Delhi","Finlande":"Helsinki","Mexique":"Mexico","Chine":"Pékin","Australie":"Canberra","Canada":"Ottawa","Espagne":"Madrid","Royaume-Uni":"Londres","Norvège":"Oslo","Égypte":"Le Caire","Pologne":"Varsovie","Ukraine":"Kiev","Suisse":"Berne","Brésil":"Brasilia","Albanie":"Tirana","Belgique":"Bruxelles","Chili":"Santiago","Grèce":"Athènes","Iran":"Téhéran","Pays-Bas":"Amsterdam","Algérie":"Alger","Autriche":"Vienne","Portugal":"Lisbonne","Argentine":"Buenos Aires","Suède":"Stockholm","Danemark":"Copenhague","Vietnam":"Hanoï","Colombie":"Bogota","Indonésie":"Jakarta","Afghanistan":"Kaboul","Azerbaïdjan":"Bakou","Bulgarie":"Sofia","Biélorussie":"Minsk","Hongrie":"Budapest","Pakistan":"Islamabad","Thaïlande":"Bangkok","Corée du Sud":"Séoul","Croatie":"Zagreb","Islande":"Reykjavik","Tchéquie":"Prague","Arménie":"Erevan","Estonie":"Tallinn","Lituanie":"Vilnius","Serbie":"Belgrade","Nouvelle-Zélande":"Wellington","Géorgie":"Tbilissi","Irak":"Bagdad","Arabie saoudite":"Riyad","Kazakhstan":"Astana","Bangladesh":"Dacca","Roumanie":"Bucarest","Nigeria":"Abuja","Éthiopie":"Addis-Abeba","Venezuela":"Caracas","Irlande":"Dublin","Bosnie-Herzégovine":"Sarajevo","Malaisie":"Kuala Lumpur","Slovaquie":"Bratislava","Kenya":"Nairobi","Syrie":"Damas","Lettonie":"Riga","Maroc":"Rabat","Soudan":"Khartoum","Philippines":"Manille","République démocratique du Congo":"Kinshasa","Libye":"Tripoli","Andorre":"Andorre-la-Vieille","Pérou":"Lima"}; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
 const S = { clockOffset: 0, bank: null };
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
+// Diamant WikiDuel+ (même dessin que dans la course).
+const DIA = '<svg class="dia" viewBox="0 0 16 16" role="img" aria-label="WikiDuel+"><title>WikiDuel+</title>' +
+  '<path d="M4.2 2h7.6L15 6.1 8 14.5 1 6.1z" fill="currentColor"/>' +
+  '<path d="M1 6.1h14M5.6 2 4.9 6.1 8 14.5l3.1-8.4L10.4 2" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/></svg>';
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 function serverNow() { return Date.now() + S.clockOffset; }
 function show(id) { document.documentElement.classList.toggle('in-game', id === 'game'); ['home', 'lobby', 'game', 'results', 'ranking', 'history'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
@@ -493,13 +517,13 @@ function rngFrom(str) {
 }
 // Même graine = mêmes 10 questions pour tout le monde (salon entre amis, quiz du jour).
 // day (quiz du jour) : les catégories ajoutées après ce jour-là sont ignorées, pour que le quiz d'un jour ne change jamais.
-function buildQuiz(seed, day) {
+function buildQuiz(seed, day, theme) {
   const rnd = rngFrom(seed), b = S.bank;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-  const keys = Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since);
+  const keys = theme && b.cats[theme] ? [theme] : Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since);
   let order = shuffle(keys.slice());
-  while (order.length < QN) { const k = pick(keys); if (k !== order[order.length - 1]) order.push(k); }
+  while (order.length < QN) { const k = pick(keys); if (keys.length === 1 || k !== order[order.length - 1]) order.push(k); }
   order = order.slice(0, QN);
   const LIMIT = [10, 12, 14, 18, 22, 26, 32, 40, 55, 999]; // de plus en plus pointu
   const used = new Set();
@@ -518,10 +542,23 @@ function buildQuiz(seed, day) {
     for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     idx.slice(0, INV_N).forEach(i => { if (qs[i]) qs[i].inv = true; });
   }
+  if (!day || day >= CAP_SINCE) {
+    // Un drapeau, quatre capitales : tirage séparé, pour ne rien changer aux quiz déjà joués.
+    const r3 = rngFrom(seed + '|cap'), caps = Object.values(CAPITAL);
+    qs.forEach(q => {
+      const go = r3() < 0.5, good = q.cat === 'drapeau' && CAPITAL[q.ans.l];
+      if (!go || !good) return;
+      const others = caps.filter(c => c !== good);
+      for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(r3() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+      const opts = [good].concat(others.slice(0, 3)).map(l => ({ l: l }));
+      for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(r3() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      q.cap = true; q.inv = false; q.opts = opts; q.good = opts.findIndex(o => o.l === good);
+    });
+  }
   return qs;
 }
 function preload(qs, onProgress) {
-  const urls = [...new Set(qs.flatMap(q => (q.inv ? [q.ans] : q.opts).map(imgUrl)))];
+  const urls = [...new Set(qs.flatMap(q => (q.inv || q.cap ? [q.ans] : q.opts).map(imgUrl)))];
   let done = 0;
   return Promise.race([
     Promise.all(urls.map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => { done++; onProgress && onProgress(done / urls.length); res(); }; im.src = u; }))),
@@ -577,7 +614,10 @@ const ready = (async () => {
   db.ref('.info/serverTimeOffset').on('value', s => { S.clockOffset = s.val() || 0; });
   // Le quiz est réservé aux comptes Google (le pseudo vient du profil WikiDuel).
   S.google = !auth.currentUser.isAnonymous;
-  if (S.google) S.profileName = (await db.ref('users/' + uid + '/name').once('value').catch(() => null) || { val: () => null }).val();
+  if (S.google) {
+    const [n, p] = await Promise.all(['name', 'premium'].map(k => db.ref('users/' + uid + '/' + k).once('value').then(s => s.val()).catch(() => null)));
+    S.profileName = n; S.premium = p === true; // WikiDuel+ : le même compte que dans la course
+  }
 })();
 Promise.all([ready, bankReady]).then(() => {
   renderAccount();
@@ -599,8 +639,8 @@ function renderAccount() {
   }
   const n = S.profileName || $('name').value.trim() || String((u && u.displayName) || '').split(' ')[0].slice(0, 16);
   if (n && !$('name').value.trim()) $('name').value = n;
-  $('accName').textContent = n || 'Joueur';
-  $('accSub').textContent = 'Connecté avec Google';
+  $('accName').innerHTML = esc(n || 'Joueur') + (S.premium ? ' ' + DIA : '');
+  $('accSub').textContent = S.premium ? 'WikiDuel+ · connecté avec Google' : 'Connecté avec Google';
   syncNameField();
 }
 // Une fois le pseudo choisi, le champ disparaît de l'accueil : on le change par le menu ⚙ (comme dans la course).
@@ -723,8 +763,14 @@ function renderQuestion(i) {
   $('gNum').textContent = i + 1;
   $('gCat').textContent = cat.name;
   $('gInfo').innerHTML = '';
-  $('game').classList.toggle('inv', !!q.inv);
-  if (q.inv) {
+  $('game').classList.toggle('inv', !!(q.inv || q.cap));
+  if (q.cap) {
+    // Un drapeau, quatre capitales
+    $('gHint').textContent = 'Quelle est la capitale de ce pays ?';
+    $('gName').innerHTML = '<span class="qpic flag"><img src="' + imgUrl(q.ans) + '" alt="" draggable="false"></span>';
+    $('gGrid').innerHTML = q.opts.map((it, k) =>
+      '<button type="button" class="tile word" data-k="' + k + '">' + esc(it.l) + '</button>').join('');
+  } else if (q.inv) {
     // Une photo, quatre noms
     $('gHint').textContent = cat.flag ? 'De quel pays est ce drapeau ?' : 'Quel est le bon nom ?';
     $('gName').innerHTML = '<span class="qpic' + (cat.flag ? ' flag' : '') + '"><img src="' + imgUrl(q.ans) + '" alt="" draggable="false"></span>';
@@ -783,12 +829,12 @@ function reveal() {
     else if (k === r.p) el.classList.add('wrong');
     else el.classList.add('dim');
     if (k === q.good || k === r.p) el.insertAdjacentHTML('beforeend', '<span class="mark">' + (k === q.good ? '✓' : '✗') + '</span>');
-    if (!q.inv) el.insertAdjacentHTML('beforeend', '<span class="tag">' + esc(it.l) + '</span>');
+    if (!q.inv && !q.cap) el.insertAdjacentHTML('beforeend', '<span class="tag">' + esc(it.l) + '</span>');
     el.disabled = true;
   });
   $('gScore').textContent = fmtPts(G.score);
   $('gInfo').innerHTML = (r.s ? '<span class="pts ok">+' + r.s + '</span>' : '<span class="pts ko">' + (r.p < 0 ? 'Trop tard !' : 'Raté') + '</span>') +
-    '<br><strong>' + esc(q.ans.l) + '</strong>' + (q.ans.d ? ' — ' + esc(q.ans.d) : '') + '<small>Photo : ' + esc(q.ans.cr) + '</small>';
+    '<br><strong>' + esc(q.ans.l) + '</strong>' + (q.cap ? ' — capitale : ' + esc(CAPITAL[q.ans.l]) : q.ans.d ? ' — ' + esc(q.ans.d) : '') + '<small>Photo : ' + esc(q.ans.cr) + '</small>';
   if (G.mode !== 'friends') setTimeout(() => { if (G && !G.over) nextQuestion(); }, REVEAL);
 }
 function finish() {
@@ -826,7 +872,7 @@ function showResults() {
   $('rRecap').innerHTML = g.qs.map((q, i) => {
     const r = g.res[i] || { s: 0 }, cat = S.bank.cats[q.cat];
     return '<li><a class="' + (cat.flag ? 'flag' : '') + '" href="' + esc(q.ans.src || '#') + '" target="_blank" rel="noopener"><img src="' + imgUrl(q.ans) + '" alt="' + esc(q.ans.l) + '"></a>' +
-      '<div style="min-width:0"><b>' + esc(q.ans.l) + '</b><small>' + esc(cat.name) + ' · ' + crHtml(q.ans) + '</small></div>' +
+      '<div style="min-width:0"><b>' + esc(q.ans.l) + (q.cap ? ' · ' + esc(CAPITAL[q.ans.l]) : '') + '</b><small>' + esc(cat.name) + ' · ' + crHtml(q.ans) + '</small></div>' +
       '<span class="s' + (r.s ? '' : ' ko') + '">' + (r.s ? '+' + r.s : '0') + '</span></li>';
   }).join('');
   if (g.mode === 'friends') renderRoomRank();
@@ -1047,7 +1093,7 @@ $('hList').addEventListener('toggle', e => {
   box.innerHTML = '<ul class="recap">' + items.map((it, k) => {
     const ok = g.marks && g.marks[k] === '1', cat = S.bank.cats[it.c] || {};
     return '<li><a class="' + (cat.flag ? 'flag' : '') + '" href="' + esc(it.src || '#') + '" target="_blank" rel="noopener"><img loading="lazy" src="' + imgUrl(it) + '" alt="' + esc(it.l) + '"></a>' +
-      '<div style="min-width:0"><b>' + esc(it.l) + '</b><small>' + esc(cat.name || '') + ' · ' + crHtml(it) + '</small></div>' +
+      '<div style="min-width:0"><b>' + esc(it.l) + (it.c === 'drapeau' && CAPITAL[it.l] ? ' · ' + esc(CAPITAL[it.l]) : '') + '</b><small>' + esc(cat.name || '') + ' · ' + crHtml(it) + '</small></div>' +
       '<span class="s' + (ok ? '' : ' ko') + '">' + (ok ? '✓' : '✗') + '</span></li>';
   }).join('') + '</ul>';
 }, true);
@@ -1099,11 +1145,12 @@ function onRoom() {
     $('lPlayers').innerHTML = ps.map(p => '<li class="' + (p.id === uid ? 'me' : '') + (p.online === false ? ' off' : '') + '"><span>' + esc(p.name) + (p.id === d.hostId ? ' ' + IC('crown', 'gold') : '') +
       (p.id === uid ? ' (toi)' : '') + '</span><small>' + (p.online === false ? 'parti' : 'prêt') + '</small></li>').join('');
     $('lStart').hidden = !host; $('lWait').hidden = host;
+    renderThemes(d, host);
     return;
   }
   // Partie lancée (ou relancée) : on la rejoint si ce n'est pas déjà fait.
   if (!G || G.mode !== 'friends' || G.g !== d.g) {
-    const qs = buildQuiz(d.seed);
+    const qs = buildQuiz(d.seed, null, d.theme);
     G = null;
     preload(qs).then(() => {
       if (!R || R.data.g !== d.g) return;
@@ -1173,6 +1220,24 @@ $('join').onclick = async () => {
   const code = $('codeIn').value.trim().toUpperCase();
   if (!/^[A-Z]{4}$/.test(code)) { $('homeErr').textContent = 'Le code fait 4 lettres.'; return; }
   try { await enterRoom(code, name, false); } catch (e) { $('homeErr').textContent = e.message; }
+};
+// Thème de la partie : l'hôte WikiDuel+ choisit une catégorie ; sinon, toutes les catégories sont mélangées.
+function themeName(k) { return k && S.bank.cats[k] ? S.bank.cats[k].name : 'Tout mélangé'; }
+function renderThemes(d, host) {
+  const cur = d.theme && S.bank.cats[d.theme] ? d.theme : '';
+  $('lThemeNow').hidden = host || !cur;
+  if (!host) { $('lThemes').hidden = true; if (cur) $('lThemeNow').textContent = 'Thème choisi par l’hôte : ' + themeName(cur); return; }
+  $('lThemes').hidden = false;
+  const keys = [''].concat(Object.keys(S.bank.cats));
+  $('lThemeChips').innerHTML = keys.map(k => '<button type="button" data-k="' + k + '" class="' + (k === cur ? 'on' : '') + '"' +
+    (S.premium || !k ? '' : ' disabled') + ' aria-pressed="' + (k === cur) + '">' + esc(themeName(k)) + '</button>').join('');
+  $('lThemeLock').hidden = !!S.premium;
+  if (!S.premium) $('lThemeLock').innerHTML = DIA + ' Avec <a href="/?premium=voir">WikiDuel+</a>, choisis le thème de la partie : capitales, drapeaux, fleuves…';
+}
+$('lThemeChips').onclick = e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b || b.disabled || !R || !R.data || R.data.hostId !== uid || !S.premium) return;
+  R.ref.child('theme').set(b.dataset.k || null).catch(err => { $('lThemeLock').hidden = false; $('lThemeLock').textContent = 'Thème non enregistré : ' + err.message; });
 };
 async function hostStart() {
   if (!R || !R.data || R.data.hostId !== uid) return;

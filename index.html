@@ -960,6 +960,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
         <li>Statistiques : victoires, temps, clics, courbe d'Elo</li>
         <li>Animation de victoire visible par tes adversaires</li>
         <li>Le diamant à côté de ton pseudo, même dans le classement</li>
+        <li>Quiz entre amis : choisis le thème de la partie (capitales, drapeaux, fleuves…)</li>
       </ul>
       <p id="pmLockText">Tes parties sont déjà enregistrées : elles apparaîtront dès que tu passeras à WikiDuel+.</p>
       <button id="pmBuy" class="btn premium-buy">Passer à WikiDuel+ · 2 CHF</button>
@@ -2548,6 +2549,7 @@ $('pmBuy').onclick = async () => {
   if (!st) return;
   history.replaceState(null, '', location.pathname);
   if (st === 'annule') { $('homeErr').textContent = 'Paiement annulé : rien n’a été débité.'; return; }
+  if (st === 'voir') { $('premiumBtn').click(); return; } // lien « WikiDuel+ » depuis le quiz
   if (st !== 'ok') return;
   S.paymentReturn = true;
   show('premium');
