@@ -177,7 +177,39 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .acc-av img, .pf-av img, .vs-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .acc-av.has-img { padding: 0; box-shadow: 0 0 0 2px var(--line); }
 .acc-av.prem.has-img { box-shadow: 0 0 0 3px #7b4dff; }
-.lb-av { width: 26px; height: 26px; border-radius: 8px; object-fit: cover; vertical-align: -7px; margin-right: 6px; background: var(--line); }
+.lb-av { width: 28px; height: 28px; border-radius: 9px; object-fit: cover; vertical-align: -8px; margin-right: 8px; background: var(--line); border: 1.5px solid var(--line); }
+/* Photo du compte : bouton (changer sa photo) avec un petit crayon */
+.acc-avw { position: relative; flex: none; }
+button.acc-av { border: 0; padding: 0; cursor: pointer; }
+button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.acc-pen { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: var(--card); color: var(--ink); border: 2px solid var(--ink); }
+.acc-pen svg { width: 12px; height: 12px; }
+/* Choix de la photo de profil */
+.av-sheet { position: relative; }
+#avSheet .av-now { display: flex; align-items: center; gap: 14px; padding-right: 36px; }
+#avSheet .av-now img { width: 72px; max-width: none; height: 72px; border-radius: 20px; object-fit: cover; flex: none; border: 2px solid var(--ink); background: var(--line); }
+#avSheet .av-now h3 { margin: 0; font-size: 20px; }
+#avSheet .av-now p { margin: 2px 0 0; font: 600 14px var(--display); color: var(--muted); }
+.av-help { margin: 0; font-size: 15px; color: var(--muted); }
+.av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(46vh, 360px); overflow-y: auto; padding: 2px 4px 6px 2px; }
+.av-opt { display: grid; gap: 4px; padding: 6px; border-radius: 14px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; text-align: center; position: relative; }
+#avSheet .av-opt img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: var(--line); }
+.av-opt span { font: 700 12px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-opt:hover { border-color: var(--ink); }
+.av-opt.on { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.av-opt.on::after { content: "✓"; position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font: 800 13px/22px var(--display); }
+.av-opt.busy { opacity: .5; pointer-events: none; }
+.av-opt:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.av-empty { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 15px; text-align: center; }
+/* Fiche d'un badge : encart « photo de profil » */
+.bd-avbox { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 2px dashed var(--line); background: var(--paper); }
+#bdCard .bd-avbox img { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; border: 2px solid var(--ink); background: var(--line); }
+.bd-avbox b { display: block; font: 800 15px var(--display); }
+.bd-avbox small { display: block; font: 500 13px/1.35 var(--display); color: var(--muted); }
+.bd-avbox .btn { width: auto; white-space: nowrap; }
+.bd-avbox.on { border-style: solid; border-color: var(--ok); }
+.bd-avbox.on b { color: var(--ok); }
 .pf-cr { font: 500 11px/1.4 var(--mono); color: var(--muted); margin: -6px 0 0; }
 .pf-cr a { color: inherit; }
 .acc-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -839,7 +871,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <span id="dailyTop" hidden></span>
     <div class="account" id="account">
       <div class="acc-head">
-      <div class="acc-av" id="accAv" aria-hidden="true">?</div>
+      <div class="acc-avw"><button type="button" class="acc-av" id="accAv" aria-label="Changer ma photo de profil" title="Changer ma photo de profil">?</button><span class="acc-pen" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></div>
       <div class="acc-info">
         <span class="label acc-top">Compte <span id="accLvl" hidden></span></span>
         <strong id="accName">Invité</strong>
@@ -1017,6 +1049,16 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <div class="bd-grid" id="bdGrid"></div>
   </div>
 </section>
+<div class="overlay" id="avSheet" hidden>
+  <div class="sheet av-sheet" role="dialog" aria-modal="true" aria-labelledby="avTitle">
+    <button type="button" class="sheet-x" id="avX" aria-label="Fermer">×</button>
+    <div class="av-now"><img id="avNow" src="/avatar.svg" alt=""><div><h3 id="avTitle">Ma photo de profil</h3><p id="avNowT"></p></div></div>
+    <p class="av-help">Ta photo, c’est l’image d’un de tes <b>badges</b>. Touche-en un pour l’utiliser : elle s’affiche dans les classements, sur ta fiche et en partie classée.</p>
+    <div class="av-grid" id="avGrid"></div>
+    <p class="err" id="avErr"></p>
+    <button type="button" class="btn ghost" id="avOff" hidden>Revenir à l’image par défaut</button>
+  </div>
+</div>
 <div class="overlay" id="bdSheet" hidden>
   <div class="sheet bd-sheet" id="bdCard" role="dialog" aria-modal="true" aria-labelledby="bdTitle">
     <button type="button" class="sheet-x" id="bdX" aria-label="Fermer">×</button>
@@ -1030,7 +1072,11 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <span class="img-cr" id="bdCr"></span>
     <div class="bd-mk" id="bdMk" hidden></div>
     <div class="bd-acts">
-      <button type="button" class="btn ghost" id="bdAvatar"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Photo de profil</button>
+      <div class="bd-avbox" id="bdAvBox">
+        <img id="bdAvPrev" src="/avatar.svg" alt="">
+        <div><b id="bdAvT">Photo de profil</b><small id="bdAvS"></small></div>
+        <button type="button" class="btn small" id="bdAvatar">Choisir</button>
+      </div>
     </div>
     <div class="bd-trade" id="bdTrade">
       <div class="bd-auc" id="bdAuc">
@@ -1492,8 +1538,9 @@ function renderXp() {
   // Carte du compte : avatar (initiale) et trois pastilles Niveau / Badges / Liens.
   const nm = ($('accName').textContent || '?').trim();
   const av = p.avatar && p.avatar.img;
-  if (av) $('accAv').innerHTML = '<img src="' + esc(av) + '" alt="">'; else $('accAv').textContent = (nm.charAt(0) || '?').toUpperCase();
-  $('accAv').classList.toggle('has-img', !!av);
+  $('accAv').innerHTML = '<img src="' + esc(av || '/avatar.svg') + '" alt="">'; // sans photo : image générique
+  $('accAv').classList.add('has-img');
+  $('accAv').dataset.n = nm;
   $('accAv').classList.toggle('prem', isMePremium());
   $('cLvl').textContent = L.n; $('cBadges').textContent = p.badges || 0; $('cLiens').textContent = p.liens || 0;
   $('chipLvl').title = L.cur + ' / ' + L.need + ' XP avant le niveau ' + (L.n + 1);
@@ -1898,7 +1945,16 @@ $('bdGrid').onclick = async e => {
   $('bdStart').value = 10;
   $('bdErr').textContent = '';
   const isAv = !!(S.profile && S.profile.avatar && S.profile.avatar.key === b.key);
-  $('bdAvatar').innerHTML = isAv ? IC('close') + ' Retirer la photo' : IC('image') + ' Photo de profil';
+  const avImg = thumbCache[b.t]; // null : la page n'a pas d'image
+  $('bdAvPrev').src = avImg || '/avatar.svg';
+  $('bdAvBox').classList.toggle('on', isAv);
+  $('bdAvT').textContent = isAv ? '✓ C’est ta photo de profil' : 'En faire ta photo de profil';
+  $('bdAvS').textContent = isAv ? 'Elle s’affiche dans les classements, sur ta fiche et en partie classée.'
+    : avImg === null ? 'Cette page n’a pas d’image : elle ne peut pas servir de photo.'
+    : 'L’image de ce badge s’affichera dans les classements, sur ta fiche et en partie classée.';
+  $('bdAvatar').textContent = isAv ? 'Retirer' : 'Choisir';
+  $('bdAvatar').className = 'btn small' + (isAv ? ' ghost' : '');
+  $('bdAvatar').disabled = !isAv && avImg === null;
   $('bdAvatar').dataset.on = isAv ? '1' : '';
   $('bdAuc').hidden = !canMarket(); $('bdGate').hidden = canMarket(); $('bdGate').textContent = canMarket() ? '' : marketGateText();
   $('bdText').textContent = 'Chargement…';
@@ -2001,6 +2057,47 @@ $('bdAvatar').onclick = async () => {
   } catch (e) { $('bdErr').textContent = errText(e); }
   $('bdAvatar').disabled = false;
 };
+// Fenêtre « Ma photo de profil » : ouverte en touchant sa photo sur la carte du compte.
+async function openAvatarPicker() {
+  const cur = S.profile && S.profile.avatar;
+  $('avNow').src = (cur && cur.img) || AV_DEFAULT;
+  $('avNowT').textContent = cur && cur.t ? 'Badge « ' + cur.t + ' »' : 'Image par défaut';
+  $('avOff').hidden = !cur; $('avErr').textContent = '';
+  $('avGrid').innerHTML = '<p class="av-empty">Chargement de tes badges…</p>';
+  $('avSheet').hidden = false;
+  try {
+    await ready;
+    const snap = await db.ref('badges/' + uid).once('value');
+    const list = [];
+    snap.forEach(c => { const v = c.val(); if (v && v.t && v.n > 0) list.push({ key: c.key, t: v.t, at: Array.isArray(v.d) && v.d[0] || 0 }); });
+    if (!list.length) {
+      $('avGrid').innerHTML = '<p class="av-empty">Tu n’as pas encore de badge. Termine une course : tu gagnes le badge de la page d’arrivée, et son image pourra devenir ta photo.</p>';
+      return;
+    }
+    await loadThumbs(list.map(b => b.t));
+    const ok = list.filter(b => thumbCache[b.t]).sort((a, b) => b.at - a.at);
+    const curKey = cur && cur.key;
+    $('avGrid').innerHTML = ok.length ? ok.map(b => '<button type="button" class="av-opt' + (b.key === curKey ? ' on' : '') + '" data-k="' + esc(b.key) + '" data-t="' + esc(b.t) + '"' +
+        (b.key === curKey ? ' aria-current="true"' : '') + ' aria-label="' + esc(b.t) + '"><img src="' + esc(thumbCache[b.t]) + '" alt="" loading="lazy"><span>' + esc(b.t) + '</span></button>').join('')
+      : '<p class="av-empty">Aucun de tes badges n’a d’image pour l’instant. Continue à jouer : la plupart des pages en ont une !</p>';
+  } catch (e) { $('avGrid').innerHTML = '<p class="av-empty">Impossible de charger tes badges.</p>'; }
+}
+function closeAvatarPicker() { $('avSheet').hidden = true; }
+async function pickAvatar(key, title, el) {
+  $('avErr').textContent = '';
+  if (el) el.classList.add('busy');
+  try {
+    await call('setAvatar')({ key });
+    toast(key ? IC('image') + ' Nouvelle photo de profil<small>« ' + esc(title) + ' »</small>' : 'Image par défaut remise');
+    closeAvatarPicker();
+  } catch (e) { $('avErr').textContent = errText(e); }
+  if (el) el.classList.remove('busy');
+}
+$('accAv').onclick = openAvatarPicker;
+$('avX').onclick = closeAvatarPicker;
+$('avSheet').onclick = e => { if (e.target === $('avSheet')) closeAvatarPicker(); };
+$('avGrid').onclick = e => { const o = e.target.closest('.av-opt'); if (o && !o.classList.contains('on')) pickAvatar(o.dataset.k, o.dataset.t, o); };
+$('avOff').onclick = () => pickAvatar(null, '', null);
 // Fenêtre de confirmation dans le thème du jeu. Renvoie true si le joueur confirme.
 function askConfirm(o) {
   return new Promise(res => {
@@ -2233,12 +2330,12 @@ async function showVersus(room) {
     const v = (await db.ref('users/' + oppP.id).once('value').catch(() => null));
     const u = (v && v.val()) || {};
     opp = { name: u.name || oppP.name, lvl: levelOf(u.xp).n, elo: u.elo || 1200, prem: u.premium === true, badges: u.badges || 0,
-      emoji: u.avatar && u.avatar.img ? '<img src="' + esc(u.avatar.img) + '" alt="">' : esc((u.name || oppP.name || '?').charAt(0).toUpperCase()) };
+      emoji: '<img src="' + esc(u.avatar && u.avatar.img || AV_DEFAULT) + '" alt="">' };
   } else return;
   const myName = me.name || (S.me && S.me.name) || 'Toi';
   $('vs').innerHTML = '<div class="vs-in"><div class="vs-sub">Partie classée</div>' +
     card('me', myName, levelOf(me.xp).n, me.elo || 1200, me.premium === true, me.badges || 0,
-      me.avatar && me.avatar.img ? '<img src="' + esc(me.avatar.img) + '" alt="">' : esc(myName.charAt(0).toUpperCase())) +
+      '<img src="' + esc(me.avatar && me.avatar.img || AV_DEFAULT) + '" alt="">') +
     '<div class="vs-mid">VS</div>' + card('opp', opp.name, opp.lvl, opp.elo, opp.prem, opp.badges, opp.emoji) + '</div>';
   $('vs').classList.remove('out'); $('vs').hidden = false;
   setTimeout(() => { $('vs').classList.add('out'); setTimeout(() => { $('vs').hidden = true; }, 350); }, 2700);
@@ -2394,9 +2491,25 @@ function setLbTabs(tabs, active, onPick) {
   $('lbTabs').innerHTML = tabs.map(t => '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === active) + '"' + (t[0] === active ? ' class="on"' : '') + '>' + t[1] + '</button>').join('');
   $('lbTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (b && b.dataset.t !== active) onPick(b.dataset.t); };
 }
+// Photos de profil dans les listes : image générique d'abord, puis la photo du joueur s'il en a une
+// (lue sur son profil public ; seules les images de Wikimedia sont acceptées).
+const AV_DEFAULT = '/avatar.svg';
+const avKnown = {};
+function avTag(id, img) {
+  const src = img || (id && avKnown[id]) || AV_DEFAULT;
+  return '<img class="lb-av" src="' + esc(src) + '" alt="" loading="lazy"' + (!img && id && !(id in avKnown) ? ' data-av="' + esc(id) + '"' : '') + '>';
+}
+function fillAvatars(box) {
+  const ids = [...new Set([...box.querySelectorAll('img[data-av]')].map(i => i.dataset.av))];
+  ids.forEach(id => db.ref('users/' + id + '/avatar/img').once('value').then(s => {
+    const v = s.val(), ok = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v);
+    avKnown[id] = ok ? v : null;
+    if (ok) box.querySelectorAll('img[data-av="' + CSS.escape(id) + '"]').forEach(i => { i.src = v; });
+  }).catch(() => {}));
+}
 function lbRow(r, i, small, score) {
   return '<li data-uid="' + esc(r.id || '') + '" tabindex="0" role="button" aria-label="Voir le profil de ' + esc(r.name || 'Joueur') + '"' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span>' +
-    '<span class="who"><strong>' + (r.avatar && r.avatar.img ? '<img class="lb-av" src="' + esc(r.avatar.img) + '" alt="" loading="lazy">' : '') +
+    '<span class="who"><strong>' + avTag(r.id, r.avatar && r.avatar.img) +
       esc(r.name || 'Joueur') + (r.premium === true ? DIA : '') + (r.id === uid ? ' (toi)' : '') + '</strong>' +
     '<small>' + small + '</small></span>' + score + '</li>';
 }
@@ -2439,7 +2552,7 @@ async function showProfile(id) {
   const L = levelOf(v.xp), name = v.name || 'Joueur';
   const stat = (n, l) => '<div class="pf-stat"><b>' + n + '</b><small>' + l + '</small></div>';
   $('pfBody').innerHTML =
-    '<div class="pf-head"><div class="pf-av" aria-hidden="true">' + (v.avatar && v.avatar.img ? '<img src="' + esc(v.avatar.img) + '" alt="">' : esc(name.charAt(0).toUpperCase())) + '</div><div style="min-width:0">' +
+    '<div class="pf-head"><div class="pf-av" aria-hidden="true"><img src="' + esc(v.avatar && v.avatar.img || AV_DEFAULT) + '" alt=""></div><div style="min-width:0">' +
       '<h3 id="pfTitle">' + esc(name) + (v.premium === true ? ' ' + DIA : '') + (id === uid ? ' <span style="font:500 14px var(--display);color:var(--muted)">(toi)</span>' : '') + '</h3>' +
       '<div class="acc-xp"><span>Niv. ' + L.n + '</span><span class="xpbar" aria-hidden="true"><i style="width:' + Math.round(100 * L.cur / L.need) + '%"></i></span><span>' + L.cur + '/' + L.need + ' XP</span></div></div></div>' +
     '<div class="pf-grid">' +
@@ -3100,6 +3213,7 @@ function renderDailyRows(isToday) {
       ? lbRow(r, i, 'en ' + fmtC(r.time), '<span class="meta-time">' + clk(r.clicks) + '</span>')
       : lbRow(r, i, clk(r.clicks), '<span class="meta-time">' + fmtC(r.time) + '</span>')).join('')
     : '<li class="lb-empty">' + (isToday ? 'Personne n’a encore réussi le défi du jour. Sois le premier !' : 'Personne n’a réussi le défi d’hier.') + '</li>';
+  fillAvatars($('lbList')); // le classement du jour ne contient pas les photos : on les lit sur les profils
 }
 function fmtRec(b) { return b.clicks + ' clic' + (b.clicks > 1 ? 's' : '') + ' en ' + fmt(b.time); }
 $('solo').onclick = async () => {

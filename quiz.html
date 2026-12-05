@@ -251,6 +251,7 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
 .lb strong { font: 700 16px var(--display); }
 .lb small { display: block; font: 500 12px var(--mono); color: var(--muted); }
 .lb .sc { font: 800 17px var(--mono); }
+.lb-av { width: 28px; height: 28px; border-radius: 9px; object-fit: cover; vertical-align: -8px; margin-right: 8px; background: var(--line); border: 1.5px solid var(--line); }
 /* Mes parties (historique du quiz) */
 .home-links { grid-template-columns: 1fr 1fr; }
 .h-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1018,6 +1019,22 @@ function saveDaily(ok, marks, qids) {
     res: { score: G.score, ok: ok, marks: marks, ms: ms, q: qids, at: firebase.database.ServerValue.TIMESTAMP }, score: G.score
   }).catch(e => { $('rSub').textContent += ' · score non enregistré (' + e.message + ')'; });
 }
+// Photos de profil dans les listes : image générique d'abord, puis la photo du joueur s'il en a une
+// (lue sur son profil public ; seules les images de Wikimedia sont acceptées).
+const AV_DEFAULT = '/avatar.svg';
+const avKnown = {};
+function avTag(id, img) {
+  const src = img || (id && avKnown[id]) || AV_DEFAULT;
+  return '<img class="lb-av" src="' + esc(src) + '" alt="" loading="lazy"' + (!img && id && !(id in avKnown) ? ' data-av="' + esc(id) + '"' : '') + '>';
+}
+function fillAvatars(box) {
+  const ids = [...new Set([...box.querySelectorAll('img[data-av]')].map(i => i.dataset.av))];
+  ids.forEach(id => db.ref('users/' + id + '/avatar/img').once('value').then(s => {
+    const v = s.val(), ok = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v);
+    avKnown[id] = ok ? v : null;
+    if (ok) box.querySelectorAll('img[data-av="' + CSS.escape(id) + '"]').forEach(i => { i.src = v; });
+  }).catch(() => {}));
+}
 async function showBoard(which) {
   show('ranking');
   const d = zurichDate(serverNow() - (which === 'yesterday' ? 864e5 : 0));
@@ -1033,9 +1050,10 @@ async function showBoard(which) {
     const rows = [];
     snap.forEach(c => { const v = c.val(); if (v && v.res) rows.push(Object.assign({ id: c.key }, v)); });
     rows.sort((a, b) => b.res.score - a.res.score || a.res.ms - b.res.ms);
-    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' +
+    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
       esc(r.name) + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.res.ok + '/10 · ' + marksEmoji(r.res.marks) + '</small></span><span class="sc">' + fmtPts(r.res.score) + '</span></li>').join('')
       : '<li class="lb-empty">Personne n’a encore joué ce quiz.</li>';
+    fillAvatars($('bList'));
   } catch (e) { $('bList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
 }
 // Classement de la semaine (lundi → dimanche) : total des points de toutes les parties (solo, amis, quiz du jour).
@@ -1059,9 +1077,10 @@ async function showWeekBoard() {
     const rows = [];
     snap.forEach(c => { const v = c.val(); if (v && v.total) rows.push(Object.assign({ id: c.key }, v)); });
     rows.sort((a, b) => b.total - a.total || b.best - a.best);
-    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' +
+    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
       esc(r.name || 'Joueur') + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.games + ' partie' + (r.games > 1 ? 's' : '') + ' · meilleur score ' + fmtPts(r.best) + '</small></span><span class="sc">' + fmtPts(r.total) + '</span></li>').join('')
       : '<li class="lb-empty">Personne n’a encore joué cette semaine. Lance une partie !</li>';
+    fillAvatars($('bList'));
   } catch (e) { $('bList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
 }
 $('dBoard').onclick = () => showBoard('today');

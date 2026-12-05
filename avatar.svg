@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Photo de profil par défaut">
+  <!-- Photo de profil générique de WikiDuel : un explorateur avec son drapeau, sur fond jaune quadrillé. -->
+  <defs>
+    <pattern id="g" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#17182c" stroke-opacity=".08" stroke-width="1"/></pattern>
+    <clipPath id="c"><rect width="96" height="96"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="96" height="96" fill="#ffd23f"/>
+    <rect width="96" height="96" fill="url(#g)"/>
+    <!-- drapeau d'arrivée -->
+    <path d="M70 14v34" stroke="#17182c" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M71.5 15h15l-4 6 4 6h-15z" fill="#ff5a36" stroke="#17182c" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- buste -->
+    <path d="M14 100c0-21 15.2-34 34-34s34 13 34 34z" fill="#17182c"/>
+    <path d="M38 67l10 11 10-11" fill="none" stroke="#fffcf4" stroke-width="3" stroke-linejoin="round"/>
+    <!-- tête -->
+    <circle cx="48" cy="44" r="17" fill="#fffcf4" stroke="#17182c" stroke-width="3.5"/>
+    <circle cx="42" cy="44" r="2.4" fill="#17182c"/>
+    <circle cx="54" cy="44" r="2.4" fill="#17182c"/>
+    <path d="M42.5 51.5q5.5 4 11 0" fill="none" stroke="#17182c" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>
