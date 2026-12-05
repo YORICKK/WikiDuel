@@ -1,0 +1,101 @@
+/* =====================================================================
+   Refonte visuelle (proposition) : « carnet d'explorateur »
+   Papier crème quadrillé, encre foncée, cartes façon autocollant
+   (bord net + ombre décalée), surligneur jaune, drapeau orange gardé.
+   Chargée après les styles de la page : il suffit d'enlever le <link>
+   pour revenir à l'ancien style.
+   ===================================================================== */
+:root {
+  --ink: #17182c; --paper: #f4efe4; --card: #fffcf4; --line: #d8cfbd; --muted: #67627a;
+  --flag: #ff5a36; --link: #2b4bd6; --ok: #1d9a5f; --hl: #ffd23f;
+  --edge: #17182c;                     /* bord des cartes */
+  --drop: #17182c;                     /* ombre décalée */
+  --grid: rgba(23, 24, 44, .07);       /* quadrillage du fond */
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #f3efe5; --paper: #12131f; --card: #1c1d30; --line: #34364f; --muted: #a7a3b8;
+    --flag: #ff7452; --link: #8fa6ff; --ok: #44d494; --hl: #f5c518;
+    --edge: #3d4064; --drop: #05060c; --grid: rgba(255, 255, 255, .045); }
+}
+
+/* Fond : papier quadrillé (rappel du carnet / de la carte) */
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ---------- Logo et accroche ---------- */
+.logo { letter-spacing: -.05em; }
+.logo span { position: relative; }
+#home .logo, .home .logo { display: inline; background: linear-gradient(transparent 58%, var(--hl) 58%, var(--hl) 90%, transparent 90%); padding: 0 .06em; }
+@media (prefers-color-scheme: dark) { #home .logo, .home .logo { background: linear-gradient(transparent 62%, color-mix(in srgb, var(--hl) 45%, transparent) 62%, color-mix(in srgb, var(--hl) 45%, transparent) 90%, transparent 90%); } }
+.pitch { color: var(--ink); opacity: .82; font-size: 19px; }
+
+/* Parcours d'exemple : de vrais liens soulignés reliés par des pointillés */
+.route { gap: 6px; font-size: 13px; }
+.route b { background: var(--card); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--drop); border-radius: 8px; }
+
+/* ---------- Sélecteur Course / Quiz ---------- */
+.modes { border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--drop); border-radius: 16px; background: var(--card); }
+.modes a { border-radius: 11px; }
+.modes a.on { box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+
+/* ---------- Cartes façon autocollant ---------- */
+.account, .acc, .daily, #home .tile, .ptile, .card, .quick, .challenge {
+  background: var(--card); border: 2px solid var(--edge) !important; border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--drop) !important;
+}
+/* Carte mise en avant : bandeau de couleur en haut */
+#home .tile.friends, .ptile.friends { background: var(--card); border-top-width: 8px !important; border-top-color: var(--link) !important; }
+.ptile.friends { border-top-color: var(--quiz) !important; }
+.daily { border-top: 8px solid var(--flag) !important; }
+.quick { border-color: var(--flag) !important; box-shadow: 5px 5px 0 var(--flag) !important; }
+.t-ico { border: 2px solid var(--edge); background: var(--hl); color: var(--ink) !important; border-radius: 12px; }
+@media (prefers-color-scheme: dark) { .t-ico { background: color-mix(in srgb, var(--hl) 22%, var(--card)); color: var(--hl) !important; } }
+
+/* Pastilles du compte (niveau, badges, liens) */
+.acc-chip { background: var(--paper); border: 2px solid var(--line); }
+.acc-chip:hover { border-color: var(--edge); }
+.acc-av { border: 2px solid var(--edge); border-radius: 14px; }
+
+/* ---------- Boutons : on les « enfonce » ---------- */
+.btn, .home-link, .insta, .gear, .back-top {
+  border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--drop);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.btn:not(:disabled):active, .home-link:active, .insta:active, .gear:active, .back-top:active {
+  transform: translate(3px, 3px); box-shadow: 0 0 0 var(--drop);
+}
+.btn.ghost { background: var(--card); }
+.btn:disabled { box-shadow: none; }
+.btn.ranked, .quick-btn { border-color: var(--edge); }
+.home-link { background: var(--card); }
+.home-link:hover { background: color-mix(in srgb, var(--hl) 30%, var(--card)); border-color: var(--edge); }
+.gear { background: var(--card); }
+
+/* Champs de saisie */
+input.field { border: 2px solid var(--edge); background: var(--card); }
+input.field:focus { box-shadow: 3px 3px 0 var(--hl); }
+
+/* Instagram + compteur */
+.insta { background: var(--card); }
+.played b { background: linear-gradient(transparent 55%, var(--hl) 55%); color: var(--ink); padding: 0 2px; }
+@media (prefers-color-scheme: dark) { .played b { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 45%, transparent) 55%); } }
+
+/* Menus et fenêtres */
+.menu, .sheet { border: 2px solid var(--edge) !important; box-shadow: 5px 5px 0 var(--drop) !important; }
+
+/* Étiquettes */
+.label { color: var(--muted); }
+
+/* Réduction des animations */
+@media (prefers-reduced-motion: reduce) { .btn, .home-link, .insta, .gear, .back-top { transition: none; } }
+
+/* Quiz : le surligneur passe sous « Quiz » (le logo tient sur deux lignes) */
+#home .logo:has(em) { display: block; background: none; padding: 0; }
+#home .logo em { display: block; width: fit-content; padding: 0 .08em; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 88%, transparent 88%); }
+@media (prefers-color-scheme: dark) { #home .logo em { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 40%, transparent) 55%, color-mix(in srgb, var(--hl) 40%, transparent) 88%, transparent 88%); } }
+
+/* Pendant une partie : fond uni, pour la lecture des articles */
+html.in-game body { background-image: none; }
