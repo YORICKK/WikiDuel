@@ -159,6 +159,28 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .insta-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .played { margin: 0; font: 600 13px var(--display); color: var(--muted, #777); text-align: center; }
 .played b { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Compteur à chiffres : le nouveau chiffre tombe et écrase l'ancien */
+.odo { display: inline-flex; font-variant-numeric: tabular-nums; }
+.od { display: inline-block; position: relative; white-space: pre; }
+.od.roll { overflow: visible; }
+.od-new { display: inline-block; transform-origin: 50% 100%; animation: odNew 2s cubic-bezier(.45, 0, .55, 1) both; }
+.od-old { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; transform-origin: 50% 100%; animation: odOld 2s linear both; }
+@keyframes odNew {
+  0%   { transform: translateY(-130%); opacity: 0; }
+  15%  { opacity: 1; }
+  50%  { transform: translateY(-55%); }           /* descend */
+  62%  { transform: translateY(0) scaleY(1); }    /* touche l'ancien chiffre */
+  72%  { transform: translateY(0) scale(1.18, .78); } /* rebond en s'écrasant */
+  84%  { transform: translateY(-8%) scale(.96, 1.06); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes odOld {
+  0%, 50% { transform: none; opacity: 1; }
+  62%  { transform: scale(1.25, .45); opacity: 1; } /* écrasé */
+  72%  { transform: scale(1.45, .08); opacity: .7; }
+  80%, 100% { transform: scale(1.5, 0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .od-new, .od-old { animation: none; } .od-old { display: none; } }
 footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--muted); }
 
 /* Salon */
@@ -507,15 +529,45 @@ function dailyNum(d) { return Math.round((Date.parse(d) - Date.parse(LAUNCH)) / 
 function dateLabel(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
 const fmtPts = n => n.toLocaleString('fr-CH');
 // Compteur public de parties jouées (course + quiz), tenu par le serveur.
+// Mis à jour en direct : à chaque partie terminée, le nombre monte de 1 avec une petite animation.
 function showPlayed() {
   const el = document.getElementById('played'); if (!el) return;
   db.ref('counters').on('value', s => {
     const c = s.val() || {}, course = c.course || 0, quiz = c.quiz || 0, n = course + quiz;
     if (!n) { el.hidden = true; return; }
-    const f = x => Number(x).toLocaleString('fr-CH');
-    el.innerHTML = '<b>' + f(n) + '</b> parties jouées · course ' + f(course) + ' · quiz ' + f(quiz);
+    if (!el.querySelector('.odo')) el.innerHTML = '<b class="odo"></b> parties jouées · course <span class="odo"></span> · quiz <span class="odo"></span>';
+    const [a, b, q] = el.querySelectorAll('.odo');
+    odoSet(a, n); odoSet(b, course); odoSet(q, quiz);
     el.hidden = false;
   }, () => { el.hidden = true; });
+}
+// Compteur à chiffres : de +1 en +1 ; le chiffre qui change tombe d'en haut et écrase l'ancien (2 s).
+const ODO_MS = 2000;
+function odoFmt(v) { return Number(v).toLocaleString('fr-CH'); }
+function odoRender(el, v, prev) {
+  const s = odoFmt(v), p = prev == null ? null : odoFmt(prev), shift = p ? s.length - p.length : 0;
+  el.setAttribute('aria-label', s);
+  el.innerHTML = [...s].map((ch, i) => {
+    const old = p && i - shift >= 0 ? p[i - shift] : null;
+    if (p == null || old === ch) return '<span class="od">' + ch + '</span>';
+    return '<span class="od roll"><span class="od-old" aria-hidden="true">' + (old || '') + '</span><span class="od-new">' + ch + '</span></span>';
+  }).join('');
+}
+function odoSet(el, v) {
+  const st = el._odo || (el._odo = { shown: null, target: 0, busy: false });
+  st.target = v;
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (st.shown == null || calm || v < st.shown) { st.shown = v; odoRender(el, v, null); return; } // premier affichage : sans animation
+  if (!st.busy) odoStep(el);
+}
+function odoStep(el) {
+  const st = el._odo;
+  if (st.shown >= st.target) { st.busy = false; return; }
+  st.busy = true;
+  if (st.target - st.shown > 3) st.shown = st.target - 1; // gros retard (onglet en arrière-plan) : on rattrape d'un coup
+  const prev = st.shown; st.shown++;
+  odoRender(el, st.shown, prev);
+  setTimeout(() => odoStep(el), ODO_MS + 150);
 }
 
 const imgUrl = it => '/quiz-data/img/' + it.id + '.jpg' + (it.iv ? '?v=' + it.iv : ''); // iv : image remplacée (contourne le cache de 7 jours)
