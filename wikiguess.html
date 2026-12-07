@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0f9f8f">
+<title>WikiGuess : faites deviner des personnalités de Wikipédia en équipe</title>
+<meta name="description" content="Jeu de soirée en équipe : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner en 30 secondes. Manche 1 on décrit, manche 2 un seul mot, manche 3 on mime. Deux téléphones suffisent.">
+<link rel="canonical" href="https://wikiduel.ch/wikiguess">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WikiDuel">
+<meta property="og:title" content="WikiGuess : faites deviner des personnalités en équipe">
+<meta property="og:description" content="Choisissez des personnalités sur Wikipédia, puis faites-les deviner à votre équipe : on décrit, puis un seul mot, puis on mime.">
+<meta property="og:url" content="https://wikiduel.ch/wikiguess">
+<meta property="og:image" content="https://wikiduel.ch/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root {
+  --ink: #14213d; --paper: #f6f7fb; --card: #ffffff; --line: #d9deeb; --muted: #5b6585;
+  --flag: #ff5a36; --link: #2747c9; --ok: #1f9d63; --bad: #d63b2f; --guess: #0f9f8f;
+  --ta: #e5484d; --tb: #3e63dd;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --read: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8ecf8; --paper: #0e1426; --card: #161e36; --line: #2a3557; --muted: #9aa6c9; --flag: #ff7a5c; --link: #8ea8ff; --ok: #3fcf8e; --bad: #ff6b5e; --guess: #3fd1bd;
+    --ta: #ff6b70; --tb: #7d97ff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+html.in-game, html.in-game body { overscroll-behavior-y: none; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--read);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--link); }
+.wrap { max-width: 560px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.label { font: 700 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 14px;
+  border: 2px solid var(--ink); background: var(--ink); color: var(--paper); font: 800 17px var(--display); cursor: pointer; width: 100%; text-decoration: none; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.guess { background: var(--guess); border-color: var(--guess); color: #fff; }
+.btn.small { min-height: 38px; font-size: 14px; width: auto; padding: 0 14px; border-radius: 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, input:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+input.field { width: 100%; min-height: 52px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); font: 600 17px var(--display); }
+input.field:focus { border-color: var(--ink); outline: none; }
+.err { color: var(--flag); font: 600 14px var(--display); min-height: 20px; }
+.muted { color: var(--muted); }
+.hint { font: 600 14px/1.4 var(--display); color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--link); font: 700 15px var(--display); text-decoration: underline; cursor: pointer; }
+.join-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.join-row .btn { width: auto; }
+#codeIn { text-transform: uppercase; letter-spacing: .3em; font-family: var(--mono); }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.modes a { text-align: center; padding: 10px 6px; border-radius: 10px; font: 800 15px var(--display); color: var(--muted); text-decoration: none; }
+.modes a:hover { background: var(--paper); color: var(--ink); }
+.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; display: inline-block; }
+.logo { font: 800 clamp(44px, 13vw, 68px)/.9 var(--display); letter-spacing: -.04em; }
+.logo span { color: var(--guess); }
+.pitch { font-size: 18px; color: var(--muted); max-width: 36ch; }
+footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--muted); }
+.lb-av { width: 28px; height: 28px; border-radius: 9px; object-fit: cover; flex: none; background: var(--line); border: 1.5px solid var(--line); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); z-index: 60; opacity: 0; pointer-events: none;
+  background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 14px; font: 700 15px var(--display); transition: .2s; max-width: calc(100vw - 32px); text-align: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Accueil */
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; font: 600 15px/1.4 var(--display); }
+.steps li::before { counter-increment: s; content: counter(s); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--guess); color: #fff; font: 800 16px var(--display); }
+.steps li b { display: block; font-size: 16px; }
+.steps li span { color: var(--muted); font-weight: 500; }
+.name-row { display: grid; gap: 6px; }
+
+/* Salon */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.code { font: 800 56px/1 var(--mono); letter-spacing: .18em; }
+.teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .teams { grid-template-columns: minmax(0, 1fr); } }
+.team { border-radius: 16px; border: 2px solid var(--line); background: var(--card); padding: 12px; display: grid; gap: 8px; align-content: start; border-top: 8px solid var(--tc); }
+.team.ta { --tc: var(--ta); } .team.tb { --tc: var(--tb); }
+.team .th { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.team .th b { font: 800 18px var(--display); color: var(--tc); }
+.team .th small { font: 600 12px var(--display); color: var(--muted); }
+.team ul, .free ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.team li, .free li { display: flex; align-items: center; gap: 8px; min-height: 36px; font: 700 15px var(--display); }
+.team li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team li .nm small { font-weight: 600; color: var(--muted); }
+.team li.empty { color: var(--muted); font-weight: 600; font-size: 14px; }
+.tag { font: 800 11px/1 var(--display); padding: 5px 7px; border-radius: 99px; background: var(--paper); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.tag.cap { background: var(--tc); color: #fff; }
+.tag .ic { width: 13px; height: 13px; }
+.mini { flex: none; width: 32px; height: 32px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper); color: var(--muted); cursor: pointer; display: grid; place-items: center; font: 800 16px var(--display); padding: 0; }
+.mini:hover { color: var(--ink); border-color: var(--ink); }
+.mini .ic { width: 16px; height: 16px; }
+.team .btn { border-color: var(--tc); color: var(--tc); background: transparent; width: 100%; }
+.free { display: grid; gap: 6px; }
+.free li { font-weight: 600; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg button, .tog { min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font: 800 16px var(--display); cursor: pointer; }
+.seg button.on, .tog.on { background: var(--guess); border-color: var(--guess); color: #fff; }
+.seg button:disabled, .tog:disabled { cursor: default; }
+.togs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tog { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; padding: 6px 8px; }
+.phases { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font: 600 14px var(--display); color: var(--muted); }
+.phases b { color: var(--ink); }
+
+/* Choix des personnalités */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { min-height: 38px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); font: 700 14px var(--display); cursor: pointer; }
+.tabs button.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.picks, .res { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pk { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); text-align: left; width: 100%; font: inherit; color: inherit; }
+button.pk { cursor: pointer; }
+button.pk:hover { border-color: var(--ink); }
+button.pk:disabled { opacity: .5; cursor: default; }
+.pk .ph { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--line); display: grid; place-items: center; font: 800 22px var(--display); color: var(--muted); overflow: hidden; }
+.pk .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk .tx { min-width: 0; display: grid; gap: 2px; }
+.pk .tx b { font: 800 16px/1.2 var(--display); }
+.pk .tx small { font: 500 13px/1.3 var(--display); color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pk .add { width: 36px; height: 36px; border-radius: 10px; background: var(--guess); color: #fff; display: grid; place-items: center; font: 800 22px/1 var(--display); }
+.pk.picked { border-color: var(--guess); }
+.res .info { font: 600 14px var(--display); color: var(--muted); padding: 6px 2px; }
+.prog { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.prog li { display: flex; align-items: center; gap: 8px; font: 700 15px var(--display); }
+.prog li .nm { flex: 1; }
+.prog li .n { font: 700 13px var(--mono); color: var(--muted); }
+.prog li.done .n { color: var(--ok); }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--guess); }
+
+/* Partie */
+#play { min-height: 100vh; min-height: 100dvh; transition: background-color .25s; }
+#play.fl-ok { background: var(--ok); }
+#play.fl-ko { background: var(--bad); }
+#play.fl-ok, #play.fl-ko { color: #fff; --muted: rgba(255,255,255,.85); }
+.pwrap { max-width: 560px; margin: 0 auto; padding: 14px max(14px, env(safe-area-inset-right, 0px)) 28px max(14px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.phead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.phead .ph-t { display: grid; gap: 4px; min-width: 0; }
+.phead .ph-t b { font: 800 17px/1.2 var(--display); }
+.score { display: flex; gap: 6px; flex: none; }
+.score span { display: grid; justify-items: center; min-width: 58px; padding: 4px 8px; border-radius: 12px; color: #fff; font: 700 11px/1.2 var(--display); }
+.score span b { font: 800 22px/1 var(--display); }
+.score .sa { background: var(--ta); } .score .sb { background: var(--tb); }
+.left { font: 600 14px var(--display); color: var(--muted); text-align: center; }
+.stage { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.stage h2 { font-size: clamp(28px, 8vw, 40px); line-height: 1.1; }
+.stage p { font: 600 16px/1.45 var(--display); }
+.tpill { display: inline-block; padding: 6px 14px; border-radius: 99px; color: #fff; font: 800 14px var(--display); background: var(--tc); }
+.stage.ta, .tpill.ta { --tc: var(--ta); } .stage.tb, .tpill.tb { --tc: var(--tb); }
+.rule { width: 100%; text-align: left; border-radius: 14px; padding: 12px 14px; background: var(--card); border: 2px dashed var(--line); font: 600 15px/1.4 var(--display); color: var(--ink); }
+.rule b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--guess); margin-bottom: 2px; }
+.go { min-height: 72px; font-size: 22px; border-radius: 18px; }
+.go.ta { background: var(--ta); border-color: var(--ta); color: #fff; } .go.tb { background: var(--tb); border-color: var(--tb); color: #fff; }
+.clock { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.bar { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--guess); transform-origin: left; }
+.clock b { font: 800 30px/1 var(--mono); min-width: 2ch; text-align: right; }
+.urgent .bar i { background: var(--bad); }
+.urgent b { color: var(--bad); }
+#play.fl-ok .urgent b, #play.fl-ko .urgent b { color: #fff; }
+#play.fl-ok .bar, #play.fl-ko .bar { background: rgba(0, 0, 0, .2); }
+#play.fl-ok .bar i, #play.fl-ko .bar i { background: #fff; }
+.word { width: 100%; display: grid; gap: 10px; justify-items: center; padding: 18px 14px; border-radius: 20px; background: var(--card); border: 2px solid var(--ink); color: var(--ink); }
+.word img { width: 150px; height: 150px; border-radius: 16px; object-fit: cover; background: var(--line); }
+.word h2 { font-size: clamp(30px, 9vw, 44px); overflow-wrap: anywhere; }
+.word small { font: 500 14px/1.35 var(--display); color: var(--muted); max-width: 40ch; }
+.word.slim { padding: 10px 14px; gap: 2px; }
+.word.slim h2 { font-size: 24px; }
+.acts2 { width: 100%; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.acts2 .btn { min-height: 76px; font-size: 21px; border-radius: 18px; }
+.btn.pass { background: var(--card); color: var(--bad); border-color: var(--bad); }
+.btn.found { background: var(--ok); border-color: var(--ok); color: #fff; }
+.big { display: grid; gap: 14px; justify-items: center; width: 100%; }
+.big .t { font: 800 clamp(110px, 38vw, 180px)/1 var(--mono); letter-spacing: -.04em; }
+.big .bar { width: 100%; height: 16px; }
+.big.urgent .t { color: var(--bad); }
+#play.fl-ok .big .t, #play.fl-ko .big .t { color: #fff; }
+.cnt { font: 800 20px var(--display); }
+.cv { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; background: #fff; border: 2px solid var(--ink); touch-action: none; display: block; }
+.rev { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; }
+.rv { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 700 16px var(--display); text-align: left; }
+button.rv { cursor: pointer; }
+.rv em { font-style: normal; font: 800 13px var(--display); padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
+.rv.ok { border-color: var(--ok); } .rv.ok em { background: var(--ok); color: #fff; }
+.rv.ko em { background: var(--paper); color: var(--bad); border: 1.5px solid var(--bad); }
+.tbl { width: 100%; border-collapse: collapse; font: 700 15px var(--display); }
+.tbl th, .tbl td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl .ca { color: var(--ta); } .tbl .cb { color: var(--tb); }
+.tbl tfoot td { font-size: 19px; border-bottom: 0; }
+.win { font-size: clamp(34px, 10vw, 52px); }
+.allp { display: flex; flex-wrap: wrap; gap: 6px; }
+.allp span { font: 600 13px var(--display); padding: 4px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); }
+</style>
+<link rel="stylesheet" href="/refonte.css">
+<script src="/modes.js" defer></script>
+<style>
+/* Après la refonte : le fond coloré des réponses doit passer devant le quadrillage. */
+#play.fl-ok, #play.fl-ko { background-image: none; }
+.team { border: 2px solid var(--edge); border-top: 8px solid var(--tc); box-shadow: 3px 3px 0 var(--drop); }
+.pk, .word, .rv { box-shadow: 3px 3px 0 var(--drop); }
+.ptile.friends { border-top-color: var(--guess) !important; }
+.cv { border-color: var(--edge); box-shadow: 3px 3px 0 var(--drop); }
+</style>
+<script>
+// Remontée des erreurs (même système que WikiDuel).
+(function () {
+  var q = window.__wdErr = [], seen = {}, count = 0;
+  function add(msg, src, line, col, stack) {
+    if (/(chrome|moz|safari|safari-web|ms-browser)-extension:\/\/|iabjs:\/\/|Java object is gone|_AutofillCallbackHandler|Indexed Database server/.test(String(msg || '') + ' ' + String(src || '') + ' ' + String(stack || ''))) return;
+    msg = String(msg || 'Erreur inconnue').slice(0, 300);
+    var key = msg + '|' + line;
+    if (seen[key] || count >= 20) return;
+    seen[key] = 1; count++;
+    q.push({ msg: msg, src: String(src || '').replace(location.origin, '').slice(0, 200), line: +line || 0, col: +col || 0,
+             stack: String(stack || '').slice(0, 1500), clientAt: Date.now() });
+    if (window.__wdFlush) window.__wdFlush();
+  }
+  window.addEventListener('error', function (e) { if (e.message) add(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack); });
+  window.addEventListener('unhandledrejection', function (e) { var r = e.reason || {}; add('Promesse rejetée : ' + (r.message || r.code || r), '', 0, 0, r.stack); });
+})();
+</script>
+</head>
+<body>
+
+<!-- ACCUEIL -->
+<section id="home" class="screen">
+  <div class="wrap">
+    <nav class="modes" aria-label="Choisir le jeu"><a href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
+    <h1 class="logo">Wiki<span>Guess</span></h1>
+    <p class="pitch">Choisissez des personnalités sur Wikipédia, puis faites-les deviner à votre équipe en 30&nbsp;secondes.</p>
+    <div class="card">
+      <span class="label">Comment on joue</span>
+      <ol class="steps">
+        <li><div><b>Deux équipes</b><span>Rejoignez le salon avec vos téléphones. Les amis sans téléphone sont ajoutés par l’hôte.</span></div></li>
+        <li><div><b>Chacun choisit 3 à 5 personnalités</b><span>Cherchées sur Wikipédia, gardées secrètes.</span></div></li>
+        <li><div><b>30 secondes chacun son tour</b><span>Celui qui fait deviner tient le téléphone de son équipe, les autres suivent le chrono sur l’autre téléphone.</span></div></li>
+        <li><div><b>Trois manches, la même liste</b><span>On décrit, puis un seul mot, puis on mime. En bonus : bruitages et dessin.</span></div></li>
+      </ol>
+    </div>
+    <div class="ptile friends card">
+      <label class="name-row"><span class="label">Ton pseudo</span><input id="name" class="field" maxlength="16" autocomplete="nickname" placeholder="Pseudo"></label>
+      <button id="create" class="btn guess" disabled>Créer un salon</button>
+      <div class="join-row">
+        <input id="codeIn" class="field" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="CODE" aria-label="Code du salon">
+        <button id="join" class="btn ghost" disabled>Rejoindre</button>
+      </div>
+    </div>
+    <div class="err" id="homeErr" role="alert"></div>
+    <footer>Personnalités et images : <a href="https://fr.wikipedia.org" rel="noopener">Wikipédia</a> et <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>. WikiDuel n'est pas affilié à la Wikimedia Foundation.<br>
+      <a href="/">WikiDuel</a> · <a href="/quiz">WikiDuel Quiz</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a></footer>
+  </div>
+</section>
+
+<!-- SALON -->
+<section id="lobby" class="screen" hidden>
+  <div class="wrap">
+    <div class="top"><span class="label">Salon WikiGuess</span><button class="linkbtn" id="lLeave">Quitter le salon</button></div>
+    <div class="code" id="lCode">····</div>
+    <a class="btn ghost" id="lShare" target="_blank" rel="noopener">Inviter sur WhatsApp</a>
+    <div class="teams" id="lTeams"></div>
+    <div class="free" id="lFree" hidden></div>
+    <div class="card" id="lHost" hidden>
+      <span class="label">Équipes</span>
+      <button type="button" class="btn ghost small" id="lRandom"><svg class="ic" aria-hidden="true"><use href="/icons.svg#dice"></use></svg> Équipes au hasard</button>
+      <form class="join-row" id="lGuestForm">
+        <input id="lGuest" class="field" maxlength="16" autocomplete="off" placeholder="Joueur sans téléphone" aria-label="Nom du joueur sans téléphone">
+        <button class="btn ghost">Ajouter</button>
+      </form>
+      <p class="hint">Pendant la partie, deux téléphones suffisent : celui de chaque équipe (<span id="phoneIc"></span>). Touche l’icône à côté d’un joueur pour le choisir.</p>
+    </div>
+    <div class="card" id="lOpts">
+      <span class="label">Personnalités par joueur</span>
+      <div class="seg" id="lPer"><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div>
+      <span class="label">Manches</span>
+      <ul class="phases"><li><b>1 · Décris</b> : tout est permis sauf le nom</li><li><b>2 · Un seul mot</b></li><li><b>3 · Mime</b></li></ul>
+      <span class="label">Manches bonus</span>
+      <div class="togs"><button type="button" class="tog" id="oSons" aria-pressed="false">Bruitages</button><button type="button" class="tog" id="oDessin" aria-pressed="false">Dessin</button></div>
+    </div>
+    <p class="hint" id="lHint"></p>
+    <button class="btn guess" id="lStart" hidden>Choisir les personnalités</button>
+    <p class="hint" id="lWait">En attente de l’hôte…</p>
+  </div>
+</section>
+
+<!-- CHOIX DES PERSONNALITÉS -->
+<section id="pick" class="screen" hidden>
+  <div class="wrap">
+    <div class="top"><span class="label" id="pCode">Salon</span><button class="linkbtn" id="pLeave">Quitter</button></div>
+    <div id="pNoTeam" class="card" hidden>
+      <strong>Choisis ton équipe pour participer</strong>
+      <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn small" data-team="a" style="width:100%;background:var(--ta);border-color:var(--ta);color:#fff">Rouge</button><button class="btn small" data-team="b" style="width:100%;background:var(--tb);border-color:var(--tb);color:#fff">Bleue</button></div>
+    </div>
+    <div id="pMine" hidden>
+      <div class="tabs" id="pTabs" hidden></div>
+      <h2 id="pTitle" style="margin-top:8px">Choisis tes personnalités</h2>
+      <p class="hint" id="pSub">Garde-les secrètes : les autres devront les deviner.</p>
+      <ul class="picks" id="pList" style="margin-top:10px"></ul>
+      <div id="pSearchBox" style="display:grid;gap:10px;margin-top:10px">
+        <input id="pSearch" class="field" type="search" autocomplete="off" placeholder="Cherche : Zidane, Cléopâtre, Mickey…" aria-label="Chercher une personnalité sur Wikipédia">
+        <ul class="res" id="pRes"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <span class="label">Qui a fini ?</span>
+      <ul class="prog" id="pProg"></ul>
+    </div>
+    <button class="btn guess" id="pStart" hidden>Lancer la partie</button>
+    <p class="hint" id="pWait">La partie commence quand l’hôte la lance.</p>
+  </div>
+</section>
+
+<!-- PARTIE -->
+<section id="play" class="screen" hidden>
+  <div class="pwrap">
+    <header class="phead">
+      <div class="ph-t"><span class="label" id="gPhase">Manche 1</span><b id="gPhName">Décris</b></div>
+      <div class="score"><span class="sa">Rouge<b id="sA">0</b></span><span class="sb">Bleue<b id="sB">0</b></span></div>
+    </header>
+    <div id="gMain"></div>
+    <p class="left" id="gLeft"></p>
+  </div>
+</section>
+
+<!-- FIN -->
+<section id="end" class="screen" hidden>
+  <div class="wrap" id="eMain"></div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const IC = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="/icons.svg#' + n + '"></use></svg>';
+const PHONE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>';
+const SWAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>';
+const TURN_MS = 30000;
+const TEAMS = { a: 'Rouge', b: 'Bleue' };
+const PH = {
+  parler: { n: 'Manche 1', t: 'Décris', r: 'Décris la personnalité comme tu veux, sans dire son nom ni un morceau de son nom.' },
+  mot: { n: 'Manche 2', t: 'Un seul mot', r: 'Un seul mot pour la faire deviner. Ton équipe n’a droit qu’à une seule réponse.' },
+  mime: { n: 'Manche 3', t: 'Mime', r: 'Uniquement des gestes : pas un mot, pas un son.' },
+  sons: { n: 'Bonus', t: 'Bruitages', r: 'Uniquement des bruitages : pas de mots, pas de gestes.' },
+  dessin: { n: 'Bonus', t: 'Dessin', r: 'Dessine sur le téléphone, ton équipe regarde le dessin sur l’autre téléphone. Ni lettres ni chiffres.' }
+};
+const S = { clockOffset: 0, screen: 'home', owner: null, res: {}, viewKey: '', lastN: 0, lastLog: 0 };
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+function serverNow() { return Date.now() + S.clockOffset; }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const other = t => t === 'a' ? 'b' : 'a';
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+function show(id) {
+  if (S.screen === id) return;
+  S.screen = id; S.viewKey = '';
+  document.documentElement.classList.toggle('in-game', id === 'play');
+  ['home', 'lobby', 'pick', 'play', 'end'].forEach(s => { $(s).hidden = s !== id; });
+  window.scrollTo(0, 0);
+  if (id === 'play') wakeLock();
+}
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+window.addEventListener('beforeunload', e => { if (S.screen === 'play') { e.preventDefault(); e.returnValue = ''; } });
+$('phoneIc').innerHTML = PHONE;
+
+/* ---------- Écran allumé, sons, vibrations ---------- */
+let WL = null;
+async function wakeLock() { try { if ('wakeLock' in navigator && !WL) { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => { WL = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (S.screen === 'play')) wakeLock(); });
+let AC = null;
+function audio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} return AC; }
+document.addEventListener('pointerdown', audio, { passive: true });
+function beep(f, ms, vol) {
+  const ac = AC; if (!ac || ac.state !== 'running') return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; g.gain.value = vol || .12; o.connect(g); g.connect(ac.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + ms / 1000); o.stop(ac.currentTime + ms / 1000 + .02);
+  } catch (e) {}
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+/* ---------- Firebase ---------- */
+const CFG = window.FIREBASE_CONFIG || {};
+let db = null, uid = null;
+const ready = (async () => {
+  if (!(window.firebase && CFG.apiKey)) throw new Error('config');
+  firebase.initializeApp(CFG);
+  const auth = firebase.auth();
+  const user = await new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
+  uid = user ? user.uid : (await auth.signInAnonymously()).user.uid;
+  db = firebase.database();
+  window.__wdFlush = () => {
+    const q = window.__wdErr || [];
+    while (q.length) {
+      const e = q.shift();
+      db.ref('errors').push(Object.assign(e, { uid: uid, ua: navigator.userAgent.slice(0, 200), page: location.pathname,
+        screen: S.screen, at: firebase.database.ServerValue.TIMESTAMP })).catch(() => {});
+    }
+  };
+  window.__wdFlush();
+  db.ref('.info/serverTimeOffset').on('value', s => { S.clockOffset = s.val() || 0; });
+  // Téléphone verrouillé puis rallumé : on se remet « en ligne » dans le salon.
+  db.ref('.info/connected').on('value', s => {
+    if (!s.val() || !R) return;
+    const o = R.ref.child('players/' + uid + '/online');
+    o.set(true).catch(() => {}); o.onDisconnect().set(false);
+  });
+  if (!$('name').value.trim() && !user.isAnonymous) {
+    const n = await db.ref('users/' + uid + '/name').once('value').then(s => s.val()).catch(() => null);
+    if (n && !$('name').value.trim()) $('name').value = String(n).slice(0, 16);
+  }
+})();
+ready.then(async () => {
+  ['create', 'join'].forEach(id => { $(id).disabled = false; });
+  // Retour dans le salon après un rechargement ou un téléphone verrouillé.
+  const code = (params.get('salon') || store.get('wg-room') || '').toUpperCase();
+  if (/^[A-Z]{4}$/.test(code)) {
+    const snap = await db.ref('guessRooms/' + code).once('value').catch(() => null);
+    const d = snap && snap.val();
+    if (d && d.players && d.players[uid]) enterRoom(code);
+    else if (d) $('codeIn').value = code;
+    else store.del('wg-room');
+  }
+}).catch(e => { $('homeErr').textContent = 'Connexion impossible : ' + (e.message || e); });
+
+/* ---------- Photos de profil (les mêmes que dans la course) ---------- */
+const avKnown = {};
+function avTag(id) {
+  const src = (id && avKnown[id]) || '/avatar.svg';
+  return '<img class="lb-av" src="' + esc(src) + '" alt=""' + (id && !(id in avKnown) ? ' data-av="' + esc(id) + '"' : '') + '>';
+}
+function fillAvatars(box) {
+  if (!db) return;
+  const ids = [...new Set([...box.querySelectorAll('img[data-av]')].map(i => i.dataset.av))];
+  ids.forEach(id => { avKnown[id] = null; db.ref('users/' + id + '/avatar/img').once('value').then(s => {
+    const v = s.val(), ok = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v);
+    avKnown[id] = ok ? v : null;
+    if (ok) document.querySelectorAll('img[data-av="' + CSS.escape(id) + '"]').forEach(i => { i.src = v; });
+  }).catch(() => {}); });
+}
+
+/* ---------- Accueil ---------- */
+const params = new URLSearchParams(location.search);
+$('name').value = store.get('wd-name') || '';
+if (params.get('salon')) $('codeIn').value = params.get('salon').toUpperCase().slice(0, 4);
+function getName() {
+  const n = $('name').value.trim().slice(0, 16);
+  if (!n) { $('homeErr').textContent = 'Choisis d’abord un pseudo.'; $('name').focus(); return null; }
+  store.set('wd-name', n); $('homeErr').textContent = '';
+  return n;
+}
+function roomCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+$('create').onclick = async () => {
+  const name = getName(); if (!name) return;
+  $('create').disabled = true;
+  try {
+    await ready;
+    for (let i = 0; i < 6; i++) {
+      const code = roomCode(), ref = db.ref('guessRooms/' + code);
+      if ((await ref.once('value')).exists()) continue;
+      await ref.set({ hostId: uid, createdAt: firebase.database.ServerValue.TIMESTAMP, status: 'lobby', opts: { per: 4, sons: false, dessin: false },
+        players: { [uid]: { name: name, online: true, joinedAt: firebase.database.ServerValue.TIMESTAMP, team: 'a' } } });
+      return enterRoom(code);
+    }
+    throw new Error('Réessaie dans un instant.');
+  } catch (e) { $('homeErr').textContent = 'Salon non créé : ' + (e.message || e); }
+  finally { $('create').disabled = false; }
+};
+$('join').onclick = async () => {
+  const name = getName(); if (!name) return;
+  const code = $('codeIn').value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) { $('homeErr').textContent = 'Le code fait 4 lettres.'; return; }
+  try {
+    await ready;
+    const ref = db.ref('guessRooms/' + code), snap = await ref.once('value');
+    if (!snap.exists()) throw new Error('Salon introuvable.');
+    const me = (snap.val().players || {})[uid];
+    await ref.child('players/' + uid).update(Object.assign({ name: name, online: true }, me ? {} : { joinedAt: firebase.database.ServerValue.TIMESTAMP }));
+    enterRoom(code);
+  } catch (e) { $('homeErr').textContent = e.message || String(e); }
+};
+$('codeIn').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+
+/* ---------- Salon ---------- */
+let R = null; // { code, ref, data }
+function enterRoom(code) {
+  const ref = db.ref('guessRooms/' + code);
+  if (R) R.ref.off();
+  R = { code: code, ref: ref, data: null };
+  store.set('wg-room', code);
+  history.replaceState(null, '', '/wikiguess?salon=' + code);
+  ref.child('players/' + uid + '/online').set(true).catch(() => {});
+  ref.child('players/' + uid + '/online').onDisconnect().set(false);
+  ref.on('value', s => { if (R && R.ref === ref) { R.data = s.val(); render(); } }, e => { toast('Salon indisponible : ' + e.message); });
+}
+function leaveRoom() {
+  if (R) { R.ref.off(); R.ref.child('players/' + uid + '/online').set(false).catch(() => {}); }
+  R = null; store.del('wg-room'); history.replaceState(null, '', '/wikiguess');
+  show('home');
+}
+['lLeave', 'pLeave'].forEach(id => { $(id).onclick = () => { if (confirm('Quitter le salon ?')) leaveRoom(); }; });
+
+// Tous les participants, avec ou sans téléphone, dans l'ordre d'arrivée.
+function members(d) {
+  const out = [], p = d.players || {}, g = d.guests || {};
+  Object.keys(p).forEach(id => out.push({ id: id, name: p[id].name || '?', team: p[id].team || null, online: p[id].online !== false, at: p[id].joinedAt || 0, guest: false }));
+  Object.keys(g).forEach(id => out.push({ id: id, name: g[id].name || '?', team: g[id].team || null, online: false, at: g[id].at || 0, guest: true }));
+  return out.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+}
+const teamOf = (d, t) => members(d).filter(m => m.team === t);
+// Téléphone de l'équipe : choisi par l'hôte, sinon le premier joueur de l'équipe en ligne.
+function captain(d, t) {
+  const c = d.caps && d.caps[t], p = d.players || {};
+  if (c && p[c] && (p[c].team === t || d.status === 'play')) return c;
+  const ms = teamOf(d, t).filter(m => !m.guest);
+  const m = ms.find(x => x.online) || ms[0];
+  return m ? m.id : null;
+}
+function render() {
+  const d = R && R.data;
+  if (!d) { leaveRoom(); $('homeErr').textContent = 'Le salon a été fermé.'; return; }
+  if (d.status === 'pick') { show('pick'); renderPick(d); }
+  else if (d.status === 'play' && d.game) { if (d.game.over) { show('end'); renderEnd(d); } else { show('play'); renderPlay(d); } }
+  else { show('lobby'); renderLobby(d); }
+}
+
+function renderLobby(d) {
+  const host = d.hostId === uid, ms = members(d), me = (d.players || {})[uid] || {};
+  $('lCode').textContent = R.code;
+  const url = 'https://wikiduel.ch/wikiguess?salon=' + R.code;
+  $('lShare').href = 'https://wa.me/?text=' + encodeURIComponent('On joue à WikiGuess ? Rejoins mon salon ' + R.code + ' : ' + url);
+  $('lTeams').innerHTML = ['a', 'b'].map(t => {
+    const list = ms.filter(m => m.team === t), cap = captain(d, t);
+    return '<div class="team t' + t + '"><div class="th"><b>' + TEAMS[t] + '</b><small>' + plural(list.length, 'joueur') + '</small></div><ul>' +
+      (list.length ? list.map(m => '<li>' + avTag(m.guest ? null : m.id) + '<span class="nm">' + esc(m.name) + (m.id === uid ? ' <small>(toi)</small>' : '') + '</span>' +
+        (m.guest ? '<span class="tag">sans tél.</span>' : m.id === cap ? '<span class="tag cap" title="Téléphone de l’équipe">' + PHONE + '</span>'
+          : (host ? '<button type="button" class="mini" data-cap="' + t + '" data-id="' + esc(m.id) + '" title="En faire le téléphone de l’équipe" aria-label="Téléphone de l’équipe : ' + esc(m.name) + '">' + PHONE + '</button>' : '') + (m.online ? '' : '<span class="tag">parti</span>')) +
+        (host ? '<button type="button" class="mini" data-swap="' + esc(m.id) + '" title="Changer d’équipe" aria-label="Changer ' + esc(m.name) + ' d’équipe">' + SWAP + '</button>' : '') +
+        (host && m.guest ? '<button type="button" class="mini" data-rm="' + esc(m.id) + '" aria-label="Retirer ' + esc(m.name) + '">×</button>' : '') + '</li>').join('')
+        : '<li class="empty">Personne pour l’instant</li>') +
+      '</ul>' + (me.team !== t ? '<button type="button" class="btn small" data-team="' + t + '">Rejoindre les ' + (t === 'a' ? 'Rouges' : 'Bleus') + '</button>' : '') + '</div>';
+  }).join('');
+  const free = ms.filter(m => !m.team);
+  $('lFree').hidden = !free.length;
+  $('lFree').innerHTML = '<span class="label">Sans équipe</span><ul>' + free.map(m => '<li>' + avTag(m.guest ? null : m.id) + esc(m.name) + (m.id === uid ? ' (toi)' : '') + '</li>').join('') + '</ul>';
+  fillAvatars($('lobby'));
+  $('lHost').hidden = !host;
+  const o = d.opts || {};
+  [...$('lPer').children].forEach(b => { const on = +b.dataset.v === (o.per || 4); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = !host; });
+  [['oSons', o.sons], ['oDessin', o.dessin]].forEach(([id, v]) => { $(id).classList.toggle('on', !!v); $(id).setAttribute('aria-pressed', !!v); $(id).disabled = !host; $(id).textContent = (v ? '✓ ' : '') + (id === 'oSons' ? 'Bruitages' : 'Dessin'); });
+  const pb = lobbyProblem(d);
+  $('lHint').textContent = pb || (free.length ? free.map(m => m.name).join(', ') + (free.length > 1 ? ' regarderont' : ' regardera') + ' sans jouer.' : '');
+  $('lStart').hidden = !host; $('lStart').disabled = !!pb;
+  $('lWait').hidden = host;
+}
+function lobbyProblem(d) {
+  for (const t of ['a', 'b']) {
+    const list = teamOf(d, t);
+    if (list.length < 2) return 'Il faut au moins 2 joueurs dans l’équipe ' + TEAMS[t] + '.';
+    if (!list.some(m => !m.guest)) return 'L’équipe ' + TEAMS[t] + ' a besoin d’un joueur avec un téléphone.';
+  }
+  return '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-team]');
+  if (b && R && R.data) { R.ref.child('players/' + uid + '/team').set(b.dataset.team).catch(err => toast(err.message)); }
+});
+$('lTeams').addEventListener('click', e => {
+  const d = R && R.data; if (!d || d.hostId !== uid) return;
+  const c = e.target.closest('[data-cap]'), s = e.target.closest('[data-swap]'), r = e.target.closest('[data-rm]');
+  if (c) R.ref.child('caps/' + c.dataset.cap).set(c.dataset.id);
+  if (s) { const id = s.dataset.swap, g = d.guests && d.guests[id], cur = g ? g.team : (d.players[id] || {}).team;
+    R.ref.child((g ? 'guests/' : 'players/') + id + '/team').set(other(cur || 'b')); }
+  if (r) R.ref.child('guests/' + r.dataset.rm).remove();
+});
+$('lRandom').onclick = () => {
+  const d = R.data, ms = shuffle(members(d)), upd = { caps: null };
+  // Les joueurs avec téléphone sont répartis d'abord, pour qu'il y en ait dans chaque équipe.
+  const order = ms.filter(m => !m.guest).concat(ms.filter(m => m.guest));
+  const first = Math.random() < .5 ? 'a' : 'b';
+  order.forEach((m, i) => { upd[(m.guest ? 'guests/' : 'players/') + m.id + '/team'] = i % 2 ? other(first) : first; });
+  R.ref.update(upd).then(() => toast('Équipes tirées au sort !'));
+};
+$('lGuestForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('lGuest').value.trim().slice(0, 16); if (!n) return;
+  const d = R.data, a = teamOf(d, 'a').length, b = teamOf(d, 'b').length;
+  R.ref.child('guests').push({ name: n, team: a <= b ? 'a' : 'b', at: firebase.database.ServerValue.TIMESTAMP }).then(() => { $('lGuest').value = ''; $('lGuest').focus(); });
+};
+$('lPer').onclick = e => { const b = e.target.closest('button[data-v]'); if (b && !b.disabled) R.ref.child('opts/per').set(+b.dataset.v); };
+$('oSons').onclick = () => R.ref.child('opts/sons').set(!(R.data.opts || {}).sons);
+$('oDessin').onclick = () => R.ref.child('opts/dessin').set(!(R.data.opts || {}).dessin);
+$('lStart').onclick = () => { if (!lobbyProblem(R.data)) R.ref.update({ status: 'pick', cards: null, game: null }); };
+
+/* ---------- Choix des personnalités ---------- */
+const perOf = d => Math.min(5, Math.max(3, (d.opts && d.opts.per) || 4));
+const cardsOf = (d, id) => (d.cards && d.cards[id]) || {};
+function renderPick(d) {
+  const host = d.hostId === uid, ms = members(d), per = perOf(d), me = (d.players || {})[uid] || {};
+  $('pCode').textContent = 'Salon ' + R.code;
+  // Ce que je remplis : mes personnalités, et (hôte) celles des joueurs sans téléphone.
+  const owners = ms.filter(m => m.team && (m.id === uid || (host && m.guest)));
+  if (!owners.some(m => m.id === S.owner)) S.owner = owners.length ? owners[0].id : null;
+  $('pNoTeam').hidden = !!me.team;
+  $('pMine').hidden = !S.owner;
+  if (S.owner) {
+    $('pTabs').hidden = owners.length < 2;
+    $('pTabs').innerHTML = owners.map(m => '<button type="button" data-owner="' + esc(m.id) + '" class="' + (m.id === S.owner ? 'on' : '') + '">' +
+      (m.id === uid ? 'Moi' : esc(m.name)) + ' · ' + Object.keys(cardsOf(d, m.id)).length + '/' + per + '</button>').join('');
+    const mine = cardsOf(d, S.owner), n = Object.keys(mine).length, o = ms.find(m => m.id === S.owner);
+    $('pTitle').textContent = S.owner === uid ? 'Choisis ' + per + ' personnalités' : 'Pour ' + o.name + ' (sans téléphone)';
+    $('pSub').textContent = n >= per ? 'C’est bon ! Tu peux en retirer une pour la changer.' : S.owner === uid ? 'Garde-les secrètes : les autres devront les deviner.' : 'Demande-lui ses ' + per + ' personnalités, ou choisis pour lui.';
+    $('pList').innerHTML = Object.keys(mine).map(q => cardHtml(mine[q], '<button type="button" class="mini" data-del="' + q + '" aria-label="Retirer ' + esc(mine[q].t) + '">×</button>', 'picked')).join('');
+    $('pSearchBox').hidden = n >= per;
+    if (n >= per && document.activeElement === $('pSearch')) $('pSearch').blur();
+  }
+  const players = ms.filter(m => m.team);
+  $('pProg').innerHTML = players.map(m => {
+    const n = Object.keys(cardsOf(d, m.id)).length;
+    return '<li class="' + (n >= per ? 'done' : '') + '">' + avTag(m.guest ? null : m.id) + '<span class="nm">' + esc(m.name) + (m.guest ? ' <small class="muted">(sans tél.)</small>' : '') + '</span>' +
+      '<span class="dots">' + Array.from({ length: per }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</span></li>';
+  }).join('');
+  fillAvatars($('pProg'));
+  const total = players.reduce((s, m) => s + Object.keys(cardsOf(d, m.id)).length, 0);
+  const late = players.filter(m => Object.keys(cardsOf(d, m.id)).length < per);
+  $('pStart').hidden = !host; $('pWait').hidden = host;
+  $('pStart').disabled = total < 4;
+  $('pStart').textContent = late.length ? 'Lancer sans attendre (' + total + ' personnalités)' : 'Lancer la partie (' + total + ' personnalités)';
+}
+function cardHtml(c, right, cls, tag) {
+  tag = tag || 'li';
+  return '<' + tag + ' class="pk ' + (cls || '') + '">' + '<span class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : esc(String(c.t || '?').charAt(0))) + '</span>' +
+    '<span class="tx"><b>' + esc(c.t) + '</b>' + (c.d ? '<small>' + esc(c.d) + '</small>' : '') + '</span>' + (right || '') + '</' + tag.split(' ')[0] + '>';
+}
+$('pTabs').onclick = e => { const b = e.target.closest('[data-owner]'); if (b) { S.owner = b.dataset.owner; $('pRes').innerHTML = ''; $('pSearch').value = ''; renderPick(R.data); } };
+$('pList').onclick = e => { const b = e.target.closest('[data-del]'); if (b) R.ref.child('cards/' + S.owner + '/' + b.dataset.del).remove(); };
+
+// Recherche sur Wikipédia, en ne gardant que des personnes (Wikidata : nature de l'élément = être humain) ou des personnages.
+let sTimer = 0, sSeq = 0;
+const personCache = {};
+$('pSearch').oninput = () => { clearTimeout(sTimer); sTimer = setTimeout(search, 350); };
+function isPerson(qid, desc) {
+  if (qid in personCache) return Promise.resolve(personCache[qid]);
+  // Personnages de fiction : reconnus à leur description (« personnage de… », « souris de fiction », « espèce fictive mascotte »…).
+  const FICTION = /personnage|h[ée]ro(s|ïne)\b|mascotte|super-?h[ée]ros|\bde fiction\b|\bfictif\b|\bfictive\b/i;
+  const NOT_A_CHARACTER = /^(film|long métrage|série|saga|roman|tome|livre|premier|deuxième|troisième|dernier|bande|jeu|liste|page|monde|univers|empire|pays|ville|lieu|groupe|franchise|œuvre|album|chanson|émission)/i;
+  if (FICTION.test(desc || '') && !NOT_A_CHARACTER.test(desc || '')) return Promise.resolve(personCache[qid] = true);
+  return fetch('https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&property=P31&entity=' + qid)
+    .then(r => r.json()).then(j => personCache[qid] = ((j.claims && j.claims.P31) || []).some(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value.id === 'Q5'))
+    .catch(() => false);
+}
+// Miniature Wikimedia (upload. ou thumb.), sans les paramètres de suivi ajoutés par l'API.
+function thumbOf(p) { const u = String((p.thumbnail && p.thumbnail.source) || '').split('?')[0]; return /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u) && u.length <= 500 ? u : ''; }
+async function search() {
+  const q = $('pSearch').value.trim(), seq = ++sSeq;
+  if (q.length < 2) { $('pRes').innerHTML = ''; return; }
+  $('pRes').innerHTML = '<li class="info">Recherche…</li>';
+  try {
+    // Trois recherches : la page « X (personnage) » si elle existe (« astérix »), plein texte (« zidane » → Zinédine Zidane) et début de titre.
+    const API = 'https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageprops|pageimages|description&ppprop=wikibase_item|disambiguation&piprop=thumbnail&pithumbsize=240&redirects=1';
+    const get = u => fetch(API + u).then(r => r.json()).catch(() => ({}));
+    const [j0, j1, j2] = await Promise.all([
+      get('&titles=' + encodeURIComponent([...new Set([q.charAt(0).toUpperCase() + q.slice(1), q.replace(/(^|[\s-])\S/g, c => c.toUpperCase())])].map(t => t + ' (personnage)').join('|'))),
+      get('&generator=search&gsrnamespace=0&gsrlimit=10&gsrsearch=' + encodeURIComponent(q)),
+      get('&generator=prefixsearch&gpsnamespace=0&gpslimit=8&gpssearch=' + encodeURIComponent(q))]);
+    if (!j1.query && !j2.query && !j0.query) throw new Error('réseau');
+    const list = j => Object.values((j.query && j.query.pages) || {}).filter(p => !('missing' in p)).sort((a, b) => (a.index || 0) - (b.index || 0));
+    const seen = new Set();
+    let pages = list(j0).concat(list(j1), list(j2)).filter(p => p.pageprops && p.pageprops.wikibase_item && !('disambiguation' in p.pageprops) &&
+      !seen.has(p.pageprops.wikibase_item) && seen.add(p.pageprops.wikibase_item));
+    const ok = await Promise.all(pages.map(p => isPerson(p.pageprops.wikibase_item, p.description)));
+    if (seq !== sSeq) return;
+    pages = pages.filter((p, i) => ok[i]).slice(0, 8);
+    S.res = {};
+    pages.forEach(p => { S.res[p.pageprops.wikibase_item] = { t: p.title.replace(/\s*\([^)]*\)$/, '').slice(0, 120), d: String(p.description || '').slice(0, 200), img: thumbOf(p) }; });
+    renderResults();
+  } catch (e) { if (seq === sSeq) $('pRes').innerHTML = '<li class="info">Recherche impossible. Vérifie ta connexion.</li>'; }
+}
+function renderResults() {
+  const d = R && R.data; if (!d) return;
+  const keys = Object.keys(S.res), mine = cardsOf(d, S.owner);
+  $('pRes').innerHTML = keys.length ? keys.map(q => '<li>' + cardHtml(S.res[q], mine[q] ? '<span class="add" style="background:var(--ok)">✓</span>' : '<span class="add">+</span>', mine[q] ? 'picked' : '', 'button type="button" data-q="' + q + '"' + (mine[q] ? ' disabled' : '')) + '</li>').join('')
+    : '<li class="info">Aucune personnalité trouvée. Essaie avec le nom complet.</li>';
+}
+$('pRes').onclick = e => {
+  const b = e.target.closest('[data-q]'); const d = R && R.data; if (!b || !d || !S.owner) return;
+  const q = b.dataset.q, c = S.res[q], per = perOf(d), mine = cardsOf(d, S.owner);
+  if (Object.keys(mine).length >= per) return;
+  if (Object.keys(d.cards || {}).some(o => d.cards[o] && d.cards[o][q])) { toast('Déjà choisie par un autre joueur : prends-en une autre.'); return; }
+  R.ref.child('cards/' + S.owner + '/' + q).set(c).then(() => {
+    if (Object.keys(cardsOf(R.data, S.owner)).length >= per) { $('pSearch').value = ''; $('pRes').innerHTML = ''; S.res = {}; } else renderResults();
+  }).catch(err => toast('Pas enregistrée : ' + err.message));
+};
+$('pStart').onclick = () => startGame(R.data, null);
+
+/* ---------- Partie ---------- */
+// Celui qui fait deviner : chacun son tour dans l'équipe (joueurs sans téléphone compris).
+function nextGiver(d, g, team) {
+  const list = teamOf(d, team), r = (g.rot && g.rot[team]) || 0, m = list.length ? list[r % list.length] : { id: '', name: '?' };
+  return { id: m.id, name: m.name, rot: r + 1 };
+}
+function startGame(d, deck) {
+  if (!deck) {
+    deck = {};
+    Object.keys(d.cards || {}).forEach(o => Object.keys(d.cards[o] || {}).forEach(q => { const c = d.cards[o][q]; deck[q] = { t: c.t, d: c.d || '', img: c.img || '', by: o }; }));
+  }
+  const keys = Object.keys(deck); if (keys.length < 2) return;
+  const o = d.opts || {}, team = Math.random() < .5 ? 'a' : 'b';
+  const g = { deck: deck, phases: ['parler', 'mot', 'mime'].concat(o.sons ? ['sons'] : [], o.dessin ? ['dessin'] : []), ph: 0, rest: shuffle(keys), rot: { a: 0, b: 0 } };
+  const gv = nextGiver(d, g, team); g.rot[team] = gv.rot;
+  g.turn = { n: 1, team: team, giver: gv.id, gname: gv.name, state: 'ready' };
+  R.ref.update({ status: 'play', game: g });
+}
+// Toutes les étapes d'un tour passent par une transaction : un seul téléphone peut les valider.
+function gameTx(fn) { return R.ref.child('game').transaction(g => { if (!g || !g.turn) return; return fn(g); }, null, false).catch(e => toast(e.message)); }
+const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v ? Object.values(v) : [];
+const total = (g, t) => arr((g.sc || {})[t]).reduce((s, n) => s + (+n || 0), 0);
+function startTurn(n) {
+  gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'ready') return;
+    t.state = 'run'; t.endsAt = serverNow() + TURN_MS; t.q = shuffle(arr(g.rest)); t.log = null; g.draw = null; return g; });
+}
+function mark(n, ok) {
+  gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'run') return;
+    const q = arr(t.q); if (!q.length) return;
+    const c = q.shift(), log = arr(t.log); log.push({ c: c, ok: ok });
+    if (!ok) q.push(c);
+    t.q = q.length ? q : null; t.log = log; g.draw = null;
+    if (!q.length) t.state = 'review';
+    return g; });
+  buzz(ok ? 40 : [30, 40, 30]);
+}
+function endTurn(n) { gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'run') return; t.state = 'review'; return g; }); }
+function toggleLog(n, i) { gameTx(g => { const t = g.turn, log = arr(t.log); if (t.n !== n || t.state !== 'review' || !log[i]) return; log[i].ok = !log[i].ok; t.log = log; return g; }); }
+function validate(n) {
+  const d = R.data;
+  gameTx(g => {
+    const t = g.turn; if (t.n !== n || t.state !== 'review') return;
+    const found = new Set(arr(t.log).filter(e => e.ok).map(e => e.c));
+    const rest = arr(g.rest).filter(k => !found.has(k));
+    g.sc = g.sc || {}; const sc = Object.assign({}, g.sc[t.team] || {}); sc[g.ph] = ((+sc[g.ph]) || 0) + found.size; g.sc[t.team] = sc;
+    (g.hist = arr(g.hist)).push({ ph: g.ph, team: t.team, by: t.gname || '', ok: found.size });
+    g.rest = rest.length ? shuffle(rest) : null;
+    const nt = other(t.team);
+    if (rest.length) { const gv = nextGiver(d, g, nt); g.rot = Object.assign({}, g.rot, { [nt]: gv.rot }); g.turn = { n: n + 1, team: nt, giver: gv.id, gname: gv.name, state: 'ready' }; }
+    else if (g.ph >= arr(g.phases).length - 1) { g.over = true; g.turn = { n: n + 1, team: nt, state: 'done' }; }
+    else g.turn = { n: n + 1, team: nt, state: 'phase' };
+    g.draw = null;
+    return g;
+  });
+}
+function nextPhase(n) {
+  const d = R.data;
+  gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'phase') return;
+    g.ph = (g.ph || 0) + 1; g.rest = shuffle(Object.keys(g.deck || {}));
+    const gv = nextGiver(d, g, t.team); g.rot = Object.assign({}, g.rot, { [t.team]: gv.rot });
+    g.turn = { n: n + 1, team: t.team, giver: gv.id, gname: gv.name, state: 'ready' }; return g; });
+}
+function otherGiver(n) {
+  const d = R.data;
+  gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'ready') return;
+    const gv = nextGiver(d, g, t.team); g.rot = Object.assign({}, g.rot, { [t.team]: gv.rot }); t.giver = gv.id; t.gname = gv.name; return g; });
+}
+
+function flash(ok) {
+  const p = $('play'); p.classList.remove('fl-ok', 'fl-ko'); void p.offsetWidth; p.classList.add(ok ? 'fl-ok' : 'fl-ko');
+  clearTimeout(S.flT); S.flT = setTimeout(() => p.classList.remove('fl-ok', 'fl-ko'), 1100);
+  beep(ok ? 880 : 220, ok ? 160 : 260);
+}
+function renderPlay(d) {
+  const g = d.game, t = g.turn, phk = arr(g.phases)[g.ph] || 'parler', P = PH[phk];
+  const cap = captain(d, t.team), ctrl = cap === uid, capOn = !!(d.players && d.players[cap] && d.players[cap].online !== false);
+  const log = arr(t.log), q = arr(t.q), deck = g.deck || {}, rest = arr(g.rest).length;
+  $('gPhase').textContent = P.n; $('gPhName').textContent = P.t;
+  $('sA').textContent = total(g, 'a'); $('sB').textContent = total(g, 'b');
+  // Fond vert ou rouge sur tous les téléphones à chaque réponse.
+  if (t.n === S.lastN && log.length > S.lastLog && t.state !== 'ready') flash(log[log.length - 1].ok);
+  S.lastN = t.n; S.lastLog = log.length;
+  const foundNow = log.filter(e => e.ok).length;
+  $('gLeft').textContent = t.state === 'phase' ? '' : plural(Math.max(0, rest - (t.state === 'run' ? foundNow : 0)), 'personnalité') + ' à deviner dans cette manche';
+  const key = [t.n, t.state, ctrl, q[0] || '', log.map(e => e.ok ? 1 : 0).join(''), capOn, g.ph].join('|');
+  if (key !== S.viewKey) {
+    S.viewKey = key;
+    const tm = TEAMS[t.team], cls = 't' + t.team;
+    let h = '';
+    if (t.state === 'ready') {
+      const giverHere = t.giver === uid;
+      h = '<div class="stage ' + cls + '"><span class="tpill ' + cls + '">Équipe ' + tm + '</span>' +
+        '<h2>' + esc(t.gname || '?') + ' fait deviner</h2>' +
+        (ctrl ? '<p>' + (giverHere ? 'C’est toi ! ' : 'Donne ce téléphone à ' + esc(t.gname) + '. ') + 'Ton équipe suit le chrono sur l’autre téléphone.</p>'
+              : '<p>' + (giverHere ? 'C’est à toi ! Prends le téléphone de ton équipe.' : 'Préparez-vous…') + '</p>') +
+        '<div class="rule"><b>' + P.n + ' · ' + P.t + '</b>' + P.r + '</div>' +
+        (ctrl ? '<button type="button" class="btn go ' + cls + '" id="goBtn">C’est parti ! 30 s</button><button type="button" class="linkbtn" id="ogBtn">Quelqu’un d’autre fait deviner</button>' : takeover(d, t, capOn)) + '</div>';
+    } else if (t.state === 'run') {
+      const c = deck[q[0]] || { t: '…' };
+      if (ctrl) {
+        h = '<div class="stage"><div class="clock" id="gClock"><div class="bar"><i id="gBar"></i></div><b id="gT">30</b></div>' +
+          (phk === 'dessin'
+            ? '<div class="word slim"><span class="label">À dessiner</span><h2>' + esc(c.t) + '</h2></div><canvas class="cv" id="cv" width="800" height="600" aria-label="Zone de dessin"></canvas><button type="button" class="linkbtn" id="cvClear">Effacer le dessin</button>'
+            : '<div class="word">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<h2>' + esc(c.t) + '</h2>' + (c.d ? '<small>' + esc(c.d) + '</small>' : '') + '</div>') +
+          '<div class="acts2"><button type="button" class="btn pass" id="koBtn">Passer</button><button type="button" class="btn found" id="okBtn">Trouvé !</button></div>' +
+          '<p class="hint">' + plural(foundNow, 'trouvée') + ' ce tour-ci</p></div>';
+      } else {
+        h = '<div class="stage"><span class="tpill ' + cls + '">Équipe ' + tm + ' · ' + esc(t.gname || '') + '</span>' +
+          '<div class="big" id="gClock"><span class="t" id="gT">30</span><div class="bar"><i id="gBar"></i></div></div>' +
+          (phk === 'dessin' ? '<canvas class="cv" id="cvView" width="800" height="600" aria-label="Dessin en cours"></canvas>' : '') +
+          '<p class="cnt">' + plural(foundNow, 'trouvée') + '</p>' + takeover(d, t, capOn) + '</div>';
+      }
+    } else if (t.state === 'review') {
+      const items = log.map((e, i) => { const c = deck[e.c] || { t: '?' };
+        return '<li>' + (ctrl ? '<button type="button" class="rv ' + (e.ok ? 'ok' : 'ko') + '" data-i="' + i + '">' : '<div class="rv ' + (e.ok ? 'ok' : 'ko') + '">') +
+          '<span>' + esc(c.t) + '</span><em>' + (e.ok ? 'Trouvé ✓' : 'Passé') + '</em>' + (ctrl ? '</button>' : '</div>') + '</li>'; }).join('');
+      h = '<div class="stage"><h2>Temps écoulé !</h2>' +
+        (ctrl ? '<p>Vérifie avant de valider. Une erreur de clic ? Touche la ligne pour la corriger.</p>' : '<p>' + esc(t.gname || '') + ' vérifie les réponses…</p>') +
+        '<ul class="rev">' + (items || '<li class="hint">Aucune personnalité jouée.</li>') + '</ul>' +
+        (ctrl ? '<button type="button" class="btn guess" id="valBtn">Valider : ' + plural(foundNow, 'point') + ' pour les ' + (t.team === 'a' ? 'Rouges' : 'Bleus') + '</button>' : takeover(d, t, capOn)) + '</div>';
+    } else if (t.state === 'phase') {
+      const prev = PH[arr(g.phases)[g.ph]], nx = PH[arr(g.phases)[g.ph + 1]], sa = +(((g.sc || {}).a || {})[g.ph]) || 0, sb = +(((g.sc || {}).b || {})[g.ph]) || 0;
+      const can = d.hostId === uid || captain(d, 'a') === uid || captain(d, 'b') === uid;
+      h = '<div class="stage"><span class="label">' + prev.n + ' · ' + prev.t + '</span><h2>Manche terminée !</h2>' +
+        '<p>Rouges <b>' + sa + '</b> · Bleus <b>' + sb + '</b></p>' +
+        '<div class="rule"><b>Ensuite : ' + nx.n + ' · ' + nx.t + '</b>' + nx.r + '<br>Les mêmes personnalités, mélangées. Les ' + (t.team === 'a' ? 'Rouges' : 'Bleus') + ' commencent.</div>' +
+        (can ? '<button type="button" class="btn guess" id="nxBtn">Commencer : ' + nx.t + '</button>' : '<p class="hint">En attente de l’hôte…</p>') + '</div>';
+    }
+    $('gMain').innerHTML = h;
+    wirePlay(t, phk);
+  }
+  if (t.state === 'run' && phk === 'dessin' && !ctrl) drawStrokes($('cvView'), g.draw);
+  tick();
+}
+// Le téléphone d'une équipe s'est éteint : quelqu'un d'autre peut prendre la main.
+function takeover(d, t, capOn) {
+  if (capOn) return '';
+  return '<p class="hint">Le téléphone de l’équipe ' + TEAMS[t.team] + ' est déconnecté.</p><button type="button" class="btn ghost small" id="takeBtn">Utiliser ce téléphone à la place</button>';
+}
+function wirePlay(t, phk) {
+  const n = t.n, on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  let lock = 0; const once = f => () => { if (Date.now() - lock < 350) return; lock = Date.now(); f(); };
+  on('goBtn', () => { audio(); startTurn(n); });
+  on('ogBtn', () => otherGiver(n));
+  on('okBtn', once(() => mark(n, true)));
+  on('koBtn', once(() => mark(n, false)));
+  on('valBtn', () => validate(n));
+  on('nxBtn', () => nextPhase(n));
+  on('takeBtn', () => R.ref.child('caps/' + t.team).set(uid));
+  on('cvClear', () => { R.ref.child('game/draw').remove(); const cv = $('cv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); });
+  const rv = $('gMain').querySelector('.rev');
+  if (rv) rv.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) toggleLog(n, +b.dataset.i); };
+  if ($('cv')) setupDraw($('cv'));
+}
+
+/* ---------- Dessin partagé ---------- */
+function strokeStyle(ctx) { ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#17182c'; ctx.fillStyle = '#17182c'; }
+function drawPts(ctx, pts) {
+  if (!pts.length) return;
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  if (pts.length === 1) { ctx.arc(pts[0][0], pts[0][1], 4.5, 0, 7); ctx.fill(); return; }
+  pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.stroke();
+}
+function drawStrokes(cv, draw) {
+  if (!cv) return; const ctx = cv.getContext('2d'); strokeStyle(ctx); ctx.clearRect(0, 0, cv.width, cv.height);
+  Object.keys(draw || {}).sort().forEach(k => drawPts(ctx, String(draw[k]).split(' ').map(s => s.split(',').map(Number)).filter(p => p.length === 2 && !isNaN(p[0]))));
+}
+function setupDraw(cv) {
+  const ctx = cv.getContext('2d'); strokeStyle(ctx);
+  let cur = null, sent = 0, seq = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * cv.width), Math.round((e.clientY - r.top) / r.height * cv.height)]; };
+  const send = () => { if (cur) { R.ref.child('game/draw/' + cur.id).set(cur.pts.map(p => p.join(',')).join(' ')).catch(() => {}); sent = Date.now(); } };
+  cv.onpointerdown = e => { e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    cur = { id: Date.now().toString(36) + (seq++).toString(36).padStart(2, '0'), pts: [pos(e)] }; drawPts(ctx, cur.pts); send(); };
+  cv.onpointermove = e => {
+    if (!cur) return; const p = pos(e), l = cur.pts[cur.pts.length - 1];
+    if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 4) return;
+    ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    cur.pts.push(p);
+    if (cur.pts.length > 300) { send(); cur = { id: Date.now().toString(36) + (seq++).toString(36).padStart(2, '0'), pts: [p] }; }
+    else if (Date.now() - sent > 120) send();
+  };
+  cv.onpointerup = cv.onpointercancel = () => { send(); cur = null; };
+}
+
+/* ---------- Chrono (sur tous les téléphones, d'après l'heure du serveur) ---------- */
+function tick() {
+  const d = R && R.data; if (!d || d.status !== 'play' || !d.game || !d.game.turn) return;
+  const t = d.game.turn; if (t.state !== 'run') return;
+  const left = Math.max(0, t.endsAt - serverNow()), sec = Math.ceil(left / 1000);
+  const el = $('gT'), bar = $('gBar'), clock = $('gClock');
+  if (el && el.textContent !== String(sec)) { el.textContent = sec; if (sec <= 5 && sec > 0) beep(660, 90, .08); }
+  if (bar) bar.style.transform = 'scaleX(' + (left / TURN_MS) + ')';
+  if (clock) clock.classList.toggle('urgent', left <= 5000);
+  if (left === 0 && S.endedN !== t.n && (captain(d, t.team) === uid || serverNow() > t.endsAt + 4000)) {
+    S.endedN = t.n; beep(330, 600, .15); buzz([200, 80, 200]); endTurn(t.n);
+  }
+}
+setInterval(tick, 100);
+
+/* ---------- Fin de partie ---------- */
+function renderEnd(d) {
+  const g = d.game, host = d.hostId === uid, ph = arr(g.phases);
+  const a = total(g, 'a'), b = total(g, 'b');
+  const key = 'end|' + a + '|' + b + '|' + host;
+  if (S.viewKey === key) return; S.viewKey = key;
+  const sc = (t, i) => +(((g.sc || {})[t] || {})[i]) || 0;
+  const deck = g.deck || {}, ms = members(d), nameOf = id => (ms.find(m => m.id === id) || {}).name || '';
+  $('eMain').innerHTML = '<span class="label">WikiGuess · salon ' + R.code + '</span>' +
+    '<h1 class="win">' + (a === b ? 'Égalité !' : 'Les ' + (a > b ? 'Rouges' : 'Bleus') + ' gagnent !') + '</h1>' +
+    '<div class="card"><table class="tbl"><thead><tr><th>Manche</th><th class="ca">Rouges</th><th class="cb">Bleus</th></tr></thead><tbody>' +
+    ph.map((k, i) => '<tr><td>' + PH[k].t + '</td><td>' + sc('a', i) + '</td><td>' + sc('b', i) + '</td></tr>').join('') +
+    '</tbody><tfoot><tr><td>Total</td><td class="ca">' + a + '</td><td class="cb">' + b + '</td></tr></tfoot></table></div>' +
+    '<div class="card"><span class="label">Les personnalités</span><div class="allp">' + Object.keys(deck).map(k => '<span>' + esc(deck[k].t) + (nameOf(deck[k].by) ? ' · <i class="muted">' + esc(nameOf(deck[k].by)) + '</i>' : '') + '</span>').join('') + '</div></div>' +
+    (host ? '<button type="button" class="btn guess" id="eAgain">Rejouer avec les mêmes personnalités</button><button type="button" class="btn ghost" id="eNew">Nouvelle partie (nouvelles personnalités)</button>'
+          : '<p class="hint">L’hôte peut relancer une partie.</p>') +
+    '<button type="button" class="linkbtn" id="eLeave">Quitter le salon</button>';
+  if (host) {
+    $('eAgain').onclick = () => startGame(R.data, R.data.game.deck);
+    $('eNew').onclick = () => R.ref.update({ status: 'lobby', game: null, cards: null });
+  }
+  $('eLeave').onclick = () => leaveRoom();
+}
+</script>
+</body>
+</html>

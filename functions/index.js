@@ -1141,7 +1141,7 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async req => {
     ['users/' + uid]: null, ['history/' + uid]: null, ['queue/' + uid]: null, ['matches/' + uid]: null, ['quizSolo/' + uid]: null, ['badges/' + uid]: null, ['pushSubs/' + uid]: null, ['sources/' + uid]: null, ['starts/' + uid]: null
   };
   // Défis du jour (course et quiz) : tentatives et scores, tous les jours.
-  const [runs, scores, rooms, quizDaily, quizRooms] = await Promise.all(['dailyRuns', 'dailyScores', 'rooms', 'quizDaily', 'quizRooms'].map(p => db.ref(p).once('value')));
+  const [runs, scores, rooms, quizDaily, quizRooms, guessRooms] = await Promise.all(['dailyRuns', 'dailyScores', 'rooms', 'quizDaily', 'quizRooms', 'guessRooms'].map(p => db.ref(p).once('value')));
   runs.forEach(d => { if (d.hasChild(uid)) upd['dailyRuns/' + d.key + '/' + uid] = null; });
   scores.forEach(d => { if (d.hasChild(uid)) upd['dailyScores/' + d.key + '/' + uid] = null; });
   quizDaily.forEach(d => { if (d.hasChild(uid)) upd['quizDaily/' + d.key + '/' + uid] = null; });
@@ -1149,6 +1149,12 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async req => {
     const v = r.val() || {};
     if (v.hostId === uid) upd['quizRooms/' + r.key] = null;
     else if (v.players && v.players[uid]) upd['quizRooms/' + r.key + '/players/' + uid] = null;
+  });
+  // WikiGuess : salon supprimé si le joueur en est l'hôte, sinon on retire le joueur et ses personnalités.
+  guessRooms.forEach(r => {
+    const v = r.val() || {};
+    if (v.hostId === uid) upd['guessRooms/' + r.key] = null;
+    else if (v.players && v.players[uid]) { upd['guessRooms/' + r.key + '/players/' + uid] = null; upd['guessRooms/' + r.key + '/cards/' + uid] = null; }
   });
   // Salons : on retire le joueur ; un salon entre amis dont il est l'hôte est supprimé.
   rooms.forEach(r => {
@@ -1184,6 +1190,9 @@ async function jobCleanup() { // lancée par « tick »
   // WikiDuel Quiz : salons entre amis gardés 2 jours.
   const oldQuiz = await db.ref('quizRooms').orderByChild('createdAt').endAt(now - 2 * 864e5).limitToFirst(2000).once('value');
   oldQuiz.forEach(c => { upd['quizRooms/' + c.key] = null; });
+  // WikiGuess : salons gardés 2 jours aussi.
+  const oldGuess = await db.ref('guessRooms').orderByChild('createdAt').endAt(now - 2 * 864e5).limitToFirst(2000).once('value');
+  oldGuess.forEach(c => { upd['guessRooms/' + c.key] = null; });
   const n = Object.keys(upd).length;
   if (n) await db.ref().update(upd);
   logger.info('Nettoyage quotidien', { suppressions: n });

@@ -162,6 +162,58 @@
       }
     },
 
+    "guessRooms": {
+      ".indexOn": ["createdAt"],
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && ((!data.exists() && newData.child('hostId').val() === auth.uid) || data.child('hostId').val() === auth.uid)",
+        "hostId": { ".validate": "newData.isString()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "status": { ".validate": "newData.val() === 'lobby' || newData.val() === 'pick' || newData.val() === 'play'" },
+        "opts": {
+          "per": { ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 5" },
+          "sons": { ".validate": "newData.isBoolean()" },
+          "dessin": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('hostId').exists()",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "team": { ".validate": "newData.val() === 'a' || newData.val() === 'b'" },
+            "$other": { ".validate": false }
+          }
+        },
+        "guests": {
+          "$g": {
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "team": { ".validate": "newData.val() === 'a' || newData.val() === 'b'" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "caps": {
+          ".write": "auth != null && root.child('guessRooms').child($code).child('players').child(auth.uid).exists()",
+          "$t": { ".validate": "($t === 'a' || $t === 'b') && newData.isString() && newData.val().length <= 40" }
+        },
+        "cards": {
+          "$owner": {
+            ".write": "auth != null && root.child('guessRooms').child($code).child('players').child(auth.uid).exists() && auth.uid === $owner",
+            "$q": {
+              ".validate": "$q.matches(/^Q[0-9]{1,12}$/) && newData.hasChildren(['t'])",
+              "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120" },
+              "d": { ".validate": "newData.isString() && newData.val().length <= 200" },
+              "img": { ".validate": "newData.isString() && (newData.val() === '' || newData.val().beginsWith('https://upload.wikimedia.org/') || newData.val().beginsWith('https://thumb.wikimedia.org/')) && newData.val().length <= 500" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "game": { ".write": "auth != null && root.child('guessRooms').child($code).child('players').child(auth.uid).exists()" },
+        "$other": { ".validate": false }
+      }
+    },
     "quizRooms": {
       ".indexOn": ["createdAt"],
       "$code": {
