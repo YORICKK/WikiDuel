@@ -139,6 +139,28 @@ button.pk:disabled { opacity: .5; cursor: default; }
 .prog li .nm { flex: 1; }
 .prog li .n { font: 700 13px var(--mono); color: var(--muted); }
 .prog li.done .n { color: var(--ok); }
+/* Suggestions : une carte à la fois, « Passer » ou « Choisir » */
+.sug { display: grid; gap: 10px; margin-top: 4px; }
+.sug-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--line); background: var(--card); color: inherit; font: 700 13px var(--display); cursor: pointer; }
+.chips button.on { border-color: var(--guess); background: var(--guess); color: #fff; }
+.sug-card { border-radius: 18px; background: var(--card); border: 2px solid var(--line); overflow: hidden; }
+.sug-img { position: relative; aspect-ratio: 4 / 3; background: var(--line); display: grid; place-items: center; overflow: hidden; }
+.sug-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.sug-img .ini { font: 800 72px var(--display); color: var(--muted); }
+.sug-cat { position: absolute; top: 10px; left: 10px; z-index: 1; background: rgba(0,0,0,.62); color: #fff; font: 700 12px var(--display); padding: 4px 10px; border-radius: 99px; }
+.sug-btns { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px; margin-top: -28px; }
+.sug-btns button { min-height: 54px; border-radius: 14px; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 800 17px var(--display); cursor: pointer; }
+.sug-btns button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.sug-pass { background: var(--card); color: var(--ink); }
+.sug-ok { background: var(--guess); color: #fff; }
+.sug-tx { padding: 12px 16px 16px; display: grid; gap: 3px; text-align: center; }
+.sug-tx b { font: 800 22px/1.15 var(--display); }
+.sug-tx small { font: 500 14px/1.35 var(--display); color: var(--muted); }
+.sug-card.load .sug-img { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
 .dots { display: inline-flex; gap: 3px; }
 .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .dots i.on { background: var(--guess); }
@@ -314,6 +336,11 @@ button.rv { cursor: pointer; }
       <div id="pSearchBox" style="display:grid;gap:10px;margin-top:10px">
         <input id="pSearch" class="field" type="search" autocomplete="off" placeholder="Cherche : Zidane, Cléopâtre, Mickey…" aria-label="Chercher une personnalité sur Wikipédia">
         <ul class="res" id="pRes"></ul>
+        <div class="sug" id="pSug">
+          <div class="sug-h"><span class="label">Pas d’idée ? Pioche !</span></div>
+          <div class="chips" id="pCats" role="group" aria-label="Thème des suggestions"></div>
+          <div class="sug-card load" id="pCard" aria-live="polite"></div>
+        </div>
       </div>
     </div>
     <div class="card">
@@ -637,6 +664,7 @@ function renderPick(d) {
     $('pSub').textContent = n >= per ? 'C’est bon ! Tu peux en retirer une pour la changer.' : S.owner === uid ? 'Garde-les secrètes : les autres devront les deviner.' : 'Demande-lui ses ' + per + ' personnalités, ou choisis pour lui.';
     $('pList').innerHTML = Object.keys(mine).map(q => cardHtml(mine[q], '<button type="button" class="mini" data-del="' + q + '" aria-label="Retirer ' + esc(mine[q].t) + '">×</button>', 'picked')).join('');
     $('pSearchBox').hidden = n >= per;
+    if (n < per) sgUpdate(d);
     if (n >= per && document.activeElement === $('pSearch')) $('pSearch').blur();
   }
   const players = ms.filter(m => m.team);
@@ -657,13 +685,13 @@ function cardHtml(c, right, cls, tag) {
   return '<' + tag + ' class="pk ' + (cls || '') + '">' + '<span class="ph">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : esc(String(c.t || '?').charAt(0))) + '</span>' +
     '<span class="tx"><b>' + esc(c.t) + '</b>' + (c.d ? '<small>' + esc(c.d) + '</small>' : '') + '</span>' + (right || '') + '</' + tag.split(' ')[0] + '>';
 }
-$('pTabs').onclick = e => { const b = e.target.closest('[data-owner]'); if (b) { S.owner = b.dataset.owner; $('pRes').innerHTML = ''; $('pSearch').value = ''; renderPick(R.data); } };
+$('pTabs').onclick = e => { const b = e.target.closest('[data-owner]'); if (b) { S.owner = b.dataset.owner; $('pRes').innerHTML = ''; $('pSearch').value = ''; $('pSug').hidden = false; renderPick(R.data); } };
 $('pList').onclick = e => { const b = e.target.closest('[data-del]'); if (b) R.ref.child('cards/' + S.owner + '/' + b.dataset.del).remove(); };
 
 // Recherche sur Wikipédia, en ne gardant que des personnes (Wikidata : nature de l'élément = être humain) ou des personnages.
 let sTimer = 0, sSeq = 0;
 const personCache = {};
-$('pSearch').oninput = () => { clearTimeout(sTimer); sTimer = setTimeout(search, 350); };
+$('pSearch').oninput = () => { clearTimeout(sTimer); sTimer = setTimeout(search, 350); $('pSug').hidden = $('pSearch').value.trim().length >= 2; };
 function isPerson(qid, desc) {
   if (qid in personCache) return Promise.resolve(personCache[qid]);
   // Personnages de fiction : reconnus à leur description (« personnage de… », « souris de fiction », « espèce fictive mascotte »…).
@@ -707,14 +735,99 @@ function renderResults() {
   $('pRes').innerHTML = keys.length ? keys.map(q => '<li>' + cardHtml(S.res[q], mine[q] ? '<span class="add" style="background:var(--ok)">✓</span>' : '<span class="add">+</span>', mine[q] ? 'picked' : '', 'button type="button" data-q="' + q + '"' + (mine[q] ? ' disabled' : '')) + '</li>').join('')
     : '<li class="info">Aucune personnalité trouvée. Essaie avec le nom complet.</li>';
 }
+const takenQ = (d, q) => Object.keys(d.cards || {}).some(o => d.cards[o] && d.cards[o][q]);
+function addCard(q, c) {
+  const d = R && R.data; if (!d || !S.owner || !c) return Promise.resolve(false);
+  if (Object.keys(cardsOf(d, S.owner)).length >= perOf(d)) return Promise.resolve(false);
+  if (takenQ(d, q)) { toast('Déjà choisie par un autre joueur : prends-en une autre.'); return Promise.resolve(false); }
+  return R.ref.child('cards/' + S.owner + '/' + q).set({ t: c.t, d: c.d, img: c.img }).then(() => true).catch(err => { toast('Pas enregistrée : ' + err.message); return false; });
+}
 $('pRes').onclick = e => {
-  const b = e.target.closest('[data-q]'); const d = R && R.data; if (!b || !d || !S.owner) return;
-  const q = b.dataset.q, c = S.res[q], per = perOf(d), mine = cardsOf(d, S.owner);
-  if (Object.keys(mine).length >= per) return;
-  if (Object.keys(d.cards || {}).some(o => d.cards[o] && d.cards[o][q])) { toast('Déjà choisie par un autre joueur : prends-en une autre.'); return; }
-  R.ref.child('cards/' + S.owner + '/' + q).set(c).then(() => {
-    if (Object.keys(cardsOf(R.data, S.owner)).length >= per) { $('pSearch').value = ''; $('pRes').innerHTML = ''; S.res = {}; } else renderResults();
-  }).catch(err => toast('Pas enregistrée : ' + err.message));
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  addCard(b.dataset.q, S.res[b.dataset.q]).then(ok => {
+    if (!ok || !R) return;
+    if (Object.keys(cardsOf(R.data, S.owner)).length >= perOf(R.data)) { $('pSearch').value = ''; $('pRes').innerHTML = ''; S.res = {}; $('pSug').hidden = false; } else renderResults();
+  });
+};
+
+// Suggestions pour les joueurs en panne d'idée : personnalités très connues, une carte à la fois.
+// Titres exacts de Wikipédia en français ; le nom affiché est le titre sans la précision entre parenthèses.
+const SUGG = {
+  sport: { n: 'Sport', l: ['Zinédine Zidane', 'Kylian Mbappé', 'Lionel Messi', 'Cristiano Ronaldo', 'Roger Federer', 'Rafael Nadal', 'Novak Djokovic', 'Serena Williams', 'Usain Bolt', 'Michael Jordan', 'LeBron James', 'Teddy Riner', 'Tony Parker', 'Mohamed Ali', 'Michael Phelps', 'Lewis Hamilton', 'Ayrton Senna', 'Tiger Woods', 'Pelé', 'Diego Maradona', 'Antoine Griezmann', 'Victor Wembanyama', 'Mike Tyson', 'Simone Biles', 'Léon Marchand', 'Neymar', 'Marie-José Pérec', 'Stan Wawrinka'] },
+  pop: { n: 'Musique & stars', l: ['Michael Jackson', 'Madonna (chanteuse)', 'Beyoncé', 'Taylor Swift', 'Rihanna', 'Elvis Presley', 'Freddie Mercury', 'Johnny Hallyday', 'Céline Dion', 'Stromae', 'Édith Piaf', 'Lady Gaga', 'Eminem', 'David Guetta', 'Aya Nakamura', 'Angèle (chanteuse)', 'Mylène Farmer', 'Ed Sheeran', 'Shakira', 'Bob Marley', 'John Lennon', 'Kim Kardashian', 'Elon Musk', 'Squeezie', 'Britney Spears', 'Jul (rappeur)'] },
+  cine: { n: 'Cinéma', l: ['Leonardo DiCaprio', 'Brad Pitt', 'Marilyn Monroe', 'Charlie Chaplin', 'Omar Sy', 'Jean Dujardin', 'Louis de Funès', 'Tom Cruise', 'Jim Carrey', 'Johnny Depp', 'Audrey Hepburn', 'Steven Spielberg', 'Jean-Paul Belmondo', 'Jackie Chan', 'Arnold Schwarzenegger', 'Sylvester Stallone', 'Keanu Reeves', 'Meryl Streep', 'Will Smith', 'Dwayne Johnson', 'Marion Cotillard', 'Alfred Hitchcock', 'Margot Robbie', 'Timothée Chalamet', 'Bourvil', 'Christian Clavier'] },
+  anim: { n: 'Dessins animés, manga & jeux', l: ['Mickey Mouse', 'Bob l\'éponge (personnage)', 'Homer Simpson', 'Bart Simpson', 'Pikachu', 'Son Goku', 'Naruto Uzumaki', 'Monkey D. Luffy', 'Astérix (personnage)', 'Obélix', 'Tintin (personnage)', 'Lucky Luke (personnage)', 'Gaston Lagaffe', 'Shrek (personnage)', 'Buzz l\'Éclair', 'Woody (Toy Story)', 'Scooby-Doo (personnage)', 'Bugs Bunny', 'Donald Duck', 'Garfield (personnage)', 'Elsa (Disney)', 'Totoro (personnage)', 'Sailor Moon (personnage)', 'Doraemon (personnage)', 'Mario (personnage)', 'Sonic (personnage)', 'Lara Croft', 'Link (The Legend of Zelda)', 'Pac-Man (personnage)', 'Kirby (personnage)', 'Winnie l\'ourson', 'Picsou', 'Grand Schtroumpf', 'Rémy (Ratatouille)', 'Hello Kitty'] },
+  fic: { n: 'Héros de fiction', l: ['James Bond', 'Harry Potter (personnage)', 'Hermione Granger', 'Dark Vador', 'Luke Skywalker', 'Yoda', 'Sherlock Holmes', 'Indiana Jones (personnage)', 'Batman', 'Superman', 'Spider-Man', 'Wonder Woman', 'Joker (comics)', 'Hulk', 'Thor (comics)', 'Gandalf', 'Frodon Sacquet', 'Comte Dracula', 'Arsène Lupin', 'Jack Sparrow', 'Rocky Balboa', 'Forrest Gump (personnage)', 'Hercule Poirot', 'Cendrillon', 'Mowgli', 'Zorro', 'Robin des Bois', 'Captain America', 'Wolverine', 'Albus Dumbledore', 'Lord Voldemort', 'Jon Snow', 'Daenerys Targaryen', 'Pinocchio', 'Tarzan', 'Mary Poppins (personnage)', 'Godzilla', 'King Kong', 'Père Noël'] },
+  hist: { n: 'Histoire', l: ['Napoléon Ier', 'Cléopâtre VII', 'Jules César', 'Albert Einstein', 'Marie Curie', 'Léonard de Vinci', 'Jeanne d\'Arc', 'Louis XIV', 'Charles de Gaulle', 'Wolfgang Amadeus Mozart', 'Mohandas Karamchand Gandhi', 'Nelson Mandela', 'Martin Luther King', 'Abraham Lincoln', 'Christophe Colomb', 'Pablo Picasso', 'Vincent van Gogh', 'Victor Hugo', 'Molière', 'William Shakespeare', 'Marie-Antoinette d\'Autriche', 'Charlemagne', 'Isaac Newton', 'Neil Armstrong', 'Elizabeth II', 'Barack Obama', 'Frida Kahlo', 'Coco Chanel', 'Steve Jobs', 'Walt Disney', 'Toutânkhamon', 'Guillaume Tell', 'Henri Dunant', 'Ludwig van Beethoven'] }
+};
+const SG = { cat: 'all', queue: [], info: {}, cur: null, seq: 0 };
+function sgBuild() {
+  const cats = SG.cat === 'all' ? Object.keys(SUGG) : [SG.cat];
+  SG.queue = shuffle([].concat(...cats.map(c => SUGG[c].l.map(t => ({ c, t })))));
+}
+// Détails (élément Wikidata, description, image) par lots de 25 titres.
+function sgFetch(titles) {
+  const API = 'https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageprops|pageimages|description&ppprop=wikibase_item|disambiguation&piprop=thumbnail&pithumbsize=480&redirects=1&titles=';
+  return fetch(API + encodeURIComponent(titles.join('|'))).then(r => r.json()).then(j => {
+    const q = j.query || {}, to = {}, pages = {};
+    (q.normalized || []).concat(q.redirects || []).forEach(n => { to[n.from] = n.to; });
+    Object.values(q.pages || {}).forEach(p => { pages[p.title] = p; });
+    titles.forEach(t => {
+      let k = t, i = 0; while (to[k] && i++ < 3) k = to[k];
+      const p = pages[k];
+      SG.info[t] = p && !('missing' in p) && p.pageprops && p.pageprops.wikibase_item && !('disambiguation' in p.pageprops)
+        ? { q: p.pageprops.wikibase_item, t: t.replace(/\s*\([^)]*\)$/, '').slice(0, 120), d: String(p.description || '').slice(0, 200), img: thumbOf(p) } : null;
+    });
+  });
+}
+async function sgShow() {
+  const seq = ++SG.seq, card = $('pCard');
+  SG.cur = null;
+  card.classList.add('load');
+  card.innerHTML = '<div class="sug-img"></div><div class="sug-tx"><b>&nbsp;</b><small>Je cherche une idée…</small></div>';
+  try {
+    for (let guard = 0; guard < 400; guard++) {
+      const d = R && R.data; if (!d || seq !== SG.seq) return;
+      if (!SG.queue.length) sgBuild();
+      const h = SG.queue[0];
+      if (!(h.t in SG.info)) { await sgFetch(SG.queue.filter(x => !(x.t in SG.info)).slice(0, 25).map(x => x.t)); continue; }
+      const i = SG.info[h.t];
+      if (!i || takenQ(d, i.q)) { SG.queue.shift(); continue; }
+      if (seq !== SG.seq) return;
+      SG.cur = h;
+      card.classList.remove('load');
+      card.innerHTML = '<div class="sug-img">' + (i.img ? '<img src="' + esc(i.img) + '" alt="">' : '<span class="ini" aria-hidden="true">' + esc(i.t.charAt(0)) + '</span>') +
+        '<span class="sug-cat">' + esc(SUGG[h.c].n) + '</span></div>' +
+        '<div class="sug-btns"><button type="button" class="sug-pass" data-sg="pass">Passer</button><button type="button" class="sug-ok" data-sg="ok">Choisir</button></div>' +
+        '<div class="sug-tx"><b>' + esc(i.t) + '</b><small>' + esc(i.d || SUGG[h.c].n) + '</small></div>';
+      // Précharge l'image suivante pour que « Passer » soit instantané.
+      const nx = SG.queue[1] && SG.info[SG.queue[1].t];
+      if (nx && nx.img) new Image().src = nx.img;
+      return;
+    }
+  } catch (e) {
+    if (seq === SG.seq) { card.classList.remove('load'); card.innerHTML = '<div class="sug-tx"><small>Suggestions indisponibles. Vérifie ta connexion, ou utilise la recherche.</small></div>'; }
+  }
+}
+function sgUpdate(d) {
+  if (!$('pCats').children.length)
+    $('pCats').innerHTML = [['all', 'Tout']].concat(Object.keys(SUGG).map(c => [c, SUGG[c].n])).map(([c, n]) => '<button type="button" data-cat="' + c + '" aria-pressed="' + (c === SG.cat) + '" class="' + (c === SG.cat ? 'on' : '') + '">' + n + '</button>').join('');
+  const cur = SG.cur && SG.info[SG.cur.t];
+  // Nouvelle carte seulement si aucune n'est affichée ou si la personnalité vient d'être choisie (par moi ou un autre).
+  if ((!SG.cur && !$('pCard').classList.contains('load')) || (cur && takenQ(d, cur.q)) || !$('pCard').innerHTML) { if (cur) SG.queue.shift(); sgShow(); }
+}
+$('pCats').onclick = e => {
+  const b = e.target.closest('[data-cat]'); if (!b || b.dataset.cat === SG.cat) return;
+  SG.cat = b.dataset.cat;
+  $('pCats').querySelectorAll('button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  sgBuild(); sgShow();
+};
+$('pCard').onclick = e => {
+  const b = e.target.closest('[data-sg]'); if (!b || !SG.cur) return;
+  const h = SG.cur, i = SG.info[h.t];
+  if (b.dataset.sg === 'pass') { SG.queue.shift(); sgShow(); return; }
+  b.disabled = true;
+  addCard(i.q, i).then(ok => { if (!ok && SG.cur === h) { SG.queue.shift(); sgShow(); } });
 };
 $('pStart').onclick = () => startGame(R.data, null);
 
