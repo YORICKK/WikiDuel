@@ -220,6 +220,7 @@ button.rv { cursor: pointer; }
 .rv em { font-style: normal; font: 800 13px var(--display); padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
 .rv.ok { border-color: var(--ok); } .rv.ok em { background: var(--ok); color: #fff; }
 .rv.ko em { background: var(--paper); color: var(--bad); border: 1.5px solid var(--bad); }
+.rv .hid { font: italic 600 15px var(--display); color: var(--muted, #6b6f86); letter-spacing: .02em; }
 .tbl { width: 100%; border-collapse: collapse; font: 700 15px var(--display); }
 .tbl th, .tbl td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; }
 .tbl th:first-child, .tbl td:first-child { text-align: left; }
@@ -944,11 +945,12 @@ function renderPlay(d) {
           '<p class="cnt">' + plural(foundNow, 'trouvée') + '</p>' + takeover(d, t, capOn) + '</div>';
       }
     } else if (t.state === 'review') {
+      // Les personnalités passées restent cachées : elles reviendront plus tard dans la manche.
       const items = log.map((e, i) => { const c = deck[e.c] || { t: '?' };
         return '<li>' + (ctrl ? '<button type="button" class="rv ' + (e.ok ? 'ok' : 'ko') + '" data-i="' + i + '">' : '<div class="rv ' + (e.ok ? 'ok' : 'ko') + '">') +
-          '<span>' + esc(c.t) + '</span><em>' + (e.ok ? 'Trouvé ✓' : 'Passé') + '</em>' + (ctrl ? '</button>' : '</div>') + '</li>'; }).join('');
+          '<span>' + (e.ok ? esc(c.t) : '<i class="hid">Personnalité cachée</i>') + '</span><em>' + (e.ok ? 'Trouvé ✓' : 'Passé') + '</em>' + (ctrl ? '</button>' : '</div>') + '</li>'; }).join('');
       h = '<div class="stage"><h2>Temps écoulé !</h2>' +
-        (ctrl ? '<p>Vérifie avant de valider. Une erreur de clic ? Touche la ligne pour la corriger.</p>' : '<p>' + esc(t.gname || '') + ' vérifie les réponses…</p>') +
+        (ctrl ? '<p>Vérifie avant de valider. Une erreur de clic ? Touche la ligne pour la corriger. Les personnalités passées restent cachées pour la suite.</p>' : '<p>' + esc(t.gname || '') + ' vérifie les réponses…</p>') +
         '<ul class="rev">' + (items || '<li class="hint">Aucune personnalité jouée.</li>') + '</ul>' +
         (ctrl ? '<button type="button" class="btn guess" id="valBtn">Valider : ' + plural(foundNow, 'point') + ' pour les ' + (t.team === 'a' ? 'Rouges' : 'Bleus') + '</button>' : takeover(d, t, capOn)) + '</div>';
     } else if (t.state === 'phase') {
