@@ -32,6 +32,14 @@
         ".write": "auth != null && auth.uid === $uid && !newData.exists()"
       }
     },
+    "rghosts": {
+      ".indexOn": ["uid", "expiresAt"]
+    },
+    "rgNews": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
 
     "paths": {
       "$code": {

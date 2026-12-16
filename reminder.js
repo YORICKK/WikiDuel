@@ -62,10 +62,10 @@ window.WDRemind = (function () {
     try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
     try { if (id) await D.db().ref('pushSubs/' + D.uid() + '/' + id).remove(); } catch (e) {}
   }
-  async function accept() {
+  async function accept(okText) {
     msg('⏳', 'Un instant…', 'Autorise les notifications quand ton navigateur le demande.');
     const r = await enable();
-    if (r.ok) done('🔔', 'C’est noté !', 'Si tu n’as pas encore joué, on te fait signe à 18 h. Tu peux l’arrêter à tout moment depuis le menu ⚙️.');
+    if (r.ok) done('🔔', 'C’est noté !', okText || 'Si tu n’as pas encore joué, on te fait signe à 18 h. Tu peux l’arrêter à tout moment depuis le menu ⚙️.');
     else if (r.why === 'denied') done('🔕', 'Notifications bloquées', 'Tu peux les autoriser plus tard dans les réglages de ton navigateur.');
     else done('😕', 'Rappel impossible', r.error ? 'Erreur : ' + r.error : 'Ton navigateur ne gère pas les notifications.');
   }
@@ -80,8 +80,17 @@ window.WDRemind = (function () {
       const keep = streak > 0 ? 'Garde ta série de ' + streak + ' jour' + (streak > 1 ? 's' : '') + ' 🔥 : ' : '';
       msg('🔔', 'On te le rappelle demain ?', keep + 'un nouveau défi et un nouveau quiz sortent chaque jour à minuit. Si tu n’as pas encore joué, on te fait signe à 18 h. Une seule notification par jour, au plus.',
         '<button type="button" class="wdr-yes">Oui, préviens-moi</button><button type="button" class="wdr-no">Non merci</button>');
-      sheet.querySelector('.wdr-yes').onclick = accept;
+      sheet.querySelector('.wdr-yes').onclick = () => accept();
       sheet.querySelector('.wdr-no').onclick = () => { D.store.set('wd-remind-no', Date.now()); close(); };
+      return true;
+    },
+    // Autre occasion de proposer les notifications (ex. combats des fantômes classés). force : bouton touché exprès.
+    askFor(o, force) {
+      if (!D || !supported() || on() || Notification.permission === 'denied') return false;
+      if (!force && Date.now() - (+D.store.get('wd-remind-no') || 0) < ASK_AGAIN) return false;
+      msg(o.icon || '🔔', o.title, o.text, '<button type="button" class="wdr-yes">Oui, préviens-moi</button><button type="button" class="wdr-no">Non merci</button>');
+      sheet.querySelector('.wdr-yes').onclick = () => accept(o.done);
+      sheet.querySelector('.wdr-no').onclick = () => { if (!force) D.store.set('wd-remind-no', Date.now()); close(); };
       return true;
     },
     // Menu : activer / arrêter. Renvoie un texte court pour un toast (ou rien si une fenêtre s'affiche).

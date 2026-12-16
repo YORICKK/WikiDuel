@@ -279,6 +279,48 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .tile .btn { font-size: 16px; padding: 0 10px; }
 .tile.friends .btn:not(.ghost) { background: var(--link); border-color: var(--link); color: var(--card); }
 @media (max-width: 420px) { .tile:not(.friends) .t-head { flex-direction: column; gap: 8px; } }
+/* Classé + Fantôme classé : une case coupée en deux par un pointillé */
+.tile.duo { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; padding: 0; gap: 0; position: relative; }
+.duo .half { display: grid; gap: 12px; align-content: space-between; padding: 16px; min-width: 0; position: relative; }
+.duo .half + .half { border-left: 2px dashed var(--line); }
+.duo .half.rg .t-ico { color: var(--rg) !important; }
+.tile.solo { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+.tile.solo .btn { min-width: 120px; }
+@media (max-width: 420px) { .tile.solo .t-head { flex-direction: row !important; } }
+:root { --rg: #7a4dd8; }
+.btn.rgb { background: var(--rg); border-color: var(--rg); color: #fff; }
+.rg-new { position: absolute; top: -11px; right: 12px; padding: 3px 10px; border-radius: 99px; background: var(--hl, #ffd23f); color: var(--ink);
+  font: 800 11px/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; border: 2px solid var(--ink); transform: rotate(3deg); box-shadow: 2px 2px 0 var(--ink); }
+/* Écran des fantômes classés : deux listes, onglets + glissement */
+.rg-intro { margin: 0; color: var(--muted); font: 500 14px/1.45 var(--display); }
+.rg-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; background: var(--paper); padding: 4px; border: 1px solid var(--line); }
+.rg-tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 6px; font: 800 14px/1.2 var(--display); color: var(--muted); cursor: pointer; border-radius: 10px; }
+.rg-tabs button[aria-selected="true"] { color: var(--ink); }
+.rg-ink { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--card); border: 2px solid var(--rg); transition: transform .25s; }
+.rg-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; align-items: flex-start; overscroll-behavior-x: contain; }
+.rg-pages::-webkit-scrollbar { display: none; }
+.rg-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: 10px; align-content: start; min-width: 0; padding: 2px 2px 8px; box-sizing: border-box; }
+.rg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rg-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 2px dashed color-mix(in srgb, var(--rg) 55%, var(--line)); }
+.rg-item .rg-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--rg) 14%, var(--card)); color: var(--rg); }
+.rg-item .rg-ic .ic { width: 22px; height: 22px; }
+.rg-item b { display: block; font: 800 16px/1.25 var(--display); overflow-wrap: anywhere; }
+.rg-item small { display: block; color: var(--muted); font: 600 13px/1.4 var(--display); }
+.rg-wins { display: inline-flex; gap: 3px; align-items: center; margin-top: 3px; font: 700 12px var(--display); color: var(--muted); }
+.rg-wins i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rg); }
+.rg-wins i.on { background: var(--rg); }
+.rg-item .btn { font-size: 14px; padding: 0 14px; min-height: 40px; }
+.rg-item .btn.sure { background: var(--flag); border-color: var(--flag); }
+.rg-empty { padding: 18px; text-align: center; color: var(--muted); font: 500 14px/1.45 var(--display); border: 2px dashed var(--line); border-radius: 16px; }
+.rg-news { display: grid; gap: 6px; }
+.rg-news h4 { margin: 6px 0 0; font: 800 14px var(--display); }
+.rg-news p { margin: 0; font: 500 13px/1.4 var(--display); color: var(--muted); }
+.rg-news .up { color: var(--ok, #1a9a5a); font-weight: 800; } .rg-news .down { color: var(--bad, #d33); font-weight: 800; }
+.rg-stake { display: block; margin-top: 3px; font: 700 12px var(--display); color: var(--muted); }
+.rg-item .rg-stake b { display: inline; font: 800 13px var(--display); }
+.rg-stake .up { color: var(--ok, #1a9a5a); } .rg-stake .down { color: var(--bad, #d33); }
+.rg-note { margin: 0; color: var(--muted); font: 500 13px/1.45 var(--display); text-align: center; }
+.rival.ghost.rg { border-color: var(--rg); }
 .d-left { margin-left: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); font: 600 12px var(--mono); color: var(--muted); white-space: nowrap; }
 .d-left:empty { display: none; }
 .d-left .ic { width: 13px; height: 13px; margin: 0; }
@@ -962,11 +1004,19 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
           <button id="join" class="btn ghost">Rejoindre</button>
         </div>
       </div>
-      <div class="tile">
-        <div class="t-head"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg></span><div><h3>Classé</h3><p id="rankedTxt">1 contre 1, ton Elo en jeu.</p></div></div>
-        <button id="createRanked" class="btn ranked">Jouer</button>
+      <!-- Classé et Fantôme classé : une seule case, deux moitiés -->
+      <div class="tile duo">
+        <div class="half">
+          <div class="t-head"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg></span><div><h3>Classé</h3><p id="rankedTxt">1 contre 1, ton Elo en jeu.</p></div></div>
+          <button id="createRanked" class="btn ranked">Jouer</button>
+        </div>
+        <div class="half rg">
+          <span class="rg-new" id="rgNew" hidden>Nouveau</span>
+          <div class="t-head"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="/icons.svg#ghost"></use></svg></span><div><h3>Fantôme classé</h3><p>Bats les fantômes des autres, crée les tiens.</p></div></div>
+          <button id="rgOpen" class="btn rgb">Fantômes</button>
+        </div>
       </div>
-      <div class="tile">
+      <div class="tile solo">
         <div class="t-head"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="/icons.svg#target"></use></svg></span><div><h3>Solo</h3><p>Un parcours au hasard, à ton rythme.</p></div></div>
         <button id="solo" class="btn ghost">Jouer</button>
       </div>
@@ -1153,6 +1203,36 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <p style="margin:0;color:var(--muted);font-size:15px">Collectionne des badges d'une même famille (pays, consoles, animaux…) pour débloquer des paliers. Chaque palier rapporte des <b>Liens</b> <svg class="ic liens" aria-hidden="true"><use href="/icons.svg#liens"></use></svg> : 10, 25, 50 puis 100.</p>
     <button type="button" class="btn" id="achClaim" hidden></button>
     <ul class="ach-list" id="achList"></ul>
+  </div>
+</section>
+
+<!-- FANTÔMES CLASSÉS -->
+<section id="rgh" class="screen" hidden>
+  <div class="wrap">
+    <button type="button" id="rgBack" class="back-top" aria-label="Retour">← Retour</button>
+    <div>
+      <div class="label">Classé · Elo <span id="rgElo">…</span></div>
+      <h2 class="big">Fantômes classés</h2>
+    </div>
+    <p class="rg-intro">Ton Elo et celui du créateur sont en jeu. Arrive avant le fantôme pour le battre : il disparaît. Départ, cible, temps et clics restent secrets jusqu’au départ, et chaque fantôme ne s’affronte qu’une fois.</p>
+    <div class="rg-tabs" role="tablist" aria-label="Listes de fantômes">
+      <span class="rg-ink" id="rgInk" aria-hidden="true"></span>
+      <button type="button" role="tab" id="rgTabO" aria-selected="true" aria-controls="rgPO">Fantômes des joueurs</button>
+      <button type="button" role="tab" id="rgTabM" aria-selected="false" aria-controls="rgPM">Mes fantômes <span id="rgMineN"></span></button>
+    </div>
+    <div class="rg-pages" id="rgPages">
+      <div class="rg-page" id="rgPO" role="tabpanel" aria-labelledby="rgTabO">
+        <ul class="rg-list" id="rgOthers"><li class="rg-empty">Chargement…</li></ul>
+      </div>
+      <div class="rg-page" id="rgPM" role="tabpanel" aria-labelledby="rgTabM">
+        <ul class="rg-list" id="rgMine"></ul>
+        <button type="button" class="btn rgb" id="rgCreate">Créer un fantôme classé</button>
+        <p class="rg-note" id="rgNote">Cours un parcours mystère : ta course devient un fantôme pendant 7 jours. Chaque victoire de ton fantôme te rapporte de l’Elo ; battu, il disparaît et tu en perds. Après 3 victoires, il prend sa retraite. 3 fantômes au maximum.</p>
+        <button type="button" class="btn ghost small" id="rgNotif" hidden>🔔 Être prévenu des combats de mes fantômes</button>
+        <div class="rg-news" id="rgNews" hidden></div>
+      </div>
+    </div>
+    <p class="err" id="rgErr" role="alert"></p>
   </div>
 </section>
 
@@ -1443,7 +1523,7 @@ function serverNow() { return Date.now() + S.clockOffset; }
 const MAX_PATH = 300;
 function show(id) {
   document.documentElement.classList.toggle('in-game', id === 'race');
-  ['home', 'lobby', 'race', 'results', 'ranking', 'queue', 'premium', 'admin', 'badges', 'market', 'ach'].forEach(s => $(s).hidden = s !== id);
+  ['home', 'lobby', 'race', 'results', 'ranking', 'queue', 'premium', 'admin', 'badges', 'market', 'ach', 'rgh'].forEach(s => $(s).hidden = s !== id);
   if (id !== 'market' && S.mkRef) { S.mkRef.off(); S.mkRef = null; } // arrête le suivi du marché en quittant l'écran
   window.scrollTo(0, 0);
   if (id === 'home') refreshDaily(); // met à jour la carte du défi du jour au retour à l'accueil
@@ -2374,7 +2454,7 @@ async function showVersus(room) {
     '<small>' + (lvl == null ? 'Course enregistrée' : 'Niveau ' + lvl) + (badges ? ' · ' + IC('badge') + ' ' + badges : '') + '</small></div>' +
     '<div class="vs-elo">' + (elo || '—') + '<small>ELO</small></div></div>';
   let opp;
-  if (room.ghost) opp = { name: 'Fantôme de ' + (room.ghost.name || 'Joueur'), lvl: null, elo: room.ghost.elo, prem: false, badges: 0, emoji: IC('ghost') };
+  if (room.ghost) opp = { name: (room.ghost.rg ? 'Fantôme classé de ' : 'Fantôme de ') + (room.ghost.name || 'Joueur'), lvl: null, elo: room.ghost.elo, prem: false, badges: 0, emoji: IC('ghost') };
   else if (oppP) {
     const v = (await db.ref('users/' + oppP.id).once('value').catch(() => null));
     const u = (v && v.val()) || {};
@@ -2854,7 +2934,7 @@ function histItem(g) {
   if (g.time != null) meta.push(fmtP(g.time));
   if (g.eloDelta != null) meta.push('Elo ' + (g.eloDelta >= 0 ? '+' : '') + g.eloDelta + ' → ' + g.eloAfter);
   const vs = (g.opponents || []).length ? (solo ? 'défi de ' : 'contre ') + g.opponents.map(esc).join(', ') + (g.challengeTime != null ? ' (' + fmtP(g.challengeTime) + ')' : '') : '';
-  const label = g.mode === 'classée' ? (g.ghost ? 'Classée · fantôme' : 'Classée') : solo ? 'Solo' : 'Entre amis';
+  const label = g.mode === 'classée' ? (g.rg === 'make' ? 'Classée · création de fantôme' : g.rg ? 'Classée · fantôme classé' : g.ghost ? 'Classée · fantôme' : 'Classée') : solo ? 'Solo' : 'Entre amis';
   return '<li><div class="h-top"><span class="pill' + (g.mode === 'classée' ? ' ranked' : '') + '">' + label + '</span>' +
     '<span class="h-date">' + date + '</span><span class="h-res ' + res[0] + '">' + res[1] + '</span></div>' +
     '<div class="h-route">' + esc(g.start) + ' → ' + esc(g.target) + '</div>' +
@@ -2979,14 +3059,14 @@ function toState(code, v) {
     // Fantôme : adversaire virtuel dont les clics suivent le rythme de sa vraie course.
     const g = v.ghost, start = v.startedAt || 0, el = serverNow() - start;
     const arrived = done || el >= g.time;
-    players.push({ id: 'ghost', ghost: true, name: 'Fantôme de ' + g.name, host: false,
+    players.push({ id: 'ghost', ghost: true, rg: !!g.rg, name: (g.rg ? 'Fantôme classé de ' : 'Fantôme de ') + g.name, host: false,
       clicks: arrived ? g.clicks : (g.steps || []).filter(s => s <= el).length,
       finishedAt: arrived ? start + g.time : null, gaveUp: false, online: true, joinedAt: Infinity, current: null, path: null });
     // Vainqueur : le joueur s'il arrive avant le temps du fantôme, sinon le fantôme dès qu'il arrive.
     const me = players.find(p => !p.ghost);
     winnerId = me && me.finishedAt && me.finishedAt - start < g.time ? me.id : (arrived ? 'ghost' : null);
   }
-  return { code: code, ranked: v.ranked === true, ghost: v.ghost || null, status: v.status, start: v.start, target: v.target, startedAt: v.startedAt || 0, round: v.round || 0, winnerId: winnerId, players: players };
+  return { code: code, ranked: v.ranked === true, ghost: v.ghost || null, rgMake: v.rgMake === true, status: v.status, start: v.start, target: v.target, startedAt: v.startedAt || 0, round: v.round || 0, winnerId: winnerId, players: players };
 }
 
 async function startRound() {
@@ -3466,6 +3546,123 @@ function stopQueue(removeEntry) {
   if (removeEntry) q.qRef.remove().catch(() => {});
 }
 $('qCancel').onclick = () => { stopQueue(true); show('home'); };
+
+/* ---------- Fantômes classés ---------- */
+// Créés exprès par les joueurs (3 chacun, 7 jours). Le serveur garde secrets départ, cible, temps et clics.
+const RG_NEW_UNTIL = Date.parse('2026-12-22T00:00:00+01:00'); // bandeau « Nouveau » pendant 5 jours
+$('rgNew').hidden = Date.now() >= RG_NEW_UNTIL;
+const rgFn = name => firebase.app().functions('europe-west1').httpsCallable(name);
+function rgLeft(t) {
+  const ms = Math.max(0, t - serverNow()), h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
+  return d ? d + ' j ' + (h % 24) + ' h' : h ? h + ' h ' + Math.floor(ms % 36e5 / 6e4) + ' min' : Math.max(1, Math.ceil(ms / 6e4)) + ' min';
+}
+function rgWins(n) {
+  return '<span class="rg-wins" title="Victoires de ce fantôme (retraite à 3)">' + [0, 1, 2].map(i => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') +
+    ' ' + (n ? n + ' victoire' + (n > 1 ? 's' : '') : 'Aucune victoire') + '</span>';
+}
+function rgTab(i, smooth) {
+  ['rgTabO', 'rgTabM'].forEach((id, k) => $(id).setAttribute('aria-selected', String(k === i)));
+  $('rgInk').style.transform = 'translateX(' + (i * 100) + '%)';
+  const p = $('rgPages');
+  if (smooth !== false) p.scrollTo({ left: i * p.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  S.rgTab = i;
+}
+$('rgTabO').onclick = () => rgTab(0, true);
+$('rgTabM').onclick = () => rgTab(1, true);
+// Glisser d'une liste à l'autre : l'onglet suit le défilement.
+$('rgPages').addEventListener('scroll', () => {
+  const p = $('rgPages'), i = Math.round(p.scrollLeft / Math.max(1, p.clientWidth));
+  if (i !== S.rgTab) rgTab(i, false);
+}, { passive: true });
+
+async function openRg(tab) {
+  if (!S.google) { show('home'); $('homeErr').textContent = 'Connecte-toi avec Google pour jouer les fantômes classés.'; return; }
+  $('rgErr').textContent = '';
+  show('rgh');
+  rgTab(tab || 0);
+  await loadRg();
+}
+async function loadRg() {
+  const seq = S.rgSeq = (S.rgSeq || 0) + 1;
+  try {
+    await ready;
+    const [r, news] = await Promise.all([rgFn('rgList')(), db.ref('rgNews/' + uid).orderByChild('at').limitToLast(10).once('value').then(s => s.val() || {}).catch(() => ({}))]);
+    if (seq !== S.rgSeq) return;
+    const d = S.rgData = r.data;
+    $('rgElo').textContent = d.elo;
+    $('rgOthers').innerHTML = d.others.length ? d.others.map(g =>
+      '<li class="rg-item"><span class="rg-ic">' + IC('ghost') + '</span><div><b>Fantôme de ' + esc(g.name) + '</b>' +
+      '<small>Elo ' + g.elo + ' · encore ' + rgLeft(g.expiresAt) + '</small>' + rgWins(g.wins) +
+      '<span class="rg-stake">Enjeu <b class="up">+' + g.win + '</b> / <b class="down">−' + Math.abs(g.lose) + '</b> Elo</span></div>' +
+      '<button type="button" class="btn rgb" data-rg="' + esc(g.id) + '">Affronter</button></li>').join('')
+      : '<li class="rg-empty">Aucun fantôme à affronter pour l’instant. Crée le tien dans « Mes fantômes » !</li>';
+    $('rgMineN').textContent = '(' + d.mine.length + '/' + d.max + ')';
+    $('rgMine').innerHTML = d.mine.length ? d.mine.map(g =>
+      '<li class="rg-item"><span class="rg-ic">' + IC('ghost') + '</span><div><b>' + esc(g.start) + ' → ' + esc(g.target) + '</b>' +
+      '<small>Ton temps ' + fmt(g.time) + ' · ' + g.clicks + ' clic' + (g.clicks > 1 ? 's' : '') + ' · encore ' + rgLeft(g.expiresAt) + '</small>' + rgWins(g.wins) +
+      '<small>' + (g.races ? 'Affronté ' + g.races + ' fois' : 'Pas encore affronté') + '</small></div><span></span></li>').join('')
+      : '<li class="rg-empty">Tu n’as aucun fantôme classé en jeu.</li>';
+    const full = d.mine.length >= d.max;
+    $('rgCreate').disabled = full && !d.pending;
+    $('rgNotif').hidden = !WDRemind.supported() || WDRemind.on() || (window.Notification && Notification.permission === 'denied');
+    $('rgCreate').textContent = d.pending ? 'Reprendre ma course de création' : full ? d.max + ' fantômes en jeu (maximum)' : 'Créer un fantôme classé';
+    const list = Object.values(news).sort((a, b) => b.at - a.at);
+    $('rgNews').hidden = !list.length;
+    $('rgNews').innerHTML = '<h4>Derniers combats de tes fantômes</h4>' + list.map(n =>
+      '<p>' + (n.won ? 'Ton fantôme a battu ' + esc(n.by) : esc(n.by) + ' a battu ton fantôme') +
+      ' · <span class="' + (n.delta >= 0 ? 'up' : 'down') + '">' + (n.delta >= 0 ? '+' : '') + n.delta + ' Elo</span>' +
+      (n.won && n.gone ? ' · 3 victoires : retraite' : '') + '</p>').join('');
+  } catch (e) {
+    if (seq !== S.rgSeq) return;
+    $('rgOthers').innerHTML = '<li class="rg-empty">Liste indisponible. Réessaie dans un instant.</li>';
+    $('rgErr').textContent = e.message || '';
+  }
+}
+$('rgOpen').onclick = () => openRg(0);
+const RG_NOTIF = { icon: '👻', title: 'Être prévenu des combats de tes fantômes ?', text: 'Une notification quand ton fantôme bat quelqu’un ou se fait battre, avec l’Elo gagné ou perdu. Tu recevras aussi le rappel du défi à 18 h si tu n’as pas joué (arrêt possible dans le menu ⚙️).',
+  done: 'Tu seras prévenu à chaque combat de tes fantômes. Tu peux arrêter les notifications depuis le menu ⚙️.' };
+$('rgNotif').onclick = () => { if (WDRemind.askFor(RG_NOTIF, true)) $('rgNotif').hidden = true; };
+// Notification « ton fantôme a combattu » : ouvre directement « Mes fantômes ».
+if (params.get('fantomes')) {
+  const tab = params.get('fantomes') === 'mes' ? 1 : 0;
+  history.replaceState(null, '', location.pathname);
+  if (CONFIG_OK) ready.then(() => { if (!S.me) openRg(tab); }).catch(() => {});
+}
+$('rgBack').onclick = () => show('home');
+// « Affronter » : un 2e toucher confirme (une seule tentative par fantôme).
+$('rgOthers').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-rg]'); if (!b || b.disabled) return;
+  if (!b.classList.contains('sure')) {
+    $('rgOthers').querySelectorAll('.sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'Affronter'; });
+    b.classList.add('sure'); b.textContent = 'Sûr ? Go !';
+    clearTimeout(S.rgSureT); S.rgSureT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Affronter'; }, 4000);
+    return;
+  }
+  const name = await getName(); if (!name) return;
+  b.disabled = true; b.textContent = 'Départ…'; $('rgErr').textContent = '';
+  try {
+    await saveProfileName(name);
+    markStart('classe');
+    const r = await rgFn('rgStart')({ id: b.dataset.rg, name: name });
+    enterRoom({ code: r.data.code, name: name });
+  } catch (err) {
+    $('rgErr').textContent = err.message || 'Fantôme indisponible.';
+    loadRg();
+  }
+});
+$('rgCreate').onclick = async () => {
+  const name = await getName(); if (!name) return;
+  $('rgCreate').disabled = true; $('rgErr').textContent = '';
+  try {
+    await saveProfileName(name);
+    markStart('classe');
+    const r = await rgFn('rgCreate')({ name: name });
+    enterRoom({ code: r.data.code, name: name });
+  } catch (err) {
+    $('rgErr').textContent = err.message || 'Création impossible.';
+    loadRg();
+  }
+};
 $('join').onclick = async () => {
   const name = await getName(); if (!name) return;
   const code = $('codeIn').value.trim().toUpperCase();
@@ -3707,7 +3904,7 @@ function renderHud() {
   $('clicks').textContent = me ? me.clicks : 0;
   $('rivals').hidden = !!S.solo; // pas d'adversaires en solo
   const rivals = room.players.map(p => {
-    const cls = 'rival' + (p.ghost ? ' ghost' : '') + (p.id === S.me.playerId ? ' me' : '') + (p.finishedAt ? ' done' : '') + (p.gaveUp ? ' out' : '');
+    const cls = 'rival' + (p.ghost ? ' ghost' + (p.rg ? ' rg' : '') : '') + (p.id === S.me.playerId ? ' me' : '') + (p.finishedAt ? ' done' : '') + (p.gaveUp ? ' out' : '');
     const label = p.finishedAt ? '✓' : (p.clicks + ' clic' + (p.clicks > 1 ? 's' : ''));
     // Entre amis : la page où se trouve chaque adversaire est visible.
     const page = p.current && p.id !== S.me.playerId && !p.finishedAt && !p.gaveUp ? ' <span class="pg">' + esc(p.current) + '</span>' : '';
@@ -3914,7 +4111,8 @@ function renderResults() {
   const changes = (res && res.changes) || {}, verdicts = (res && res.verdicts) || {};
   $('rateMsg').hidden = !room.ranked;
   $('rateMsg').textContent = !res || res.state === 'calcul' ? 'Vérification des chemins et calcul de l’Elo…'
-    : res.state === 'classée' ? (res.ghost ? 'Course contre un fantôme : l’Elo compte à moitié.' : 'Chemins vérifiés, classement mis à jour.')
+    : res.state === 'fantôme créé' ? 'Chemin vérifié : ton fantôme classé attend ses adversaires pendant 7 jours.'
+    : res.state === 'classée' ? (res.ghost && res.ghost.rg ? (res.ghost.won ? 'Le fantôme gagne' + (res.ghost.gone ? ' sa 3e victoire et prend sa retraite.' : ' : ' + res.ghost.wins + ' victoire' + (res.ghost.wins > 1 ? 's' : '') + ' à son actif.') : 'Fantôme battu : il disparaît.') + ' L’Elo compte pour toi et son créateur.' : res.ghost ? 'Course contre un fantôme : l’Elo compte à moitié.' : 'Chemins vérifiés, classement mis à jour.')
     : res.state === 'non classée' ? 'Manche non classée : ' + res.reason + '.'
     : 'Le classement n’a pas pu être calculé.';
   // Le gagnant en tête, puis les autres dans l'ordre d'arrivée.
@@ -3936,7 +4134,7 @@ function renderResults() {
     const c = changes[p.id];
     const delta = c ? ' <span class="delta ' + (c.delta >= 0 ? 'up' : 'down') + '">' + (c.delta >= 0 ? '+' : '') + c.delta + ' → ' + c.after + '</span>' : '';
     const bad = verdicts[p.id] && verdicts[p.id].indexOf('invalide') === 0 ? '<div class="verdict">Chemin ' + esc(verdicts[p.id]) + '</div>' : '';
-    const win = p.id === room.winnerId, reach = reachOf(p, pth);
+    const win = p.id === room.winnerId && !room.rgMake, reach = reachOf(p, pth);
     if (reach) reachTitles.push(reach);
     const reachHtml = reach ? '<div class="reach' + (p.finishedAt ? ' ok' : '') + '"><button type="button" class="r-pic" data-t="' + esc(reach) + '" data-who="' + esc(p.name) + '" data-ok="' + (p.finishedAt ? 1 : '') + '" aria-label="Voir la page ' + esc(reach) + '">' + (thumbCache[reach] ? '<img src="' + esc(thumbCache[reach]) + '" alt="">' : IC(p.finishedAt ? 'flag' : 'cursor')) + '</button>' +
       '<span class="r-txt"><small>' + (p.finishedAt ? 'Page cible atteinte' : p.gaveUp ? 'Page atteinte avant l’abandon' : 'Page atteinte') + '</small><b>' + esc(reach) + '</b></span></div>' : '';
@@ -3969,8 +4167,15 @@ function renderResults() {
   if (room.ranked) {
     // Pas d'hôte en classé : chacun retourne dans la file s'il veut rejouer.
     $('againBtn').hidden = false; $('againWait').hidden = true;
-    $('againBtn').textContent = 'Rejouer en classé';
+    $('againBtn').textContent = room.rgMake || (room.ghost && room.ghost.rg) ? 'Retour aux fantômes classés' : 'Rejouer en classé';
     $('leaveBtn2').textContent = 'Retour à l’accueil';
+  }
+  if (room.rgMake) {
+    // Course de création : pas d'adversaire, le titre dit si le fantôme est né.
+    const me = room.players[0];
+    $('resTitle').textContent = res && res.state === 'fantôme créé' ? 'Fantôme créé !' : me && me.gaveUp ? 'Abandon' : me && me.finishedAt ? 'Arrivé !' : 'Pas arrivé';
+    $('resRound').textContent = 'Création de fantôme classé';
+    if (res && res.state === 'fantôme créé' && S.rgAsked !== room.code) { S.rgAsked = room.code; setTimeout(() => { if (!$('results').hidden) WDRemind.askFor(RG_NOTIF); }, 1500); }
   }
   if (solo) {
     const me = room.players[0];
@@ -4121,6 +4326,7 @@ $('lobbyBackBtn').onclick = async () => {
 };
 $('againBtn').onclick = async () => {
   if (S.solo) return startSolo();
+  if (S.room && S.room.ranked && (S.room.rgMake || (S.room.ghost && S.room.ghost.rg))) { const mk = S.room.rgMake; await leave(true); return openRg(mk ? 1 : 0); }
   if (S.room && S.room.ranked) { const name = S.me.name; await leave(true); return enterQueue(name); }
   $('againBtn').disabled = true;
   try { await startRound(); } catch (e) {}

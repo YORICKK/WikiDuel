@@ -88,6 +88,9 @@ function eloDeltas(players) {
 /* ===================== File d'attente classée ===================== */
 
 const DB_OPTS = { region: 'europe-west1', instance: 'wikiduel-default-rtdb' };
+// Notifications (rappel du défi, combats des fantômes classés) : clé publique ici, clé privée en secret Firebase.
+const VAPID_PUBLIC = 'BJy6n4uraZoMR59gu3TDVYiHxa-PAtcEvqK17PPo0Mp0F24JvkN_7YAiJ8P-FSReOrIksnjCQ6B4JDIFycgPITo';
+const VAPID_PRIVATE_KEY = defineSecret('VAPID_PRIVATE_KEY');
 const QUEUE_MAX_AGE = 15 * 60 * 1000; // une attente plus vieille est ignorée
 const COUNTDOWN = 6000;               // délai avant le départ, pour lire la cible
 
@@ -197,6 +200,7 @@ async function archiveRound(code, room, entries, extra) {
       time: p.finishedAt ? Math.max(0, p.finishedAt - room.startedAt) : null,
       path: p.path.slice(0, MAX_STEPS), opponents: extra.opponents || others,
       ghost: room.ghost ? true : null,
+      rg: room.rgMake ? 'make' : room.ghost && room.ghost.rg ? 'race' : null,
       verdict: (extra.verdicts && extra.verdicts[p.uid]) || null,
       eloDelta: ch ? ch.delta : null, eloAfter: ch ? ch.after : null
     };
@@ -553,7 +557,7 @@ exports.pruneSoloHistory = onValueCreated(Object.assign({ ref: '/history/{uid}/{
 });
 
 exports.rateRound = onValueWritten(
-  { ref: '/rooms/{code}/status', region: 'europe-west1', instance: 'wikiduel-default-rtdb' },
+  { ref: '/rooms/{code}/status', region: 'europe-west1', instance: 'wikiduel-default-rtdb', secrets: [VAPID_PRIVATE_KEY] },
   async event => {
     if (event.data.after.val() !== 'done' || event.data.before.val() !== 'playing') return;
     if (!db) db = admin.database();
@@ -585,6 +589,8 @@ exports.rateRound = onValueWritten(
         return;
       }
 
+      if (room.rgMake) { await rateRgMake(code, room, entries, pathTimes); return; }
+      if (room.ghost && room.ghost.rg) { await rateRgRound(code, room, entries); return; }
       if (room.ghost) { await rateGhostRound(code, room, entries, pathTimes); return; }
 
       const paths = {};
@@ -759,19 +765,250 @@ async function rateGhostRound(code, room, entries, pathTimes) {
   const after = Math.max(100, me.elo + delta);
   const changes = { [p.uid]: { before: me.elo, after, delta: after - me.elo, rank: me.rank } };
   const verdicts = { [p.uid]: verdict };
-  await db.ref().update({
+  const upd = {
     ['users/' + p.uid + '/elo']: after,
     ['users/' + p.uid + '/games']: me.games + 1,
     ['users/' + p.uid + '/wins']: (u.wins || 0) + (won ? 1 : 0),
     ['results/' + code + '/' + round]: { state: 'classée', ghost: { name: g.name, time: g.time, clicks: g.clicks, won: !won },
       changes, verdicts, paths: { [p.uid]: p.path }, at: admin.database.ServerValue.TIMESTAMP }
-  });
+  };
+  // Un fantôme battu quitte la réserve (la course du vainqueur la rejoint juste après).
+  if (won && g.id) upd['ghosts/' + g.id] = null;
+  await db.ref().update(upd);
   logger.info('Course contre fantôme notée', { code, uid: p.uid, gagnee: won, delta: after - me.elo });
   await archiveRound(code, room, [p], { winnerId: won ? p.uid : null, verdicts, changes, opponents: ['Fantôme de ' + g.name] });
   if (verdict === 'ok') {
     await addGhost({ uid: p.uid, name: u.name || p.name, elo: me.elo, start: room.start, target: room.target, path: p.path,
       time: myTime, steps: pathTimes[p.uid], src: 'fantôme' });
   }
+}
+
+/* ===================== Fantômes classés (créés exprès par les joueurs) ===================== */
+// Un joueur court un parcours mystère tiré par le serveur ; sa course devient un « fantôme classé » (rghosts/)
+// que les autres joueurs choisissent dans une liste. Différences avec les fantômes automatiques (ghosts/) :
+//  - 3 fantômes classés en même temps par joueur, chacun vit 7 jours ;
+//  - l'Elo compte pour les deux joueurs (le créateur gagne ou perd comme s'il avait couru) ;
+//  - battu, le fantôme disparaît ; après 3 victoires, il prend sa retraite (supprimé aussi).
+// Départ, cible, temps et clics restent secrets jusqu'au départ de la course.
+const RG_MAX = 3, RG_LIFE = 7 * 864e5, RG_MAX_WINS = 3;
+// Écart d'Elo pris en compte plafonné à ±100 : la chance attendue reste entre 36 % et 64 %.
+// Ainsi 2 victoires d'un fantôme rapportent toujours plus que la défaite qui le supprime
+// (2 × 0,36 > 0,64), quel que soit l'écart d'Elo, tout en gardant un petit effet de l'écart.
+const RG_ELO_CAP = 100;
+function rgExpected(a, b) { const d = Math.max(-RG_ELO_CAP, Math.min(RG_ELO_CAP, b - a)); return 1 / (1 + Math.pow(10, d / 400)); }
+function rgDelta(p, opp, score) { const k = p.games < 10 ? 40 : 20; return Math.round(k * (score - rgExpected(p.elo, opp.elo))); }
+const rgCall = fn => onCall({ region: 'europe-west1' }, async req => { if (!db) db = admin.database(); return fn(req, requireGoogle(req)); });
+
+// Fantômes classés encore en vie d'un joueur, et course de création en cours (au plus une).
+async function rgMine(uid, now) {
+  const [snap, making] = await Promise.all([
+    db.ref('rghosts').orderByChild('uid').equalTo(uid).once('value'),
+    db.ref('users/' + uid + '/rgMaking').once('value').then(s => s.val())
+  ]);
+  const list = [];
+  snap.forEach(c => { const g = c.val(); if (g && g.expiresAt > now) list.push(Object.assign({ id: c.key }, g)); });
+  let pending = null;
+  if (making && making.code && now - (making.at || 0) < 30 * 60e3) {
+    const st = (await db.ref('rooms/' + making.code + '/status').once('value')).val();
+    if (st === 'playing') pending = making.code;
+  }
+  return { list, pending };
+}
+
+// Les deux listes de l'écran « Fantômes classés ». Rien de secret n'est envoyé pour les fantômes des autres.
+exports.rgList = rgCall(async (req, uid) => {
+  const now = Date.now();
+  const [all, played, today] = await Promise.all([
+    db.ref('rghosts').orderByChild('expiresAt').startAt(now).once('value'),
+    playedPrints(uid),
+    db.ref('daily/' + new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date())).once('value').then(s => s.val())
+  ]);
+  if (today && today.start) played.add(pairPrint(today.start, today.target));
+  const raw = [];
+  all.forEach(c => { const g = c.val(); if (g) raw.push(Object.assign({ id: c.key }, g)); });
+  // Elo actuel des créateurs (c'est lui qui est en jeu).
+  const owners = [...new Set(raw.map(g => g.uid))];
+  const elos = {};
+  await Promise.all(owners.map(o => db.ref('users/' + o + '/elo').once('value').then(s => { elos[o] = s.val() || ELO_START; })));
+  const meU = (await db.ref('users/' + uid).once('value')).val() || {};
+  const myElo = meU.elo || ELO_START, meR = { elo: myElo, games: meU.games || 0 };
+  const others = raw.filter(g => g.uid !== uid && !(g.tried && g.tried[uid]) && !played.has(pairPrint(g.start, g.target)))
+    // Enjeu pour moi : Elo gagné si je bats le fantôme, perdu sinon.
+    .map(g => ({ id: g.id, name: g.name, elo: elos[g.uid], expiresAt: g.expiresAt, wins: g.wins || 0,
+      win: rgDelta(meR, { elo: elos[g.uid] }, 1), lose: rgDelta(meR, { elo: elos[g.uid] }, 0) }))
+    .sort((a, b) => Math.abs(a.elo - myElo) - Math.abs(b.elo - myElo) || a.expiresAt - b.expiresAt).slice(0, 60);
+  const { list, pending } = await rgMine(uid, now);
+  const mine = list.sort((a, b) => b.createdAt - a.createdAt).map(g => ({ id: g.id, expiresAt: g.expiresAt, wins: g.wins || 0,
+    races: Object.keys(g.tried || {}).length, start: g.start, target: g.target, time: g.time, clicks: g.clicks }));
+  return { others, mine, pending, max: RG_MAX, elo: myElo };
+});
+
+// « Créer un fantôme classé » : le serveur tire un parcours inédit et lance une course pour le créateur.
+exports.rgCreate = rgCall(async (req, uid) => {
+  const now = Date.now();
+  const { list, pending } = await rgMine(uid, now);
+  if (pending) return { code: pending }; // une course de création déjà en cours : on la reprend
+  if (list.length >= RG_MAX) throw new HttpsError('resource-exhausted', 'Tu as déjà ' + RG_MAX + ' fantômes classés en jeu.');
+  const [pool, played, u] = await Promise.all([getPool(), playedPrints(uid), db.ref('users/' + uid).once('value').then(s => s.val() || {})]);
+  let start, target;
+  for (let i = 0; i < 50; i++) {
+    start = pool[Math.floor(Math.random() * pool.length)];
+    target = pool[Math.floor(Math.random() * pool.length)];
+    if (start !== target && !played.has(pairPrint(start, target))) break;
+  }
+  let code = null;
+  for (let i = 0; i < 8 && !code; i++) {
+    const c = makeCode();
+    const r = await db.ref('rooms/' + c).transaction(cur => cur ? undefined : { hostId: 'server' });
+    if (r.committed) code = c;
+  }
+  if (!code) throw new HttpsError('unavailable', 'Aucun salon libre, réessaie.');
+  const name = String(u.name || (req.data && req.data.name) || 'Joueur').slice(0, 16);
+  await db.ref().update({
+    ['rooms/' + code]: { hostId: 'server', ranked: true, rgMake: true, status: 'playing', round: 1, start, target,
+      startedAt: now + COUNTDOWN, createdAt: now, players: { [uid]: { name, joinedAt: now, online: false, clicks: 0 } } },
+    ['users/' + uid + '/rgMaking']: { code, at: now }
+  });
+  logger.info('Création d’un fantôme classé', { code, uid });
+  return { code };
+});
+
+// Fin de la course de création : un chemin valide devient un fantôme classé.
+async function rateRgMake(code, room, entries, pathTimes) {
+  const round = room.round;
+  const p = entries[0] || (() => { const id = Object.keys(room.players || {})[0]; return id ? Object.assign({ uid: id, path: [room.start] }, room.players[id]) : null; })();
+  if (!p) { await db.ref('results/' + code + '/' + round).set({ state: 'non classée', reason: 'aucun joueur' }); return; }
+  let verdict = !p.finishedAt ? (p.gaveUp ? 'abandon' : 'pas arrivé') : null;
+  if (!verdict) { const err = await checkPath(p.path, room.start, room.target); verdict = err ? 'invalide : ' + err : 'ok'; }
+  const u = (await db.ref('users/' + p.uid).once('value')).val() || {};
+  const now = Date.now(), upd = { ['users/' + p.uid + '/rgMaking']: null };
+  let id = null;
+  if (verdict === 'ok') {
+    const time = p.finishedAt - room.startedAt, clicks = p.path.length - 1;
+    let steps = Array.isArray(pathTimes[p.uid]) ? pathTimes[p.uid].map(Number).filter(x => x >= 0).sort((a, b) => a - b) : [];
+    if (steps.length !== clicks) steps = Array.from({ length: clicks }, (_, i) => Math.round(time * (i + 1) / clicks));
+    steps = steps.map(x => Math.min(x, time)); steps[clicks - 1] = time;
+    id = db.ref('rghosts').push().key;
+    upd['rghosts/' + id] = { uid: p.uid, name: String(u.name || p.name || 'Joueur').slice(0, 16), start: room.start, target: room.target,
+      time: Math.round(time), clicks, steps, createdAt: now, expiresAt: now + RG_LIFE, wins: 0 };
+  }
+  upd['results/' + code + '/' + round] = { state: verdict === 'ok' ? 'fantôme créé' : 'non classée',
+    reason: verdict === 'ok' ? null : (verdict.indexOf('invalide') === 0 ? 'chemin ' + verdict : verdict) + ' : pas de fantôme créé',
+    rg: { made: !!id, expiresAt: id ? now + RG_LIFE : null }, verdicts: { [p.uid]: verdict }, paths: { [p.uid]: p.path }, at: admin.database.ServerValue.TIMESTAMP };
+  await db.ref().update(upd);
+  logger.info('Course de création de fantôme classé', { code, uid: p.uid, verdict, fantome: id });
+  await archiveRound(code, room, [p], { winnerId: null, verdicts: { [p.uid]: verdict }, opponents: ['Création de fantôme classé'] });
+}
+
+// Affronter un fantôme classé : le parcours n'est révélé qu'au départ, et une seule tentative par fantôme.
+exports.rgStart = rgCall(async (req, uid) => {
+  const id = String((req.data && req.data.id) || '');
+  if (!/^[-\w]{10,40}$/.test(id)) throw new HttpsError('invalid-argument', 'Fantôme inconnu.');
+  const now = Date.now();
+  const g = (await db.ref('rghosts/' + id).once('value')).val();
+  if (!g || !(g.expiresAt > now)) throw new HttpsError('not-found', 'Ce fantôme n’est plus disponible.');
+  if (g.uid === uid) throw new HttpsError('failed-precondition', 'C’est ton propre fantôme.');
+  if (g.tried && g.tried[uid]) throw new HttpsError('failed-precondition', 'Tu as déjà affronté ce fantôme.');
+  if ((await playedPrints(uid)).has(pairPrint(g.start, g.target))) throw new HttpsError('failed-precondition', 'Tu as déjà joué ce parcours.');
+  // Une seule tentative : marquée avant de révéler le parcours (même si on abandonne).
+  const t = await db.ref('rghosts/' + id).transaction(cur => {
+    if (!cur) return cur;                       // cache vide : relecture du serveur
+    if (cur.tried && cur.tried[uid]) return;    // déjà tenté
+    cur.tried = Object.assign({}, cur.tried, { [uid]: now }); return cur;
+  });
+  if (!t.committed || !t.snapshot.exists()) throw new HttpsError('failed-precondition', 'Ce fantôme n’est plus disponible.');
+  const [u, ownerElo] = await Promise.all([db.ref('users/' + uid).once('value').then(s => s.val() || {}),
+    db.ref('users/' + g.uid + '/elo').once('value').then(s => s.val() || ELO_START)]);
+  let code = null;
+  for (let i = 0; i < 8 && !code; i++) {
+    const c = makeCode();
+    const r = await db.ref('rooms/' + c).transaction(cur => cur ? undefined : { hostId: 'server' });
+    if (r.committed) code = c;
+  }
+  if (!code) throw new HttpsError('unavailable', 'Aucun salon libre, réessaie.');
+  const name = String(u.name || (req.data && req.data.name) || 'Joueur').slice(0, 16);
+  await db.ref('rooms/' + code).set({
+    hostId: 'server', ranked: true, status: 'playing', round: 1, start: g.start, target: g.target,
+    startedAt: now + COUNTDOWN, createdAt: now,
+    ghost: { id, rg: true, owner: g.uid, name: g.name, elo: ownerElo, time: g.time, clicks: g.clicks, steps: g.steps, wins: g.wins || 0 },
+    players: { [uid]: { name, joinedAt: now, online: false, clicks: 0 } }
+  });
+  logger.info('Course contre un fantôme classé', { code, uid, fantome: id });
+  return { code };
+});
+
+// Notation : l'Elo compte pour les deux joueurs (écart plafonné). Battu = supprimé ; 3 victoires = retraite.
+async function rateRgRound(code, room, entries) {
+  const g = room.ghost, round = room.round;
+  const p = entries[0] || (() => { const id = Object.keys(room.players || {})[0]; return id ? Object.assign({ uid: id, path: [room.start] }, room.players[id]) : null; })();
+  if (!p) { await db.ref('results/' + code + '/' + round).set({ state: 'non classée', reason: 'aucun joueur' }); return; }
+  let verdict = !p.finishedAt ? (p.gaveUp ? 'abandon' : 'pas arrivé') : null;
+  if (!verdict) { const err = await checkPath(p.path, room.start, room.target); verdict = err ? 'invalide : ' + err : 'ok'; }
+  const myTime = p.finishedAt ? p.finishedAt - room.startedAt : null;
+  const won = verdict === 'ok' && myTime < g.time;
+  const [u, o] = await Promise.all([db.ref('users/' + p.uid).once('value').then(s => s.val() || {}),
+    db.ref('users/' + g.owner).once('value').then(s => s.val() || {})]);
+  const me = { elo: u.elo || ELO_START, games: u.games || 0 }, own = { elo: o.elo || ELO_START, games: o.games || 0 };
+  const dMe = rgDelta(me, own, won ? 1 : 0), dOwn = rgDelta(own, me, won ? 0 : 1);
+  const meAfter = Math.max(100, me.elo + dMe), ownAfter = Math.max(100, own.elo + dOwn);
+  // Victoires du fantôme : compteur tenu par une transaction (plusieurs courses peuvent finir en même temps).
+  let ghostWins = g.wins || 0, ghostGone = false;
+  await db.ref('rghosts/' + g.id).transaction(cur => {
+    if (!cur) { ghostGone = true; return cur; } // déjà supprimé (battu entre-temps ou expiré)
+    if (won) { ghostGone = true; return null; }
+    cur.wins = (cur.wins || 0) + 1; ghostWins = cur.wins;
+    if (cur.wins >= RG_MAX_WINS) { ghostGone = true; return null; }
+    ghostGone = false; return cur;
+  });
+  const changes = { [p.uid]: { before: me.elo, after: meAfter, delta: meAfter - me.elo, rank: won ? 1 : 2 },
+    [g.owner]: { before: own.elo, after: ownAfter, delta: ownAfter - own.elo, rank: won ? 2 : 1 } };
+  const verdicts = { [p.uid]: verdict };
+  await db.ref().update({
+    ['users/' + p.uid + '/elo']: meAfter, ['users/' + p.uid + '/games']: me.games + 1, ['users/' + p.uid + '/wins']: (u.wins || 0) + (won ? 1 : 0),
+    ['users/' + g.owner + '/elo']: ownAfter, ['users/' + g.owner + '/games']: own.games + 1, ['users/' + g.owner + '/wins']: (o.wins || 0) + (won ? 0 : 1),
+    ['results/' + code + '/' + round]: { state: 'classée', ghost: { name: g.name, time: g.time, clicks: g.clicks, won: !won, rg: true, wins: won ? (g.wins || 0) : ghostWins, gone: ghostGone },
+      changes, verdicts, paths: { [p.uid]: p.path }, at: admin.database.ServerValue.TIMESTAMP }
+  });
+  logger.info('Course contre fantôme classé notée', { code, uid: p.uid, gagnee: won, delta: meAfter - me.elo, createur: g.owner, deltaCreateur: ownAfter - own.elo });
+  await archiveRound(code, room, [p], { winnerId: won ? p.uid : null, verdicts, changes, opponents: ['Fantôme classé de ' + g.name] });
+  // Le créateur voit le résultat de son fantôme dans « Mes fantômes » (10 derniers, sans le chemin de l'adversaire).
+  // Pas dans history/ : ce n'est pas une partie qu'il a jouée (le compteur public ne doit pas la compter).
+  await db.ref('rgNews/' + g.owner).push({ at: Date.now(), by: String(p.name || u.name || 'Joueur').slice(0, 16), won: !won,
+    delta: ownAfter - own.elo, gone: ghostGone, wins: won ? (g.wins || 0) : ghostWins });
+  const news = await db.ref('rgNews/' + g.owner).orderByChild('at').once('value');
+  const drop = {}; let i = 0; const n = news.numChildren();
+  news.forEach(c => { if (i++ < n - 10) drop[c.key] = null; });
+  if (Object.keys(drop).length) await db.ref('rgNews/' + g.owner).update(drop);
+  const by = String(p.name || u.name || 'Un joueur').slice(0, 16), d = ownAfter - own.elo, sign = (d >= 0 ? '+' : '−') + Math.abs(d) + ' Elo';
+  await sendPush(g.owner, !won
+    ? { title: '👻 Ton fantôme a battu ' + by, body: sign + (ghostGone ? ' · 3 victoires : il prend sa retraite. Crée-en un nouveau !' : ' · ' + ghostWins + ' victoire' + (ghostWins > 1 ? 's' : '') + ' à son actif.'),
+        url: '/?fantomes=mes&src=fantome', tag: 'wikiduel-rg-' + g.id }
+    : { title: '💥 ' + by + ' a battu ton fantôme', body: sign + ' · Crée un nouveau fantôme pour prendre ta revanche !', url: '/?fantomes=mes&src=fantome', tag: 'wikiduel-rg-' + g.id });
+}
+
+// Notification à tous les appareils abonnés d'un joueur (abonnements expirés supprimés). Jamais bloquante.
+async function sendPush(uid, msg) {
+  try {
+    const subs = (await db.ref('pushSubs/' + uid).once('value')).val();
+    if (!subs) return 0;
+    const webpush = require('web-push');
+    webpush.setVapidDetails('https://wikiduel.ch', VAPID_PUBLIC, VAPID_PRIVATE_KEY.value().trim());
+    let sent = 0; const drop = {};
+    for (const [id, s] of Object.entries(subs)) {
+      try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify(msg), { TTL: 12 * 3600, urgency: 'normal' }); sent++; }
+      catch (e) { if (e.statusCode === 404 || e.statusCode === 410) drop['pushSubs/' + uid + '/' + id] = null; else logger.warn('Notification non envoyée', { uid, code: e.statusCode }); }
+    }
+    if (Object.keys(drop).length) await db.ref().update(drop);
+    return sent;
+  } catch (e) { logger.warn('Notification impossible', { uid, error: e.message }); return 0; }
+}
+
+// Fantômes classés arrivés au bout de leurs 7 jours (lancée par « tick », toutes les heures).
+async function jobExpireRankedGhosts() {
+  if (!db) db = admin.database();
+  const old = await db.ref('rghosts').orderByChild('expiresAt').endAt(Date.now()).limitToFirst(500).once('value');
+  const upd = {}; old.forEach(c => { upd['rghosts/' + c.key] = null; });
+  if (Object.keys(upd).length) { await db.ref().update(upd); logger.info('Fantômes classés expirés supprimés', { n: Object.keys(upd).length }); }
 }
 
 /* ===================== Défi du jour ===================== */
@@ -1138,7 +1375,7 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async req => {
   if (!req.data || req.data.confirm !== 'SUPPRIMER') throw new HttpsError('invalid-argument', 'Confirmation manquante.');
   const uid = req.auth.uid;
   const upd = {
-    ['users/' + uid]: null, ['history/' + uid]: null, ['queue/' + uid]: null, ['matches/' + uid]: null, ['quizSolo/' + uid]: null, ['badges/' + uid]: null, ['pushSubs/' + uid]: null, ['sources/' + uid]: null, ['starts/' + uid]: null
+    ['users/' + uid]: null, ['history/' + uid]: null, ['rgNews/' + uid]: null, ['queue/' + uid]: null, ['matches/' + uid]: null, ['quizSolo/' + uid]: null, ['badges/' + uid]: null, ['pushSubs/' + uid]: null, ['sources/' + uid]: null, ['starts/' + uid]: null
   };
   // Défis du jour (course et quiz) : tentatives et scores, tous les jours.
   const [runs, scores, rooms, quizDaily, quizRooms, guessRooms] = await Promise.all(['dailyRuns', 'dailyScores', 'rooms', 'quizDaily', 'quizRooms', 'guessRooms'].map(p => db.ref(p).once('value')));
@@ -1162,6 +1399,8 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async req => {
     if (v.hostId === uid) { upd['rooms/' + r.key] = null; upd['results/' + r.key] = null; upd['paths/' + r.key] = null; }
     else if (v.players && v.players[uid]) { upd['rooms/' + r.key + '/players/' + uid] = null; upd['paths/' + r.key + '/' + uid] = null; }
   });
+  // Fantômes classés du joueur.
+  (await db.ref('rghosts').orderByChild('uid').equalTo(uid).once('value')).forEach(c => { upd['rghosts/' + c.key] = null; });
   await db.ref().update(upd);
   await admin.auth().deleteUser(uid).catch(e => { if (e.code !== 'auth/user-not-found') throw e; });
   logger.info('Compte supprimé à la demande du joueur', { uid, elements: Object.keys(upd).length });
@@ -1222,7 +1461,21 @@ async function jobCloseIdleRooms() { // lancée par « tick »
   if (!db) db = admin.database();
   const snaps = await Promise.all(['lobby', 'playing'].map(s => db.ref('rooms').orderByChild('status').equalTo(s).once('value')));
   const rooms = Object.assign({}, ...snaps.map(s => s.val() || {}));
-  const upd = idleRoomUpdates(rooms, Date.now());
+  // Fantômes classés : fermer l'appli en pleine course ne doit pas éviter la défaite (le parcours a été vu).
+  // Une fois le fantôme arrivé (+1 min), une course sans joueur en ligne est notée comme un abandon.
+  const now = Date.now(), quit = {};
+  Object.keys(rooms).forEach(code => {
+    const r = rooms[code];
+    if (!r || r.status !== 'playing' || !(r.rgMake || (r.ghost && r.ghost.rg))) return;
+    const ends = (r.startedAt || 0) + (r.ghost ? r.ghost.time : 20 * 60e3) + 60e3;
+    const ps = r.players || {};
+    if (now < ends || Object.values(ps).some(p => p && p.online)) return;
+    Object.keys(ps).forEach(id => { if (!ps[id].finishedAt) quit['rooms/' + code + '/players/' + id + '/gaveUp'] = true; });
+    quit['rooms/' + code + '/status'] = 'done';
+    delete rooms[code];
+  });
+  if (Object.keys(quit).length) { await db.ref().update(quit); logger.info('Courses de fantôme classé abandonnées notées', { n: Object.keys(quit).filter(k => /status$/.test(k)).length }); }
+  const upd = idleRoomUpdates(rooms, now);
   const closed = Object.keys(upd).filter(k => /^rooms\/[^/]+$/.test(k));
   if (Object.keys(upd).length) await db.ref().update(upd);
   if (closed.length) logger.info('Salons abandonnés fermés', { salons: closed.map(k => k.slice(6)) });
@@ -1316,8 +1569,6 @@ exports.stripeWebhook = onRequest({ region: 'europe-west1', secrets: [STRIPE_SEC
 /* ===================== Rappel des défis du jour (notifications) ===================== */
 // Chaque jour à 18 h (heure suisse) : une notification aux joueurs qui l'ont demandée (après un défi du jour)
 // et qui n'ont joué ni le défi de la course ni le quiz du jour. Clé privée VAPID : secret Firebase.
-const VAPID_PUBLIC = 'BJy6n4uraZoMR59gu3TDVYiHxa-PAtcEvqK17PPo0Mp0F24JvkN_7YAiJ8P-FSReOrIksnjCQ6B4JDIFycgPITo';
-const VAPID_PRIVATE_KEY = defineSecret('VAPID_PRIVATE_KEY');
 async function jobDailyReminder() { // lancée par « tick »
   if (!db) db = admin.database();
   const webpush = require('web-push');
@@ -1549,7 +1800,7 @@ function dueJobs(t) {
   const { h, m } = zurichClock(t), slot = m - m % 5, at = (H, M) => h === H && slot === M;
   const jobs = ['closeAuctions'];                       // toutes les 5 minutes
   if (slot % 15 === 0) jobs.push('closeIdleRooms');     // toutes les 15 minutes
-  if (slot === 0) jobs.push('classifyBadges');          // toutes les heures
+  if (slot === 0) jobs.push('classifyBadges', 'expireRankedGhosts'); // toutes les heures
   if (at(0, 10)) jobs.push('dailyGhosts');              // 00 h 10
   if (at(4, 0)) jobs.push('cleanup');                   // 04 h 00
   if (at(18, 0)) jobs.push('dailyReminder');            // 18 h 00
@@ -1557,7 +1808,7 @@ function dueJobs(t) {
   return jobs;
 }
 const JOBS = { closeAuctions: jobCloseAuctions, closeIdleRooms: jobCloseIdleRooms, classifyBadges: jobClassifyBadges,
-  dailyGhosts: jobDailyGhosts, cleanup: jobCleanup, dailyReminder: jobDailyReminder, planDaily: jobPlanDaily };
+  dailyGhosts: jobDailyGhosts, expireRankedGhosts: jobExpireRankedGhosts, cleanup: jobCleanup, dailyReminder: jobDailyReminder, planDaily: jobPlanDaily };
 exports.tick = onSchedule({ schedule: 'every 5 minutes', timeZone: 'Europe/Zurich', region: 'europe-west1', timeoutSeconds: 300, memory: '512MiB', secrets: [VAPID_PRIVATE_KEY] }, async event => {
   if (!db) db = admin.database();
   const t = Date.parse(event && event.scheduleTime) || Date.now();
