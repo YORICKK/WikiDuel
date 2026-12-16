@@ -851,6 +851,7 @@ function markStart(via) {
 }
 function startGame(opts) {
   markStart('quiz');
+  if (G) { clearInterval(G.tick); cancelAnimationFrame(G.raf); } // partie précédente interrompue (salon fermé, relance…)
   G = Object.assign({ i: -1, score: 0, res: [], locked: true, revealed: false }, opts);
   if (G.mode === 'daily') saveDailyProgress();
   show('game');
@@ -1324,6 +1325,7 @@ function onRoom() {
   if (!G || G.mode !== 'friends' || G.g !== d.g) {
     const endless = d.mode === 'infini', used = new Set();
     const qs = endless ? buildQuiz(d.seed + '#0', null, d.theme, { used: used, shift: 0 }) : buildQuiz(d.seed, null, d.theme);
+    if (G) { clearInterval(G.tick); cancelAnimationFrame(G.raf); }
     G = null;
     preload(qs).then(() => {
       if (!R || R.data.g !== d.g) return;
@@ -1336,7 +1338,7 @@ function onRoom() {
 }
 function qStartAt(i) { return G.startAt + i * SLOT; }
 function syncTick() {
-  if (!G || G.over) return;
+  if (!G || G.over || G.mode !== 'friends') return;
   const t = serverNow() - G.startAt;
   if (t < 0) {
     $('count').hidden = false; $('countTxt').textContent = 'La partie commence';
