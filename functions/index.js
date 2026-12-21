@@ -313,7 +313,7 @@ function weekKey(t) {
   return y + '-W' + String(w).padStart(2, '0');
 }
 async function quizWeekAdd(uid, score, name) {
-  score = Math.max(0, Math.min(10000, Math.floor(score || 0)));
+  score = Math.max(0, Math.min(50000, Math.floor(score || 0))); // jusqu'à 10 000 + 40 bonus du quiz du jour × 1 000 (database.rules.json)
   if (!name) name = (await db.ref('users/' + uid + '/name').once('value')).val();
   await db.ref('quizWeek/' + weekKey(Date.now()) + '/' + uid).transaction(v => {
     v = v || {};

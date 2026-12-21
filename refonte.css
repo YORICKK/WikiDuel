@@ -110,9 +110,9 @@ input.field:focus { box-shadow: 3px 3px 0 var(--hl); }
 /* Réduction des animations */
 @media (prefers-reduced-motion: reduce) { .btn, .home-link, .insta, .gear, .back-top { transition: none; } }
 
-/* Quiz : le surligneur passe sous « Quiz » (le logo tient sur deux lignes) */
-#home .logo:has(em) { display: block; background: none; padding: 0; }
-#home .logo em { display: block; width: fit-content; padding: 0 .08em; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 88%, transparent 88%); }
+/* Quiz : le surligneur passe sous « Quiz », sur la même ligne que WikiDuel */
+#home .logo:has(em) { display: block; background: none; padding: 0; white-space: nowrap; }
+#home .logo em { display: inline-block; padding: 0 .08em; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 88%, transparent 88%); }
 @media (prefers-color-scheme: dark) { #home .logo em { background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl) 40%, transparent) 55%, color-mix(in srgb, var(--hl) 40%, transparent) 88%, transparent 88%); } }
 
 /* Pendant une partie : fond uni, pour la lecture des articles */

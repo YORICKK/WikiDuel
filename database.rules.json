@@ -373,11 +373,12 @@
           "res": {
             ".write": "auth != null && auth.uid === $uid && !data.exists() && data.parent().child('startedAt').exists()",
             ".validate": "newData.hasChildren(['score', 'ok', 'marks', 'at']) && newData.child('at').val() === now && now - data.parent().child('startedAt').val() <= 900000",
-            "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+            "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && (newData.val() <= 10000 || (newData.parent().child('bonus').isNumber() && newData.val() <= 10000 + newData.parent().child('bonus').val() * 1000))" },
             "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
             "marks": { ".validate": "newData.isString() && newData.val().matches(/^[01]{10}$/)" },
             "ms": { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){9}$/)" },
+            "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10" },
             "at": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }
           },

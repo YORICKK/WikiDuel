@@ -95,12 +95,50 @@ async function fromSparql(c) {
   for (const b of j.results.bindings) {
     const t = b.title.value;
     if (seen.has(t) || (c.skip || []).includes(t)) continue;
-    seen.set(t, { title: t, file: fileOf(b.img.value), sl: +b.sl.value });
+    seen.set(t, { title: t, file: IMG_OVERRIDE[t] || fileOf(b.img.value), sl: +b.sl.value });
   }
   return [...seen.values()].slice(0, c.n);
 }
 // Image choisie à la main quand celle de l'article ne montre pas bien le sujet.
-const IMG_OVERRIDE = { 'Natation': 'Swimming.breaststroke.arp.750pix.jpg' }; // l'article montre un bébé sous l'eau
+// Pictogrammes, cartes et logos (fichiers SVG) remplacés le 21.12.2026 par des photos : un pictogramme noir est illisible en mode sombre.
+const IMG_OVERRIDE = {
+  'Natation': 'Swimming.breaststroke.arp.750pix.jpg', // l'article montre un bébé sous l'eau
+  'Xylophone': 'Kulintang a Kayo 01.jpg',
+  'Autruche d\'Afrique': 'Ostrich (Struthio camelus) female with chicks (6865184870).jpg',
+  'Tours Petronas': 'Petronas Towers (452 Meter) (28997168292).jpg',
+  'Football': '20180610 FIFA Friendly Match Austria vs. Brazil Miranda 850 0051.jpg',
+  'Basket-ball': 'ChrisThomas-Mallet.JPG',
+  'Tennis': 'Arthur Ashe Stadium 2005.jpg',
+  'Handball': 'CRO - DEN (03) - 2010 European Men\'s Handball Championship.jpg',
+  'Volley-ball': '20130330 - Tours Volley-Ball - Spacer\'s Toulouse Volley - 10.jpg',
+  'Beach-volley': 'Beachvolley gva2.jpg',
+  'Water-polo': 'WaterPolo.JPG',
+  'Plongeon': 'Salto ornamental - UnB.jpg',
+  'Athlétisme': '110m Helsinki 2005.jpg',
+  'Cyclisme sur route': '8e étape Tour de France Femmes 2025 - Début Madeleine - Peloton 1.JPG',
+  'Ski alpin': 'Steven Theolier FIS Slalom Hinterstoder 2010.jpg',
+  'Saut à ski': 'Thomas Morgenstern World Cup Ski flying Vikersund 2011.jpg',
+  'Ski de fond': 'Astrid Jacobsen at Tour de Ski.jpg',
+  'Biathlon': 'Biathlon - Mosses - 3.jpg',
+  'Snowboard': 'Snowboard-Negative0-05-3A(1).jpg',
+  'Hockey sur glace': 'Finlande Russie.jpg',
+  'Curling': '2016 WMxCC final - 25.jpg',
+  'Bobsleigh': '2025 IBSF WCh - monobob (5 of 61).jpg',
+  'Golf': '2022 KPMG Women\'s PGA Championship - Choi Hye-jin (52178461761).jpg',
+  'Boxe anglaise': 'Boxing gloves.jpg',
+  'Karaté': 'Karate WC Tampere 2006-2.jpg',
+  'Escrime': 'Escrime championnat d\'Europe Europees kampioenschap schermen dag 6 - -2.jpg',
+  'Badminton': 'Carolin Marin.jpg',
+  'Tennis de table': 'Mondial Ping - Men\'s Doubles - Semifinals - 34.jpg',
+  'Hockey sur gazon': 'Field hockey at the 2018 Summer Youth Olympics – Boys Preliminary Round – MAS-ARG (141).jpg',
+  'Escalade': 'Bouldering in Corme, Galicia (Spain).jpg',
+  'Gymnastique artistique': '2015 European Artistic Gymnastics Championships - Rings - Denis Ablyazin 11.jpg',
+  'Haltérophilie': '2018-10-11 Snatch (Weightlifting Girls\' 58kg) at 2018 Summer Youth Olympics by Sandro Halank–020.jpg',
+  'Canoë-kayak': 'Canoe-kayak-marathon.jpg',
+  'Nautisme (voile)': 'Tornadokils.jpg',
+  'Tir à l\'arc': 'Archerie.jpg',
+  'Patinage artistique': 'Laurine LECAVELIER-GPFrance 2018-Ladies FS-IMG 7623.jpeg',
+};
 async function fromTitles(titles) {
   const out = [];
   for (let i = 0; i < titles.length; i += 40) {
@@ -113,7 +151,7 @@ async function fromTitles(titles) {
       let tt = t; for (let n = 0; n < 3 && redir.has(tt); n++) tt = redir.get(tt);
       const p = byTitle.get(tt);
       if (!p || p.missing !== undefined || !p.pageimage) { console.warn('  ✗ ' + t); return; }
-      out.push({ title: p.title, label: t, file: IMG_OVERRIDE[t] || p.pageimage.replace(/_/g, ' '), sl: 1000 - (i + k) });
+      out.push({ title: p.title, label: t, file: IMG_OVERRIDE[t] || IMG_OVERRIDE[p.title] || p.pageimage.replace(/_/g, ' '), sl: 1000 - (i + k) });
     });
   }
   return out;

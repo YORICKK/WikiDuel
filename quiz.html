@@ -107,7 +107,7 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .modes a:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
 .logo { font: 800 clamp(44px, 13vw, 68px)/.9 var(--display); letter-spacing: -.04em; }
 .logo span { color: var(--flag); }
-.logo em { font-style: normal; color: var(--quiz); display: block; font-size: .62em; letter-spacing: -.02em; margin-top: 4px; }
+.logo em { font-style: normal; color: var(--quiz); font-size: .8em; letter-spacing: -.02em; margin-left: .2em; white-space: nowrap; }
 .pitch { font-size: 18px; color: var(--muted); margin: 0; max-width: 36ch; }
 .demo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 280px; }
 .demo i { aspect-ratio: 1; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 26px; }
@@ -527,6 +527,8 @@ const $ = id => document.getElementById(id);
 // Icônes (sprite /icons.svg) : IC('liens'), IC('badge', 'gold')…
 const IC = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="/icons.svg#' + n + '"></use></svg>';
 const QN = 10, QDUR = 10000, REVEAL = 2600, SLOT = QDUR + 3500;
+const BONUS_MAX = 40; // quiz du jour : questions bonus après un sans-faute, jusqu'à la première erreur (voir database.rules.json)
+// Au classement, le nombre de bonus passe avant les points : 30 bonus lents battent 3 bonus rapides.
 const DAILY_LIMIT = 15 * 60000; // délai pour enregistrer le quiz du jour après le départ (voir database.rules.json)
 const LAUNCH = '2026-11-13'; // quiz du jour n°1
 const INV_SINCE = '2026-11-26', INV_N = 4;
@@ -858,6 +860,7 @@ function startGame(opts) {
   $('gLive').hidden = G.mode !== 'friends';
   $('gScore').textContent = '0';
   if (G.mode === 'friends') { G.tick = setInterval(syncTick, 100); syncTick(); }
+  else if (G.endNow) { while (G.qs.length < G.res.length) addBonus(G); finish(); }
   else countdown(3, () => nextQuestion());
 }
 function countdown(n, done, txt) {
@@ -876,13 +879,24 @@ function moreQs() {
   G.qs.push(...more);
   preload(more);
 }
+// Quiz du jour : après un 10/10, questions bonus en mort subite. Mêmes questions pour tout le monde ce jour-là,
+// par paquets de 10 de plus en plus pointus, sans reprendre les 10 questions du jour.
+function addBonus(g) {
+  if (!g.bUsed) g.bUsed = new Set(g.qs.slice(0, QN).map(q => q.ans.id));
+  const c = (g.qs.length - QN) / QN;
+  const more = buildQuiz('daily-' + g.date + '#bonus' + c, g.date, null, { used: g.bUsed, shift: Math.min(9, 6 + 2 * c) });
+  g.qs.push(...more);
+  return more;
+}
+function bonusCount(g) { return g.res.slice(QN).filter(r => r && r.s > 0).length; }
 function renderQuestion(i) {
+  if (G.bonusOn) { while (G.qs.length <= i) addBonus(G); if (i >= G.qs.length - 5 && G.qs.length < QN + BONUS_MAX) preload(addBonus(G)); }
   if (G.endless) { while (G.qs.length <= i && G.qs.length < INF_MAX) moreQs(); if (i >= G.qs.length - 5) moreQs(); }
   G.i = i; G.locked = false; G.revealed = false; G.picked = null;
   if (G.mode === 'daily') saveDailyProgress(); // question affichée : comptée ratée si la page est rechargée
   const q = G.qs[i], cat = S.bank.cats[q.cat];
   $('gNum').textContent = i + 1;
-  $('gTot').textContent = G.endless ? ' · ∞' : '/' + QN;
+  $('gTot').textContent = G.endless ? ' · ∞' : i >= QN ? ' · bonus' : '/' + QN;
   $('gCat').textContent = cat.name;
   $('gInfo').innerHTML = '';
   $('game').classList.toggle('inv', !!(q.inv || q.cap));
@@ -913,7 +927,13 @@ function renderQuestion(i) {
   }
 }
 function nextQuestion() {
-  if (G.i + 1 >= (G.endless ? INF_MAX : QN)) return finish();
+  // 10/10 au quiz du jour : on enchaîne sur les questions bonus.
+  if (G.mode === 'daily' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
+    G.bonusOn = true; preload(addBonus(G));
+    saveDailyProgress();
+    return countdown(3, () => nextQuestion(), 'Sans faute ! Bonus en mort subite');
+  }
+  if (G.i + 1 >= (G.endless ? INF_MAX : G.bonusOn ? QN + BONUS_MAX : QN)) return finish();
   renderQuestion(G.i + 1);
   G.qStart = performance.now();
   const loop = () => {
@@ -934,7 +954,7 @@ function answer(k) {
   G.locked = true;
   const q = G.qs[G.i];
   const t = Math.min(QDUR, Math.round((G.mode === 'friends' ? serverNow() - qStartAt(G.i) : performance.now() - G.qStart)));
-  const ok = k === q.good, s = ok ? points(t) : 0;
+  const ok = k === q.good, s = ok ? points(t) : 0; // questions bonus comprises : points selon la vitesse
   G.res[G.i] = { p: k, t: t, s: s };
   G.score += s;
   if (G.mode === 'daily') saveDailyProgress();
@@ -961,9 +981,10 @@ function reveal() {
     el.disabled = true;
   });
   $('gScore').textContent = fmtPts(G.score);
-  $('gInfo').innerHTML = (r.s ? '<span class="pts ok">+' + r.s + '</span>' : '<span class="pts ko">' + (r.p < 0 ? 'Trop tard !' : 'Raté') + '</span>') +
+  const isB = G.i >= QN;
+  $('gInfo').innerHTML = (r.s ? '<span class="pts ok">+' + r.s + (isB ? ' · ★ bonus ' + bonusCount(G) : '') + '</span>' : isB ? '<span class="pts ko">' + (r.p < 0 ? 'Trop tard' : 'Raté') + ' : fin du bonus</span>' : '<span class="pts ko">' + (r.p < 0 ? 'Trop tard !' : 'Raté') + '</span>') +
     '<br><strong>' + esc(q.ans.l) + '</strong>' + (q.cap ? ' — capitale : ' + esc(CAPITAL[q.ans.l]) : q.ans.d ? ' — ' + esc(q.ans.d) : '') + '<small>Photo : ' + esc(q.ans.cr) + '</small>';
-  if (G.mode !== 'friends') setTimeout(() => { if (G && !G.over) { if (G.endless && !r.s) finish(); else nextQuestion(); } }, REVEAL);
+  if (G.mode !== 'friends') setTimeout(() => { if (G && !G.over) { if ((G.endless || G.i >= QN) && !r.s) finish(); else nextQuestion(); } }, REVEAL);
 }
 function finish() {
   if (G.over) return;
@@ -974,7 +995,9 @@ function finish() {
   const ok = G.res.slice(0, n).filter(r => r && r.s > 0).length;
   const marks = G.qs.slice(0, n).map((q, i) => (G.res[i] && G.res[i].s > 0) ? '1' : '0').join('');
   G.marks = marks; G.ok = ok;
-  const qids = G.qs.slice(0, n).map(q => q.ans.id).join(','); // questions jouées, pour « Mes parties »
+  const qids = G.qs.slice(0, n).map(q => q.ans.id).join(',');
+  G.bonus = G.bonusOn ? bonusCount(G) : 0;
+  G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »
   if (G.mode === 'solo' && G.endless) {
     const b = store.get('wq-best-inf') || 0; G.record = ok > b; if (G.record) store.set('wq-best-inf', ok); renderBest();
     db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: Math.min(10000, G.score), ok: Math.min(100, ok), m: 'infini', marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16) }).catch(() => {});
@@ -998,7 +1021,8 @@ function showResults() {
   const g = G;
   $('rLabel').textContent = g.mode === 'daily' ? 'Quiz du jour n°' + dailyNum(g.date) : g.mode === 'friends' ? 'Salon ' + g.code + (g.endless ? ' · mode infini' : '') : g.endless ? 'Mode infini' : 'Partie solo';
   $('rScore').textContent = fmtPts(g.score) + ' pts';
-  $('rSub').textContent = g.ok + ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + (g.endless ? ' d’affilée' : ' sur ' + QN) + (g.record ? ' · nouveau record !' : '');
+  $('rSub').textContent = g.ok + ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + (g.endless ? ' d’affilée' : ' sur ' + QN) + (g.record ? ' · nouveau record !' : '') +
+    (g.bonusOn ? ' · ★ ' + g.bonus + ' bonus' : '');
   if (g.endless && g.mode === 'solo') { $('rScore').textContent = g.ok + ' d’affilée'; $('rSub').textContent = 'bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + ' · ' + fmtPts(g.score) + ' pts' + (g.record ? ' · nouveau record !' : ''); }
   if (g.endless && g.mode === 'friends' && g.end) {
     const win = g.end.alive.length === 1 ? g.end.alive[0] : null, wp = win && roomPlayers().find(p => p.id === win);
@@ -1009,11 +1033,11 @@ function showResults() {
   $('rAgain').hidden = g.mode !== 'solo';
   $('rBoard').hidden = g.mode !== 'daily';
   $('rRank').hidden = g.mode !== 'friends';
-  $('rRecap').innerHTML = g.qs.slice(0, g.n || QN).map((q, i) => {
+  $('rRecap').innerHTML = g.qs.slice(0, g.played || g.n || QN).map((q, i) => {
     const r = g.res[i] || { s: 0 }, cat = S.bank.cats[q.cat];
     return '<li><a class="' + (cat.flag ? 'flag' : '') + '" href="' + esc(q.ans.src || '#') + '" target="_blank" rel="noopener"><img src="' + imgUrl(q.ans) + '" alt="' + esc(q.ans.l) + '"></a>' +
       '<div style="min-width:0"><b>' + esc(q.ans.l) + (q.cap ? ' · ' + esc(CAPITAL[q.ans.l]) : '') + '</b><small>' + esc(cat.name) + ' · ' + crHtml(q.ans) + '</small></div>' +
-      '<span class="s' + (r.s ? '' : ' ko') + '">' + (r.s ? '+' + r.s : '0') + '</span></li>';
+      '<span class="s' + (r.s ? '' : ' ko') + '">' + (r.s ? (i >= QN ? '★ +' : '+') + r.s : '0') + '</span></li>';
   }).join('');
   if (g.mode === 'friends') renderRoomRank();
   $('rStreak').hidden = true; $('rRace').hidden = true;
@@ -1037,7 +1061,7 @@ $('rBoard').onclick = () => showBoard('today');
 $('rShare').onclick = () => {
   const g = G; if (!g) return;
   const head = g.mode === 'daily' ? 'WikiDuel Quiz du jour n°' + dailyNum(g.date) : g.endless ? 'WikiDuel Quiz infini' : 'WikiDuel Quiz';
-  const text = head + ' : ' + g.ok + (g.endless ? ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + ' d’affilée' : '/10') + ' · ' + fmtPts(g.score) + ' pts\n' + marksEmoji(g.marks) + (g.mode === 'daily' && S.streak > 1 ? '\n🔥 ' + S.streak + ' jours d’affilée' : '') + '\nTu fais mieux ? https://wikiduel.ch/quiz';
+  const text = head + ' : ' + g.ok + (g.endless ? ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + ' d’affilée' : '/10') + ' · ' + fmtPts(g.score) + ' pts\n' + marksEmoji(g.marks) + (g.bonusOn ? '\n⭐ ' + g.bonus + ' bonus en mort subite' : '') + (g.mode === 'daily' && S.streak > 1 ? '\n🔥 ' + S.streak + ' jours d’affilée' : '') + '\nTu fais mieux ? https://wikiduel.ch/quiz';
   if (navigator.share) navigator.share({ text: text }).catch(() => {});
   else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 };
@@ -1089,7 +1113,7 @@ async function loadDaily() {
     const mine = (await db.ref('quizDaily/' + d + '/' + uid).once('value')).val();
     S.dailyMine = mine;
     if (mine && mine.res) {
-      $('dTitle').textContent = 'Fait : ' + mine.res.ok + '/10 · ' + fmtPts(mine.res.score) + ' pts';
+      $('dTitle').textContent = 'Fait : ' + mine.res.ok + '/10 · ' + fmtPts(mine.res.score) + ' pts' + (mine.res.bonus ? ' · ★ ' + mine.res.bonus + ' bonus' : '');
       $('dSub').textContent = marksEmoji(mine.res.marks) + ' Nouveau quiz à minuit.';
       $('dPlay').hidden = true;
     } else if (mine && mine.startedAt && dailyResumable(d, mine)) {
@@ -1121,7 +1145,13 @@ $('dPlay').onclick = async () => {
     if (mine && mine.startedAt) {
       // Partie interrompue sur cet appareil : on reprend à la question suivante.
       if (!mine.res && dailyResumable(d, mine)) {
-        const p = store.get('wq-daily'), res = (p.res || []).slice(0, QN);
+        const p = store.get('wq-daily');
+        if (p.bonusOn) {
+          const res = (p.res || []).slice(0, Math.max(QN, p.cur)); // la question bonus coupée est ratée
+          startGame({ mode: 'daily', qs: qs, date: d, i: res.length - 1, res: res, score: res.reduce((s, r) => s + (r ? r.s : 0), 0), bonusOn: true, resumed: true, endNow: true });
+          return;
+        }
+        const res = (p.res || []).slice(0, QN);
         const from = Math.min(QN, Math.max(p.cur + 1, res.length)); // la question coupée compte comme ratée
         for (let i = 0; i < from; i++) if (!res[i]) res[i] = { p: -1, t: QDUR, s: 0 };
         startGame({ mode: 'daily', qs: qs, date: d, i: from - 1, res: res, score: res.reduce((s, r) => s + (r ? r.s : 0), 0), resumed: true });
@@ -1136,7 +1166,7 @@ $('dPlay').onclick = async () => {
 };
 // Progression du quiz du jour gardée sur l'appareil, pour reprendre après un rechargement de page.
 function saveDailyProgress() {
-  store.set('wq-daily', { date: G.date, uid: uid, cur: G.i, res: G.res, score: G.score });
+  store.set('wq-daily', { date: G.date, uid: uid, cur: G.i, res: G.res, score: G.score, bonusOn: !!G.bonusOn });
 }
 // Reprise possible : même jour, même compte, progression connue ici, et encore dans le délai d'enregistrement.
 function dailyResumable(d, mine) {
@@ -1144,9 +1174,11 @@ function dailyResumable(d, mine) {
   return !!(p && p.date === d && p.uid === uid && Array.isArray(p.res) && serverNow() - mine.startedAt < DAILY_LIMIT - 60000);
 }
 function saveDaily(ok, marks, qids) {
-  const ms = G.res.reduce((s, r) => s + (r ? r.t : QDUR), 0);
+  const ms = G.res.slice(0, QN).reduce((s, r) => s + (r ? r.t : QDUR), 0); // temps des 10 questions (départage), bonus non compris
+  const res = { score: G.score, ok: ok, marks: marks, ms: ms, q: qids, at: firebase.database.ServerValue.TIMESTAMP };
+  if (G.bonusOn) res.bonus = Math.min(BONUS_MAX, G.bonus);
   db.ref('quizDaily/' + G.date + '/' + uid).update({
-    res: { score: G.score, ok: ok, marks: marks, ms: ms, q: qids, at: firebase.database.ServerValue.TIMESTAMP }, score: G.score
+    res: res, score: G.score
   }).catch(e => { $('rSub').textContent += ' · score non enregistré (' + e.message + ')'; });
 }
 // Photos de profil dans les listes : image générique d'abord, puis la photo du joueur s'il en a une
@@ -1180,9 +1212,9 @@ async function showBoard(which) {
     const snap = await db.ref('quizDaily/' + d).orderByChild('score').limitToLast(100).once('value');
     const rows = [];
     snap.forEach(c => { const v = c.val(); if (v && v.res) rows.push(Object.assign({ id: c.key }, v)); });
-    rows.sort((a, b) => b.res.score - a.res.score || a.res.ms - b.res.ms);
+    rows.sort((a, b) => (b.res.bonus || 0) - (a.res.bonus || 0) || b.res.score - a.res.score || a.res.ms - b.res.ms); // le plus de bonus d'abord
     $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
-      esc(r.name) + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.res.ok + '/10 · ' + marksEmoji(r.res.marks) + '</small></span><span class="sc">' + fmtPts(r.res.score) + '</span></li>').join('')
+      esc(r.name) + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.res.ok + '/10 · ' + marksEmoji(r.res.marks) + (r.res.bonus ? ' · ★ ' + r.res.bonus + ' bonus' : '') + '</small></span><span class="sc">' + fmtPts(r.res.score) + '</span></li>').join('')
       : '<li class="lb-empty">Personne n’a encore joué ce quiz.</li>';
     fillAvatars($('bList'));
   } catch (e) { $('bList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
