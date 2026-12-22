@@ -150,8 +150,6 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .acc-av { flex: none; width: 46px; height: 46px; border-radius: 14px; overflow: hidden; display: block; background: var(--line); position: relative; }
 .acc-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
-/* Mode infini */
-.ptile.endless .t-ico { color: var(--flag); }
 .live span.out { opacity: .45; text-decoration: line-through; }
 .live span.win { border-color: var(--ok); }
 .elim { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--card); border: 2px solid var(--line); font: 700 15px var(--display); }
@@ -377,7 +375,7 @@ select.field:disabled { opacity: .6; }
   <div class="wrap">
     <nav class="modes" aria-label="Choisir le jeu"><a href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
     <h1 class="logo">Wiki<span>Duel</span><em>Quiz</em></h1>
-    <p class="pitch">Un nom, quatre photos, ou l’inverse. Trouve la bonne réponse, vite&nbsp;!<br>10&nbsp;questions, 10&nbsp;secondes chacune.</p>
+    <p class="pitch">Photos, drapeaux, capitales : 10&nbsp;questions, 10&nbsp;secondes chacune.<br>Sans faute&nbsp;? La mort subite commence&nbsp;!</p>
     <div class="demo" aria-hidden="true"><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#mountain"></use></svg></i><i class="ok"><svg class="ic" aria-hidden="true"><use href="/icons.svg#wave"></use></svg></i><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#paw"></use></svg></i><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#car"></use></svg></i></div>
 
     <span id="dailyTop" hidden></span>
@@ -421,12 +419,8 @@ select.field:disabled { opacity: .6; }
         </div>
       </div>
       <div class="ptile solo">
-        <div class="t-head"><span class="t-ico"><svg class="ic" aria-hidden="true"><use href="/icons.svg#target"></use></svg></span><div><h3>Solo</h3><p id="best">10 questions au hasard, à ton rythme.</p></div></div>
+        <div class="t-head"><span class="t-ico"><svg class="ic" aria-hidden="true"><use href="/icons.svg#target"></use></svg></span><div><h3>Solo</h3><p id="best">10 questions au hasard, puis la mort subite après un sans-faute.</p></div></div>
         <button id="solo" class="btn quiz" disabled>Jouer</button>
-      </div>
-      <div class="ptile solo endless">
-        <div class="t-head"><span class="t-ico"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flame"></use></svg></span><div><h3>Infini</h3><p id="bestInf">Les questions s’enchaînent jusqu’à ta première erreur.</p></div></div>
-        <button id="endless" class="btn quiz" disabled>Jouer</button>
       </div>
     </div>
     <div class="err" id="homeErr" role="alert"></div>
@@ -556,7 +550,7 @@ const $ = id => document.getElementById(id);
 // Icônes (sprite /icons.svg) : IC('liens'), IC('badge', 'gold')…
 const IC = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="/icons.svg#' + n + '"></use></svg>';
 const QN = 10, QDUR = 10000, REVEAL = 2600, SLOT = QDUR + 3500;
-const BONUS_MAX = 40; // quiz du jour : questions bonus après un sans-faute, jusqu'à la première erreur (voir database.rules.json)
+const BONUS_MAX = 40; // quiz du jour et solo : questions bonus après un sans-faute, jusqu'à la première erreur (voir database.rules.json)
 // Au classement, le nombre de bonus passe avant les points : 30 bonus lents battent 3 bonus rapides.
 const DAILY_LIMIT = 15 * 60000; // délai pour enregistrer le quiz du jour après le départ (voir database.rules.json)
 const LAUNCH = '2026-11-13'; // quiz du jour n°1
@@ -758,7 +752,7 @@ const ready = (async () => {
 })();
 Promise.all([ready, bankReady]).then(() => {
   renderAccount();
-  ['solo', 'endless', 'create', 'join', 'dPlay'].forEach(id => { $(id).disabled = false; });
+  ['solo', 'create', 'join', 'dPlay'].forEach(id => { $(id).disabled = false; });
   loadDaily();
 }).catch(e => { $('homeErr').textContent = 'Connexion impossible : ' + (e.message || e); });
 
@@ -860,9 +854,7 @@ async function getName() {
 }
 function renderBest() {
   const b = store.get('wq-best');
-  $('best').textContent = b ? 'Ton record : ' + fmtPts(b) + ' pts. Fais mieux !' : '10 questions au hasard, à ton rythme.';
-  const bi = store.get('wq-best-inf');
-  $('bestInf').textContent = bi ? 'Ton record : ' + bi + ' bonne' + (bi > 1 ? 's' : '') + ' réponse' + (bi > 1 ? 's' : '') + ' d’affilée.' : 'Les questions s’enchaînent jusqu’à ta première erreur.';
+  $('best').textContent = b ? 'Ton record : ' + fmtPts(b) + ' pts. Fais mieux !' : '10 questions au hasard, puis la mort subite après un sans-faute.';
 }
 renderBest();
 
@@ -898,7 +890,7 @@ function countdown(n, done, txt) {
   if (n <= 0) { $('count').hidden = true; done(); return; }
   setTimeout(() => countdown(n - 1, done, txt), 800);
 }
-// Mode infini : les questions arrivent par paquets de 10, de plus en plus pointus, sans doublon.
+// Mode infini (entre amis) : les questions arrivent par paquets de 10, de plus en plus pointus, sans doublon.
 // Même graine = mêmes paquets dans le même ordre pour tous les joueurs d'un salon.
 const INF_MAX = 100;
 function moreQs() {
@@ -908,12 +900,12 @@ function moreQs() {
   G.qs.push(...more);
   preload(more);
 }
-// Quiz du jour : après un 10/10, questions bonus en mort subite. Mêmes questions pour tout le monde ce jour-là,
-// par paquets de 10 de plus en plus pointus, sans reprendre les 10 questions du jour.
+// Quiz du jour et solo : après un 10/10, questions bonus en mort subite, par paquets de 10 de plus en plus pointus,
+// sans reprendre les 10 premières questions. Quiz du jour : mêmes questions pour tout le monde ce jour-là.
 function addBonus(g) {
   if (!g.bUsed) g.bUsed = new Set(g.qs.slice(0, QN).map(q => q.ans.id));
   const c = (g.qs.length - QN) / QN;
-  const more = buildQuiz('daily-' + g.date + '#bonus' + c, g.date, null, { used: g.bUsed, shift: Math.min(9, 6 + 2 * c) });
+  const more = buildQuiz((g.mode === 'daily' ? 'daily-' + g.date : g.seed) + '#bonus' + c, g.date || null, null, { used: g.bUsed, shift: Math.min(9, 6 + 2 * c) });
   g.qs.push(...more);
   return more;
 }
@@ -956,10 +948,10 @@ function renderQuestion(i) {
   }
 }
 function nextQuestion() {
-  // 10/10 au quiz du jour : on enchaîne sur les questions bonus.
-  if (G.mode === 'daily' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
+  // 10/10 au quiz du jour ou en solo : on enchaîne sur les questions bonus.
+  if (G.mode !== 'friends' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
     G.bonusOn = true; preload(addBonus(G));
-    saveDailyProgress();
+    if (G.mode === 'daily') saveDailyProgress();
     return countdown(3, () => nextQuestion(), 'Sans faute ! Bonus en mort subite');
   }
   if (G.i + 1 >= (G.endless ? INF_MAX : G.bonusOn ? QN + BONUS_MAX : QN)) return finish();
@@ -1013,7 +1005,7 @@ function reveal() {
   const isB = G.i >= QN;
   $('gInfo').innerHTML = (r.s ? '<span class="pts ok">+' + r.s + (isB ? ' · ★ bonus ' + bonusCount(G) : '') + '</span>' : isB ? '<span class="pts ko">' + (r.p < 0 ? 'Trop tard' : 'Raté') + ' : fin du bonus</span>' : '<span class="pts ko">' + (r.p < 0 ? 'Trop tard !' : 'Raté') + '</span>') +
     '<br><strong>' + esc(q.ans.l) + '</strong>' + (q.cap ? ' — capitale : ' + esc(CAPITAL[q.ans.l]) : q.ans.d ? ' — ' + esc(q.ans.d) : '') + '<small>Photo : ' + esc(q.ans.cr) + '</small>';
-  if (G.mode !== 'friends') setTimeout(() => { if (G && !G.over) { if ((G.endless || G.i >= QN) && !r.s) finish(); else nextQuestion(); } }, REVEAL);
+  if (G.mode !== 'friends') setTimeout(() => { if (G && !G.over) { if (G.i >= QN && !r.s) finish(); else nextQuestion(); } }, REVEAL);
 }
 function finish() {
   if (G.over) return;
@@ -1027,13 +1019,10 @@ function finish() {
   const qids = G.qs.slice(0, n).map(q => q.ans.id).join(',');
   G.bonus = G.bonusOn ? bonusCount(G) : 0;
   G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »
-  if (G.mode === 'solo' && G.endless) {
-    const b = store.get('wq-best-inf') || 0; G.record = ok > b; if (G.record) store.set('wq-best-inf', ok); renderBest();
-    db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: Math.min(10000, G.score), ok: Math.min(100, ok), m: 'infini', marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16) }).catch(() => {});
-  } else if (G.mode === 'solo') {
+  if (G.mode === 'solo') {
     const b = store.get('wq-best') || 0; G.record = G.score > b; if (G.record) store.set('wq-best', G.score); renderBest();
     // Compteur des parties solo terminées (statistiques d'utilisation).
-    db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: G.score, ok: ok, marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16) }).catch(() => {});
+    db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: G.score, ok: ok, marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16), ...(G.bonusOn ? { bonus: Math.min(BONUS_MAX, G.bonus) } : {}) }).catch(() => {});
   }
   if (G.mode === 'daily') { saveDaily(ok, marks, qids); store.del('wq-daily'); }
   // Partie entre amis terminée : comptée aussi (elle rapporte de l'XP, comme le solo).
@@ -1048,10 +1037,9 @@ function marksEmoji(m) { return m.split('').map(c => c === '1' ? '🟩' : '🟥'
 function showResults() {
   show('results');
   const g = G;
-  $('rLabel').textContent = g.mode === 'daily' ? 'Quiz du jour n°' + dailyNum(g.date) : g.mode === 'friends' ? 'Salon ' + g.code + (g.endless ? ' · mode infini' : '') : g.endless ? 'Mode infini' : 'Partie solo';
+  $('rLabel').textContent = g.mode === 'daily' ? 'Quiz du jour n°' + dailyNum(g.date) : g.mode === 'friends' ? 'Salon ' + g.code + (g.endless ? ' · mode infini' : '') : 'Partie solo';
   $('rScore').textContent = fmtPts(g.score) + ' pts';
   $('rSub').textContent = (g.ok === QN ? 'Sans faute !' : g.ok >= 8 ? 'Très belle partie !' : g.ok >= 5 ? 'Bien joué !' : 'Tu feras mieux la prochaine fois.') + (g.record ? ' Nouveau record !' : '');
-  if (g.endless && g.mode === 'solo') { $('rScore').textContent = g.ok + ' d’affilée'; $('rSub').textContent = 'bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + ' · ' + fmtPts(g.score) + ' pts' + (g.record ? ' · nouveau record !' : ''); }
   if (g.endless && g.mode === 'friends' && g.end) {
     const win = g.end.alive.length === 1 ? g.end.alive[0] : null, wp = win && roomPlayers().find(p => p.id === win);
     $('rScore').textContent = win === uid ? '👑 Tu as gagné !' : win ? '👑 ' + ((wp && wp.name) || 'Joueur') + ' gagne' : 'Fin de la partie';
@@ -1090,7 +1078,7 @@ async function afterDaily(g) {
   if (G === g && !$('results').hidden && S.remindAsked !== g.date) { S.remindAsked = g.date; if (WDRemind.maybeAsk(S.streak || 0)) renderRemindBtn(); }
 }
 $('rHome').onclick = () => { leaveRoom(); G = null; show('home'); loadDaily(); };
-$('rAgain').onclick = () => (G && G.endless ? startEndless() : startSolo());
+$('rAgain').onclick = () => startSolo();
 $('rBoard').onclick = () => showBoard('today');
 $('rShare').onclick = () => {
   const g = G; if (!g) return;
@@ -1104,24 +1092,13 @@ $('rShare').onclick = () => {
 async function startSolo() {
   if (!(await getName())) return;
   await bankReady;
-  const qs = buildQuiz('solo-' + Date.now() + '-' + Math.random());
+  const seed = 'solo-' + Date.now() + '-' + Math.random(), qs = buildQuiz(seed);
   $('solo').disabled = true; $('solo').textContent = 'Chargement…';
   await preload(qs, p => { $('solo').textContent = Math.round(p * 100) + ' %'; });
   $('solo').disabled = false; $('solo').textContent = 'Jouer';
-  startGame({ mode: 'solo', qs: qs });
+  startGame({ mode: 'solo', qs: qs, seed: seed });
 }
 $('solo').onclick = startSolo;
-async function startEndless() {
-  if (!(await getName())) return;
-  await bankReady;
-  const seed = 'inf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), used = new Set();
-  const qs = buildQuiz(seed + '#0', null, null, { used: used, shift: 0 });
-  $('endless').disabled = true; $('endless').textContent = 'Chargement…';
-  await preload(qs, p => { $('endless').textContent = Math.round(p * 100) + ' %'; });
-  $('endless').disabled = false; $('endless').textContent = 'Jouer';
-  startGame({ mode: 'solo', endless: true, qs: qs, seed: seed, used: used });
-}
-$('endless').onclick = startEndless;
 
 /* ---------- Quiz du jour ---------- */
 // Série de jours : défi de la course OU quiz du jour, chaque jour (voir bumpStreak dans functions/index.js).
@@ -1309,6 +1286,7 @@ async function showHistory() {
     $('hList').innerHTML = games.map((g, i) => {
       const kind = g.m === 'jour' ? ['calendar', 'Quiz du jour n°' + dailyNum(g.d)] : g.m === 'amis' ? ['users', 'Entre amis'] : g.m === 'amis-infini' ? ['users', 'Entre amis · infini']
         : g.m === 'infini' ? ['flame', 'Infini · ' + (g.ok || 0) + ' d’affilée'] : ['target', 'Solo'];
+      if (g.bonus) kind[1] += ' · ★ ' + g.bonus + ' bonus';
       const when = new Date(g.at).toLocaleString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });
       const dots = g.marks ? '<span class="h-dots" aria-hidden="true">' + g.marks.split('').map(c => '<i' + (c === '1' ? ' class="y"' : '') + '></i>').join('') + '</span>' : '';
       return '<li><details data-i="' + i + '"><summary><span class="h-ic">' + IC(kind[0]) + '</span>' +
