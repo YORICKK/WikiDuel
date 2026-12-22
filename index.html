@@ -539,6 +539,22 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .lb .who strong { display: block; font: 800 17px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lb .who small { font: 500 12px var(--display); color: var(--muted); }
 .lb .score { font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
+.lb .run-btn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 0 -14px -12px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--link); font: 700 14px var(--display); cursor: pointer; }
+.lb .run-btn .dia { margin: 0; }
+.lb .run-btn:focus-visible { outline: 3px solid var(--flag); outline-offset: -3px; }
+.run-det { grid-column: 1 / -1; margin-top: 12px; min-width: 0; cursor: default; }
+.run-steps { list-style: none; margin: 0; padding: 0; }
+.run-steps li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; border: 0; border-radius: 0; background: none; font: 600 14px/1.35 var(--display); }
+.run-steps li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--link); box-sizing: border-box; }
+.run-steps li.end::before { background: var(--flag); border-color: var(--flag); }
+.run-steps span { overflow-wrap: anywhere; }
+.run-steps em { font: 600 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.run-note { margin: 0; text-align: center; color: var(--muted); font: 500 14px/1.4 var(--display); }
+.run-lock { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px; border-radius: 12px; border: 2px dashed #3fb8ff; font: 500 14px/1.4 var(--display); }
+.run-lock > .dia { width: 28px; height: 28px; margin: 0; }
+.run-lock strong { font: 800 16px var(--display); }
+.run-lock span { color: var(--muted); }
+.run-lock .btn { width: 100%; }
 .lb-empty { display: block !important; text-align: center; color: var(--muted); font: 500 15px var(--display); }
 
 /* Salon */
@@ -1118,6 +1134,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
       <strong id="pmLockTitle">Réservé aux comptes WikiDuel+</strong>
       <ul>
         <li>Historique de tes 50 dernières parties (solo, amis, classées), avec les chemins</li>
+        <li>Détail des courses du classement du jour : pages visitées et temps de chaque joueur</li>
         <li>Statistiques : victoires, temps, clics, courbe d'Elo</li>
         <li>Animation de victoire visible par tes adversaires</li>
         <li>Le diamant à côté de ton pseudo, même dans le classement</li>
@@ -2666,11 +2683,11 @@ function fillAvatars(box) {
     if (ok) box.querySelectorAll('img[data-av="' + CSS.escape(id) + '"]').forEach(i => { i.src = v; });
   }).catch(() => {}));
 }
-function lbRow(r, i, small, score) {
+function lbRow(r, i, small, score, more) {
   return '<li data-uid="' + esc(r.id || '') + '" tabindex="0" role="button" aria-label="Voir le profil de ' + esc(r.name || 'Joueur') + '"' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span>' +
     '<span class="who"><strong>' + avTag(r.id, r.avatar && r.avatar.img) +
       esc(r.name || 'Joueur') + (r.premium === true ? DIA : '') + (r.id === uid ? ' (toi)' : '') + '</strong>' +
-    '<small>' + small + '</small></span>' + score + '</li>';
+    '<small>' + small + '</small></span>' + score + (more || '') + '</li>';
 }
 async function showGeneralBoard(tab) {
   show('ranking');
@@ -2728,8 +2745,8 @@ async function showProfile(id) {
       (v.avatar.src ? ' · <a href="' + esc(v.avatar.src) + '" target="_blank" rel="noopener">source</a>' : '') + '</p>' : '');
 }
 function closeProfile() { $('pfSheet').hidden = true; if (history.state && history.state.wdProfile) { try { history.back(); } catch (e) {} } }
-$('lbList').addEventListener('click', e => { const li = e.target.closest('li[data-uid]'); if (li && li.dataset.uid) showProfile(li.dataset.uid); });
-$('lbList').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const li = e.target.closest('li[data-uid]'); if (li) { e.preventDefault(); showProfile(li.dataset.uid); } });
+$('lbList').addEventListener('click', e => { if (e.target.closest('.run-btn, .run-det')) return; const li = e.target.closest('li[data-uid]'); if (li && li.dataset.uid) showProfile(li.dataset.uid); });
+$('lbList').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.target.closest('.run-btn, .run-det')) return; const li = e.target.closest('li[data-uid]'); if (li) { e.preventDefault(); showProfile(li.dataset.uid); } });
 $('pfX').onclick = closeProfile;
 $('pfSheet').addEventListener('click', e => { if (e.target === $('pfSheet')) closeProfile(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pfSheet').hidden) closeProfile(); });
@@ -3399,11 +3416,40 @@ function renderDailyRows(isToday) {
   const rows = (S.lbRows || []).slice();
   if (byClicks) rows.sort((a, b) => a.clicks - b.clicks || a.time - b.time);
   $('lbList').innerHTML = rows.length ? rows.slice(0, 100).map((r, i) => byClicks
-      ? lbRow(r, i, 'en ' + fmtC(r.time), '<span class="meta-time">' + clk(r.clicks) + '</span>')
-      : lbRow(r, i, clk(r.clicks), '<span class="meta-time">' + fmtC(r.time) + '</span>')).join('')
+      ? lbRow(r, i, 'en ' + fmtC(r.time), '<span class="meta-time">' + clk(r.clicks) + '</span>', runBtn())
+      : lbRow(r, i, clk(r.clicks), '<span class="meta-time">' + fmtC(r.time) + '</span>', runBtn())).join('')
     : '<li class="lb-empty">' + (isToday ? 'Personne n’a encore réussi le défi du jour. Sois le premier !' : 'Personne n’a réussi le défi d’hier.') + '</li>';
   fillAvatars($('lbList')); // le classement du jour ne contient pas les photos : on les lit sur les profils
 }
+// Détail de la course d'un joueur (pages et temps) : réservé aux membres WikiDuel+ (diamant).
+// Le verrou est aussi dans les règles de la base : sans diamant, le chemin n'est pas lisible.
+function runBtn() { return '<button type="button" class="run-btn" aria-expanded="false">' + DIA + '<span>Voir la course</span></button>'; }
+const RUN_LOCK = '<div class="run-lock">' + DIA + '<strong>Réservé aux membres diamant</strong>' +
+  '<span>Avec WikiDuel+, vois les pages visitées par chaque joueur et son temps à chaque étape.</span>' +
+  '<button type="button" class="btn premium-buy">Obtenir le diamant</button></div>';
+function runSteps(path, times, total) {
+  return '<ol class="run-steps">' + path.map((t, i) => {
+    const last = i === path.length - 1, ms = last ? total : times[i - 1];
+    return '<li' + (last ? ' class="end"' : '') + '><span>' + esc(t) + '</span><em>' + (!i ? 'Départ' : typeof ms === 'number' ? fmtC(ms) : '') + '</em></li>';
+  }).join('') + '</ol>';
+}
+$('lbList').addEventListener('click', async e => {
+  if (e.target.closest('.run-lock .btn')) { $('premiumBtn').click(); return; }
+  const b = e.target.closest('.run-btn'); if (!b) return;
+  const li = b.closest('li[data-uid]'), id = li.dataset.uid, key = S.lbKey, old = li.querySelector('.run-det');
+  b.setAttribute('aria-expanded', String(!old));
+  b.lastChild.textContent = old ? 'Voir la course' : 'Masquer la course';
+  if (old) { old.remove(); return; }
+  const box = document.createElement('div'); box.className = 'run-det';
+  li.insertBefore(box, b);
+  if (!isMePremium()) { box.innerHTML = RUN_LOCK; return; }
+  box.innerHTML = '<p class="run-note">Chargement…</p>';
+  try {
+    const [path, times] = await Promise.all(['path', 'times'].map(p => db.ref('dailyRuns/' + key + '/' + id + '/' + p).once('value').then(s => s.val())));
+    const row = (S.lbRows || []).find(r => r.id === id) || {};
+    box.innerHTML = Array.isArray(path) ? runSteps(path, times || [], row.time) : '<p class="run-note">Détail indisponible pour cette course.</p>';
+  } catch (err) { box.innerHTML = '<p class="run-note">Détail indisponible pour le moment.</p>'; }
+});
 function fmtRec(b) { return b.clicks + ' clic' + (b.clicks > 1 ? 's' : '') + ' en ' + fmt(b.time); }
 $('solo').onclick = async () => {
   $('homeErr').textContent = ''; S.solo = null; await poolReady;

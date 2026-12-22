@@ -83,10 +83,12 @@
             ".validate": "newData.val() === true"
           },
           "path": {
+            ".read": "auth != null && root.child('users/' + auth.uid + '/premium').val() === true && root.child('dailyScores/' + $date + '/' + $uid + '/valid').val() === true && root.child('daily/' + $date + '/opensAt').val() > now - 180000000 && (root.child('daily/' + $date + '/closesAt').val() <= now || root.child('dailyRuns/' + $date + '/' + auth.uid + '/finishedAt').exists() || root.child('dailyRuns/' + $date + '/' + auth.uid + '/gaveUp').exists())",
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('dailyRuns/' + $date + '/' + $uid + '/startedAt').exists()",
             ".validate": "newData.hasChildren()"
           },
           "times": {
+            ".read": "auth != null && root.child('users/' + auth.uid + '/premium').val() === true && root.child('dailyScores/' + $date + '/' + $uid + '/valid').val() === true && root.child('daily/' + $date + '/opensAt').val() > now - 180000000 && (root.child('daily/' + $date + '/closesAt').val() <= now || root.child('dailyRuns/' + $date + '/' + auth.uid + '/finishedAt').exists() || root.child('dailyRuns/' + $date + '/' + auth.uid + '/gaveUp').exists())",
             ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('dailyRuns/' + $date + '/' + $uid + '/startedAt').exists()",
             ".validate": "newData.hasChildren()"
           }
