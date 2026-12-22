@@ -292,6 +292,10 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .rg-new { position: absolute; top: -11px; right: 12px; padding: 3px 10px; border-radius: 99px; background: var(--hl, #ffd23f); color: var(--ink);
   font: 800 11px/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; border: 2px solid var(--ink); transform: rotate(3deg); box-shadow: 2px 2px 0 var(--ink); }
 /* Écran des fantômes classés : deux listes, onglets + glissement */
+#rgh .wrap { display: grid; gap: 16px; padding-block: 24px 40px; }
+#rgh .back-top { justify-self: start; }
+#rgh { --rgt: #6a3fc9; }
+@media (prefers-color-scheme: dark) { #rgh { --rgt: #b79cff; --bad: #ff6b5e; } }
 .rg-title { margin: 0; }
 .rg-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .rg-elo { font: 600 14px var(--display); color: var(--muted); } .rg-elo b { color: var(--ink); font-weight: 800; }
@@ -305,8 +309,6 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .rg-slot.new:disabled { opacity: .6; }
 .rg-slot .plus { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--rg); color: #fff; font: 800 24px/1 var(--display); }
 .rg-slot b { display: block; font: 800 16px/1.25 var(--display); } .rg-slot small { display: block; color: var(--muted); font: 600 12px/1.35 var(--display); }
-.rg-item.mine { grid-template-columns: auto 1fr; }
-.rg-item .rg-races { display: inline; }
 .rg-notif { justify-self: center; font: 700 13px var(--display); color: var(--muted); }
 .rg-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-radius: 14px; background: var(--paper); padding: 4px; border: 1px solid var(--line); }
 .rg-tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 6px; font: 800 14px/1.2 var(--display); color: var(--muted); cursor: pointer; border-radius: 10px; }
@@ -316,24 +318,33 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .rg-pages::-webkit-scrollbar { display: none; }
 .rg-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: 10px; align-content: start; min-width: 0; padding: 2px 2px 8px; box-sizing: border-box; }
 .rg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.rg-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 2px dashed color-mix(in srgb, var(--rg) 55%, var(--line)); }
-.rg-item .rg-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--rg) 14%, var(--card)); color: var(--rg); }
+.rg-item { display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 2px solid color-mix(in srgb, var(--rg) 45%, var(--line)); }
+.rg-top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.rg-top > div { min-width: 0; }
+.rg-time { align-self: start; padding: 5px 9px; border-radius: 99px; background: var(--paper); color: var(--muted); font: 700 12px/1 var(--display); white-space: nowrap; }
+.rg-time.soon { color: var(--bad, #d33); }
+.rg-foot { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; align-items: stretch; }
+.rg-box { display: grid; place-content: center; justify-items: center; padding: 6px 4px; border-radius: 12px; background: var(--paper); font: 800 17px/1.15 var(--display); }
+.rg-box span { font: 600 11px/1.3 var(--display); color: var(--muted); }
+.rg-box.up { color: var(--ok, #1a9a5a); } .rg-box.down { color: var(--bad, #d33); }
+.rg-foot.three { grid-template-columns: repeat(3, 1fr); }
+.rg-item .rg-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--rg) 18%, var(--card)); color: var(--rgt); }
 .rg-item .rg-ic .ic { width: 22px; height: 22px; }
 .rg-item b { display: block; font: 800 16px/1.25 var(--display); overflow-wrap: anywhere; }
 .rg-item small { display: block; color: var(--muted); font: 600 13px/1.4 var(--display); }
-.rg-wins { display: inline-flex; gap: 3px; align-items: center; margin-top: 3px; font: 700 12px var(--display); color: var(--muted); }
-.rg-wins i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rg); }
-.rg-wins i.on { background: var(--rg); }
-.rg-item .btn { font-size: 14px; padding: 0 14px; min-height: 40px; }
+.rg-wins { display: flex; gap: 4px; align-items: center; margin-top: 4px; font: 700 12px var(--display); color: var(--muted); }
+.rg-wins i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rgt); }
+.rg-wins i.on { background: var(--rgt); }
+.rg-wins i:last-of-type { margin-right: 3px; }
+.rg-item .btn { width: 100%; font-size: 15px; padding: 0 8px; min-height: 48px; }
 .rg-item .btn.sure { background: var(--flag); border-color: var(--flag); }
 .rg-empty { padding: 18px; text-align: center; color: var(--muted); font: 500 14px/1.45 var(--display); border: 2px dashed var(--line); border-radius: 16px; }
-.rg-news { display: grid; gap: 6px; }
-.rg-news h4 { margin: 6px 0 0; font: 800 14px var(--display); }
-.rg-news p { margin: 0; font: 500 13px/1.4 var(--display); color: var(--muted); }
+.rg-news { display: grid; gap: 0; padding: 12px 14px 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.rg-news h4 { margin: 0 0 4px; font: 800 14px var(--display); }
+.rg-news p { margin: 0; padding: 9px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); font: 600 14px/1.35 var(--display); }
+.rg-news p small { display: block; color: var(--muted); font: 500 12px/1.35 var(--display); }
+.rg-news p > span:last-child { white-space: nowrap; }
 .rg-news .up { color: var(--ok, #1a9a5a); font-weight: 800; } .rg-news .down { color: var(--bad, #d33); font-weight: 800; }
-.rg-stake { display: block; margin-top: 3px; font: 700 12px var(--display); color: var(--muted); }
-.rg-item .rg-stake b { display: inline; font: 800 13px var(--display); }
-.rg-stake .up { color: var(--ok, #1a9a5a); } .rg-stake .down { color: var(--bad, #d33); }
 .rival.ghost.rg { border-color: var(--rg); }
 .d-left { margin-left: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); font: 600 12px var(--mono); color: var(--muted); white-space: nowrap; }
 .d-left:empty { display: none; }
@@ -3574,6 +3585,11 @@ function rgLeft(t) {
   const ms = Math.max(0, t - serverNow()), h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
   return d ? d + ' j ' + (h % 24) + ' h' : h ? h + ' h ' + Math.floor(ms % 36e5 / 6e4) + ' min' : Math.max(1, Math.ceil(ms / 6e4)) + ' min';
 }
+// Temps restant du fantôme, en rouge le dernier jour.
+function rgTime(t) {
+  const h = Math.max(0, t - serverNow()) / 36e5;
+  return '<span class="rg-time' + (h < 24 ? ' soon' : '') + '" title="Encore ' + rgLeft(t) + '">encore ' + (h >= 24 ? Math.floor(h / 24) + ' j' : h >= 1 ? Math.floor(h) + ' h' : Math.max(1, Math.ceil(h * 60)) + ' min') + '</span>';
+}
 function rgWins(n) {
   return '<span class="rg-wins" title="Victoires de ce fantôme (retraite à 3)">' + [0, 1, 2].map(i => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') +
     ' ' + (n ? n + ' victoire' + (n > 1 ? 's' : '') : 'Aucune victoire') + '</span>';
@@ -3609,17 +3625,18 @@ async function loadRg() {
     const d = S.rgData = r.data;
     $('rgElo').textContent = d.elo;
     $('rgOthers').innerHTML = d.others.length ? d.others.map(g =>
-      '<li class="rg-item"><span class="rg-ic">' + IC('ghost') + '</span><div><b>Fantôme de ' + esc(g.name) + '</b>' +
-      '<small>Elo ' + g.elo + ' · encore ' + rgLeft(g.expiresAt) + '</small>' + rgWins(g.wins) +
-      '<span class="rg-stake">Enjeu <b class="up">+' + g.win + '</b> / <b class="down">−' + Math.abs(g.lose) + '</b> Elo</span></div>' +
-      '<button type="button" class="btn rgb" data-rg="' + esc(g.id) + '">Affronter</button></li>').join('')
+      '<li class="rg-item"><div class="rg-top"><span class="rg-ic">' + IC('ghost') + '</span><div><b>' + esc(g.name) + '</b>' +
+      '<small>Elo ' + g.elo + '</small>' + rgWins(g.wins) + '</div>' + rgTime(g.expiresAt) + '</div>' +
+      '<div class="rg-foot"><span class="rg-box up">+' + g.win + '<span>si tu gagnes</span></span><span class="rg-box down">−' + Math.abs(g.lose) + '<span>si tu perds</span></span>' +
+      '<button type="button" class="btn rgb" data-rg="' + esc(g.id) + '">Affronter</button></div></li>').join('')
       : '<li class="rg-empty">Aucun fantôme à affronter pour l’instant. Crée le tien dans « Mes fantômes » !</li>';
     $('rgMineN').textContent = '(' + d.mine.length + '/' + d.max + ')';
     // 3 emplacements : tes fantômes, puis « Créer » sur le premier emplacement libre.
     const slots = d.mine.map(g =>
-      '<li class="rg-item mine"><span class="rg-ic">' + IC('ghost') + '</span><div><b>' + esc(g.start) + ' → ' + esc(g.target) + '</b>' +
-      '<small>' + fmt(g.time) + ' · ' + g.clicks + ' clic' + (g.clicks > 1 ? 's' : '') + ' · encore ' + rgLeft(g.expiresAt) + '</small>' + rgWins(g.wins) +
-      (g.races ? ' <small class="rg-races">· affronté ' + g.races + ' fois</small>' : '') + '</div></li>');
+      '<li class="rg-item mine"><div class="rg-top"><span class="rg-ic">' + IC('ghost') + '</span><div><b>' + esc(g.start) + ' → ' + esc(g.target) + '</b>' +
+      rgWins(g.wins) + '</div>' + rgTime(g.expiresAt) + '</div>' +
+      '<div class="rg-foot three"><span class="rg-box">' + fmt(g.time) + '<span>ton temps</span></span><span class="rg-box">' + g.clicks + '<span>clic' + (g.clicks > 1 ? 's' : '') + '</span></span>' +
+      '<span class="rg-box">' + (g.races || 0) + '<span>combat' + (g.races > 1 ? 's' : '') + '</span></span></div></li>');
     for (let i = d.mine.length; i < d.max; i++) {
       slots.push(i === d.mine.length
         ? '<li><button type="button" class="rg-slot new" id="rgCreate"><span class="plus" aria-hidden="true">+</span><span><b>' + (d.pending ? 'Reprendre ma course' : 'Créer un fantôme') + '</b><small>' + (d.pending ? 'Ta course de création est en cours' : 'Cours un parcours mystère, ta course devient ton fantôme') + '</small></span></button></li>'
@@ -3630,9 +3647,9 @@ async function loadRg() {
     const list = Object.values(news).sort((a, b) => b.at - a.at);
     $('rgNews').hidden = !list.length;
     $('rgNews').innerHTML = '<h4>Derniers combats de tes fantômes</h4>' + list.map(n =>
-      '<p>' + (n.won ? 'Ton fantôme a battu ' + esc(n.by) : esc(n.by) + ' a battu ton fantôme') +
-      ' · <span class="' + (n.delta >= 0 ? 'up' : 'down') + '">' + (n.delta >= 0 ? '+' : '') + n.delta + ' Elo</span>' +
-      (n.won && n.gone ? ' · 3 victoires : retraite' : '') + '</p>').join('');
+      '<p><span>' + (n.won ? 'Ton fantôme a battu ' + esc(n.by) : esc(n.by) + ' a battu ton fantôme') +
+      (n.won && n.gone ? '<small>3 victoires : il prend sa retraite</small>' : '') + '</span>' +
+      '<span class="' + (n.delta >= 0 ? 'up' : 'down') + '">' + (n.delta >= 0 ? '+' : '−') + Math.abs(n.delta) + ' Elo</span></p>').join('');
   } catch (e) {
     if (seq !== S.rgSeq) return;
     $('rgOthers').innerHTML = '<li class="rg-empty">Liste indisponible. Réessaie dans un instant.</li>';

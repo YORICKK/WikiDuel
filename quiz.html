@@ -274,7 +274,28 @@ select.field:disabled { opacity: .6; }
 
 /* Résultats */
 .big { font: 800 56px/1 var(--display); }
-.marks { font-size: 22px; letter-spacing: 2px; }
+.r-hero { display: grid; gap: 16px; padding: 20px 16px 16px; border-radius: 20px; background: var(--card); border: 2px solid var(--quiz); text-align: center; }
+.r-hero .big { font-size: clamp(38px, 13vw, 56px); overflow-wrap: anywhere; }
+#rSub { font: 700 17px/1.35 var(--display); margin-top: 6px; }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.marks i { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font: 800 13px/1 var(--display); background: var(--ok); color: #fff; }
+.marks i.ko { background: var(--bad); }
+.marks i.b { background: #ffd23f; color: #17182c; }
+@media (prefers-color-scheme: dark) { .marks i { color: #0e1426; } }
+.r-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.r-stats div { padding: 10px 4px; border-radius: 12px; background: var(--paper); font: 800 18px/1.15 var(--display); }
+.r-stats small { display: block; margin-top: 2px; font: 600 11.5px/1.3 var(--display); color: var(--muted); }
+.r-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.r-acts .btn { flex: 1 1 140px; width: auto; }
+#rRecap li { border-left: 5px solid var(--ok); }
+#rRecap li.ko { border-left-color: var(--bad); }
+#rRecap small { font: 500 13px/1.4 var(--display); }
+#rRecap .s:not(.ko) { color: var(--ok); }
+#rRecap li.sep { display: block; padding: 8px 0 0; border: 0; background: none; font: 800 15px var(--display); }
+.credits { font-size: 13px; color: var(--muted); }
+.credits summary { cursor: pointer; font: 700 13px var(--display); }
+.credits ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.credits li { overflow-wrap: anywhere; } .credits a { color: inherit; }
 .recap { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .recap li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 6px 6px; }
 .recap img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--line); }
@@ -476,20 +497,28 @@ select.field:disabled { opacity: .6; }
 <section id="results" class="screen" hidden>
   <div class="wrap">
     <span class="label" id="rLabel">Partie terminée</span>
-    <div><div class="big" id="rScore">0</div><div style="font:700 18px var(--display)" id="rSub"></div></div>
-    <div class="marks" id="rMarks" aria-hidden="true"></div>
+    <div class="r-hero">
+      <div><div class="big" id="rScore">0</div><div id="rSub"></div></div>
+      <div class="marks" id="rMarks" aria-hidden="true"></div>
+      <div class="r-stats" id="rStats"></div>
+    </div>
     <ul class="lb" id="rRank" hidden></ul>
     <p class="streak big-streak" id="rStreak" hidden></p>
     <a class="next-race" id="rRace" href="/" hidden><span class="nr-ic"><svg class="ic" aria-hidden="true"><use href="/icons.svg#calendar"></use></svg></span><span><b>Et le défi de la course ?</b><small>Un parcours mystère sur Wikipédia, une seule tentative. Il compte aussi pour ta série.</small></span></a>
     <div class="stack">
       <button class="btn quiz" id="rShare">Partager mon score</button>
-      <button class="btn" id="rAgain">Rejouer</button>
-      <button class="btn ghost" id="rBoard" hidden>Classement du jour</button>
-      <button class="btn ghost" id="rHome">Accueil</button>
+      <div class="r-acts">
+        <button class="btn" id="rAgain">Rejouer</button>
+        <button class="btn ghost" id="rBoard" hidden>Classement</button>
+        <button class="btn ghost" id="rHome">Accueil</button>
+      </div>
     </div>
     <span class="label">Les réponses</span>
     <ul class="recap" id="rRecap"></ul>
-    <p style="font-size:13px;color:var(--muted);margin:0">Images de Wikimedia Commons (réduites, non modifiées) : auteur, licence et source sous chaque réponse.</p>
+    <details class="credits"><summary>Crédits des photos</summary>
+      <p style="margin:8px 0 0">Images de Wikimedia Commons (réduites, non modifiées).</p>
+      <ul id="rCredits"></ul>
+    </details>
   </div>
 </section>
 
@@ -1021,24 +1050,29 @@ function showResults() {
   const g = G;
   $('rLabel').textContent = g.mode === 'daily' ? 'Quiz du jour n°' + dailyNum(g.date) : g.mode === 'friends' ? 'Salon ' + g.code + (g.endless ? ' · mode infini' : '') : g.endless ? 'Mode infini' : 'Partie solo';
   $('rScore').textContent = fmtPts(g.score) + ' pts';
-  $('rSub').textContent = g.ok + ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + (g.endless ? ' d’affilée' : ' sur ' + QN) + (g.record ? ' · nouveau record !' : '') +
-    (g.bonusOn ? ' · ★ ' + g.bonus + ' bonus' : '');
+  $('rSub').textContent = (g.ok === QN ? 'Sans faute !' : g.ok >= 8 ? 'Très belle partie !' : g.ok >= 5 ? 'Bien joué !' : 'Tu feras mieux la prochaine fois.') + (g.record ? ' Nouveau record !' : '');
   if (g.endless && g.mode === 'solo') { $('rScore').textContent = g.ok + ' d’affilée'; $('rSub').textContent = 'bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '') + ' · ' + fmtPts(g.score) + ' pts' + (g.record ? ' · nouveau record !' : ''); }
   if (g.endless && g.mode === 'friends' && g.end) {
     const win = g.end.alive.length === 1 ? g.end.alive[0] : null, wp = win && roomPlayers().find(p => p.id === win);
     $('rScore').textContent = win === uid ? '👑 Tu as gagné !' : win ? '👑 ' + ((wp && wp.name) || 'Joueur') + ' gagne' : 'Fin de la partie';
     if (g.end.out[uid] != null) $('rSub').textContent = 'Éliminé à la question ' + (g.end.out[uid] + 1) + ' · ' + g.ok + ' bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '');
   }
-  $('rMarks').textContent = marksEmoji(g.marks);
+  $('rMarks').innerHTML = [...g.marks].map(c => c === '1' ? '<i>✓</i>' : '<i class="ko">✗</i>').join('') + (g.bonusOn ? '<i class="b">★</i>'.repeat(g.bonus) : '');
+  // Trois chiffres clés : bonnes réponses, temps moyen de réponse, bonus (ou meilleure réponse).
+  const done = g.res.slice(0, g.played || g.n || QN).filter(r => r && r.p >= 0 && r.t >= 0), best = Math.max(0, ...done.map(r => r.s || 0));
+  const avg = done.length ? (done.reduce((s, r) => s + r.t, 0) / done.length / 1000).toFixed(1).replace('.', ',') + ' s' : '–';
+  $('rStats').innerHTML = [[g.ok + (g.endless ? '' : '/' + QN), 'bonne' + (g.ok > 1 ? 's' : '') + ' réponse' + (g.ok > 1 ? 's' : '')], [avg, 'par réponse'],
+    g.bonusOn ? ['★ ' + g.bonus, 'en mort subite'] : [best ? '+' + best : '–', 'meilleure réponse']].map(x => '<div>' + x[0] + '<small>' + x[1] + '</small></div>').join('');
   $('rAgain').hidden = g.mode !== 'solo';
   $('rBoard').hidden = g.mode !== 'daily';
   $('rRank').hidden = g.mode !== 'friends';
   $('rRecap').innerHTML = g.qs.slice(0, g.played || g.n || QN).map((q, i) => {
-    const r = g.res[i] || { s: 0 }, cat = S.bank.cats[q.cat];
-    return '<li><a class="' + (cat.flag ? 'flag' : '') + '" href="' + esc(q.ans.src || '#') + '" target="_blank" rel="noopener"><img src="' + imgUrl(q.ans) + '" alt="' + esc(q.ans.l) + '"></a>' +
-      '<div style="min-width:0"><b>' + esc(q.ans.l) + (q.cap ? ' · ' + esc(CAPITAL[q.ans.l]) : '') + '</b><small>' + esc(cat.name) + ' · ' + crHtml(q.ans) + '</small></div>' +
+    const r = g.res[i] || { s: 0 }, cat = S.bank.cats[q.cat], mine = q.opts[r.p];
+    return (i === QN && g.bonusOn ? '<li class="sep">Questions bonus</li>' : '') + '<li' + (r.s ? '' : ' class="ko"') + '><a class="' + (cat.flag ? 'flag' : '') + '" href="' + esc(q.ans.src || '#') + '" target="_blank" rel="noopener"><img src="' + imgUrl(q.ans) + '" alt="' + esc(q.ans.l) + '"></a>' +
+      '<div style="min-width:0"><b>' + esc(q.ans.l) + (q.cap ? ' · ' + esc(CAPITAL[q.ans.l]) : '') + '</b><small>' + (r.s ? esc(cat.name) : mine ? 'Ta réponse : ' + esc(mine.l) : r.p === -1 ? 'Temps écoulé' : 'Sans réponse') + '</small></div>' +
       '<span class="s' + (r.s ? '' : ' ko') + '">' + (r.s ? (i >= QN ? '★ +' : '+') + r.s : '0') + '</span></li>';
   }).join('');
+  $('rCredits').innerHTML = g.qs.slice(0, g.played || g.n || QN).map(q => '<li>' + esc(q.ans.l) + ' : ' + crHtml(q.ans) + '</li>').join('');
   if (g.mode === 'friends') renderRoomRank();
   $('rStreak').hidden = true; $('rRace').hidden = true;
   if (g.mode === 'daily') afterDaily(g);
@@ -1457,7 +1491,7 @@ function renderRoomRank() {
   fillAvatars($('rRank'));
   const host = R.data.hostId === uid;
   $('rAgain').hidden = !host;
-  $('rAgain').textContent = host ? 'Nouvelle partie (même salon)' : 'Rejouer';
+  $('rAgain').textContent = host ? 'Nouvelle partie' : 'Rejouer';
 }
 $('create').onclick = async () => {
   const name = await getName(); if (!name) return;
