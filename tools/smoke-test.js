@@ -151,7 +151,7 @@ function step(name, ok, detail) {
     step('WikiDuel Quiz : classement du jour', !/indisponible|Chargement/.test(qb));
 
     // 8. Pages légales
-    for (const p of ['/cgv', '/confidentialite', '/comment-jouer', '/course-wikipedia']) {
+    for (const p of ['/cgv', '/confidentialite', '/comment-jouer', '/course-wikipedia', '/plus']) {
       const r = await page.goto(base + p, { waitUntil: 'domcontentloaded', timeout: 15000 });
       const txt = await page.content();
       step('Page ' + p, r.status() === 200 && (txt.includes('contact@wikiduel.ch') || txt.includes('wikiduel.ch/')), 'HTTP ' + r.status());

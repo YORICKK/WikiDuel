@@ -41,6 +41,7 @@ Hosting serves the repository root as is (`"public": "."`). `firebase.json` excl
 - `refonte.css`: the common visual style (the "carnet d'explorateur" design). It is loaded after each page's own CSS and overrides it.
 - `modes.js`: the "+" menu of other games in the top bar. To add a game to that menu, add an entry to `GAMES`.
 - `reminder.js`: the opt-in for the 18:00 daily push reminder (`WDRemind`).
+- `fx.js`: the animated backgrounds (`WDFx`), shown full screen after a 10/10 in the quiz and used as profile banners. The server grants them (`users/<uid>/fx`), and the player picks one (`users/<uid>/banner`). Its `LIST` ids are copied by hand into `FX_IDS` in `functions/index.js`, so keep the two in sync.
 - `sw.js`: the service worker. It does no caching, only an offline page and push notifications.
 - `firebase-config.js`: the public Firebase config.
 
@@ -48,7 +49,7 @@ Hosting serves the repository root as is (`"public": "."`). `firebase.json` excl
 - Sign-in is anonymous by default.
 - Google sign-in is needed for ranked games, a persistent profile and WikiDuel+.
 
-**Static pages.** `comment-jouer`, `course-wikipedia`, `quiz-photo`, `cgv` and `confidentialite` are static content and SEO pages that use `legal.css`.
+**Static pages.** `comment-jouer`, `course-wikipedia`, `quiz-photo`, `plus` (WikiDuel+ benefits; every WikiDuel+ link points to it), `cgv` and `confidentialite` are static content and SEO pages that use `legal.css`.
 
 **Pages served by functions.** `/defi` and `/jour` rewrite to the `sharePage` function. `/defis` rewrites to the `defisPage` function.
 

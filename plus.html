@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>/* Ancienne copie sur GitHub Pages : redirige vers le vrai site (en gardant le salon ou le défi dans l’adresse). */if(/\.github\.io$/i.test(location.hostname)){var p=location.pathname.replace(/^\/WikiDuel/i,"").replace(/\/index\.html$/i,"/").replace(/\.html$/i,"");location.replace("https://wikiduel.ch"+(p||"/")+location.search+location.hash);}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>WikiDuel+ : historique, statistiques et courses des autres joueurs | WikiDuel</title>
+<meta name="description" content="WikiDuel+ : 2 CHF une seule fois, à vie. Historique de tes parties, statistiques, détail des courses du classement, diamant et animation de victoire. Le jeu reste gratuit.">
+<link rel="canonical" href="https://wikiduel.ch/plus">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WikiDuel">
+<meta property="og:title" content="WikiDuel+ : historique, statistiques et courses des autres joueurs">
+<meta property="og:description" content="WikiDuel+ : 2 CHF une seule fois, à vie. Historique de tes parties, statistiques, détail des courses du classement, diamant et animation de victoire. Le jeu reste gratuit.">
+<meta property="og:url" content="https://wikiduel.ch/plus">
+<meta property="og:image" content="https://wikiduel.ch/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="legal.css">
+<link rel="stylesheet" href="/refonte.css">
+<style>
+.plus { --plus: #1f8fd6; }
+.plus h1 { display: flex; align-items: center; gap: 12px; }
+.plus h1 svg { width: 42px; height: 42px; flex: none; color: #3fb8ff; }
+.dia { display: inline-block; width: .95em; height: .95em; margin-left: .3em; vertical-align: -.08em; color: #3fb8ff; }
+.buy { display: grid; gap: 14px; margin: 20px 0 32px; padding: 20px; border-radius: 18px; background: var(--card); border: 2px solid var(--edge, var(--ink)); box-shadow: 5px 5px 0 #3fb8ff; }
+.price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font: 700 16px var(--display); color: var(--muted); }
+.price b { font: 800 46px/1 var(--display); color: var(--ink); }
+.buy .go { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 18px; border-radius: 14px; background: var(--plus); color: #fff; text-decoration: none; font: 800 18px var(--display); text-align: center; }
+.buy .go:focus-visible { outline: 3px solid var(--flag); outline-offset: 3px; }
+.buy small { font: 500 13px/1.45 var(--display); color: var(--muted); }
+.adv { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 16px 0 28px; }
+.adv section { display: grid; grid-template-rows: 172px auto; gap: 14px; padding: 12px 12px 16px; border-radius: 18px; background: var(--card); border: 2px solid var(--line); min-width: 0; }
+.adv h3 { margin: 0 4px 4px; font: 800 19px/1.25 var(--display); }
+.adv section > div:last-child p { margin: 0 4px; font: 500 15px/1.45 var(--display); color: var(--muted); }
+.pic { position: relative; display: grid; align-content: center; gap: 7px; padding: 14px; border-radius: 11px; background: var(--paper); overflow: hidden; font: 700 14px/1.3 var(--display); }
+.ln { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 11px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); white-space: nowrap; }
+.ln em, .st em { font: 600 13px var(--mono); font-style: normal; color: var(--muted); }
+.st { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; }
+.st::before { content: ""; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--link); }
+.st.end::before { background: var(--flag); border-color: var(--flag); }
+.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.nums b { display: block; font: 800 20px/1.1 var(--display); } .nums span { font: 600 12px var(--display); color: var(--muted); }
+.pic polyline { fill: none; stroke: var(--link); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.win { justify-self: center; padding: 13px 20px; border-radius: 14px; background: var(--ink); color: var(--paper); font: 800 18px var(--display); }
+.pic i.c { position: absolute; width: 8px; height: 8px; border-radius: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chips span { padding: 7px 13px; border-radius: 99px; background: var(--card); border: 1.5px solid var(--line); }
+.chips .on { background: #7b4dff; border-color: #7b4dff; color: #fff; }
+.free { font: 500 16px/1.5 var(--display); }
+</style>
+</head>
+<body>
+<main class="wrap plus">
+  <a class="back" href="/">← Retour au jeu</a>
+  <div class="logo">Wiki<span>Duel</span></div>
+  <h1>WikiDuel+ <svg class="dia" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 2h7.6L15 6.1 8 14.5 1 6.1z" fill="currentColor"/><path d="M1 6.1h14M5.6 2 4.9 6.1 8 14.5l3.1-8.4L10.4 2" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/></svg></h1>
+  <p class="lead-p">Revois tes parties, suis tes progrès et découvre par où sont passés les autres joueurs.</p>
+
+  <div class="buy">
+    <div class="price"><b>2 CHF</b><span>une seule fois, à vie. Pas d'abonnement.</span></div>
+    <a class="go" id="go" href="/?premium=voir">Passer à WikiDuel+</a>
+    <small id="goNote">Lié à ton compte Google, pour le retrouver sur tous tes appareils. Paiement sécurisé par Stripe, remboursable sur demande pendant 14 jours.</small>
+  </div>
+
+  <h2>Ce que tu débloques</h2>
+  <div class="adv">
+    <section>
+      <div class="pic" aria-hidden="true"><div class="st"><span>Crêpe</span><em>Départ</em></div><div class="st"><span>France</span><em>0:09,80</em></div><div class="st"><span>Belgique</span><em>0:24,10</em></div><div class="st end"><span>Tintin</span><em>0:41,23</em></div></div>
+      <div><h3>Les courses des autres joueurs</h3><p>Dans le classement du défi du jour, vois les pages visitées par chaque joueur et son temps à chaque étape, une fois ta tentative terminée.</p></div>
+    </section>
+    <section>
+      <div class="pic" aria-hidden="true"><div class="ln"><span>Sushi → Samouraï</span><em>0:32</em></div><div class="ln"><span>Tomate → Pizza</span><em>0:18</em></div><div class="ln"><span>Jules César → Colisée</span><em>0:47</em></div></div>
+      <div><h3>L'historique de tes parties</h3><p>Tes 50 dernières courses en solo, entre amis et classées, avec le chemin que tu as suivi.</p></div>
+    </section>
+    <section>
+      <div class="pic" aria-hidden="true"><div class="nums"><div><b>24</b><span>victoires</span></div><div><b>0:52</b><span>en moyenne</span></div><div><b>1 284</b><span>Elo</span></div></div><svg viewBox="0 0 260 62" width="100%" height="62" preserveAspectRatio="none"><polyline points="4,54 40,46 76,50 112,34 148,38 184,22 220,26 256,8"/></svg></div>
+      <div><h3>Tes statistiques</h3><p>Victoires, temps, nombre de clics et courbe de ton Elo, partie après partie.</p></div>
+    </section>
+    <section>
+      <div class="pic" aria-hidden="true"><div class="ln"><span>1 · Léa<svg class="dia" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 2h7.6L15 6.1 8 14.5 1 6.1z" fill="currentColor"/><path d="M1 6.1h14M5.6 2 4.9 6.1 8 14.5l3.1-8.4L10.4 2" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/></svg></span><em>0:41,23</em></div><div class="ln"><span>2 · Hugo</span><em>0:50,23</em></div><div class="ln"><span>3 · Emma</span><em>0:59,23</em></div></div>
+      <div><h3>Le diamant</h3><p>Il s'affiche à côté de ton pseudo, sur ton profil et dans les classements.</p></div>
+    </section>
+    <section>
+      <div class="pic" aria-hidden="true"><i class="c" style="left:12%;top:18%;background:#ff5a36;transform:rotate(20deg)"></i><i class="c" style="left:28%;top:78%;background:#3fb8ff;transform:rotate(50deg)"></i><i class="c" style="left:46%;top:14%;background:#ffd23f;transform:rotate(12deg)"></i><i class="c" style="left:66%;top:80%;background:#7b4dff;transform:rotate(35deg)"></i><i class="c" style="left:82%;top:22%;background:#1a9a5a;transform:rotate(60deg)"></i><i class="c" style="left:88%;top:66%;background:#ff5a36;transform:rotate(8deg)"></i><i class="c" style="left:8%;top:62%;background:#ffd23f;transform:rotate(40deg)"></i><div class="win">Victoire de Léa<svg class="dia" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 2h7.6L15 6.1 8 14.5 1 6.1z" fill="currentColor"/><path d="M1 6.1h14M5.6 2 4.9 6.1 8 14.5l3.1-8.4L10.4 2" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/></svg></div></div>
+      <div><h3>L'animation de victoire</h3><p>Quand tu gagnes, des confettis tombent sur l'écran de tous les joueurs de la partie.</p></div>
+    </section>
+    <section>
+      <div class="pic" aria-hidden="true"><div class="chips"><span>Capitales</span><span class="on">Drapeaux</span><span>Fleuves</span><span>Animaux</span><span>Monuments</span><span>Sport</span></div></div>
+      <div><h3>Le thème du quiz entre amis</h3><p>Quand tu crées un salon de quiz, choisis une catégorie pour toute la partie.</p></div>
+    </section>
+  </div>
+
+  <h2>Ce qui reste gratuit</h2>
+  <p class="free">Tous les jeux : la course, le quiz, WikiGuess, les défis du jour, le classé, les badges et les bannières. WikiDuel+ ne donne <strong>aucun avantage pour gagner</strong> et ne change pas ton Elo.</p>
+
+  <h2>Questions fréquentes</h2>
+  <details class="faq"><summary>Est-ce un abonnement ?</summary><p>Non. Tu paies 2 CHF une seule fois et tu gardes WikiDuel+ tant que le jeu existe.</p></details>
+  <details class="faq"><summary>Pourquoi faut-il un compte Google ?</summary><p>Pour rattacher WikiDuel+ à ton profil et le retrouver sur tous tes appareils. La connexion se fait depuis le jeu, juste avant l'achat.</p></details>
+  <details class="faq"><summary>Mes anciennes parties seront-elles là ?</summary><p>Tes parties sont déjà enregistrées : les 50 plus récentes apparaissent dès que tu passes à WikiDuel+.</p></details>
+  <details class="faq"><summary>Puis-je être remboursé ?</summary><p>Oui, sur simple demande dans les 14 jours, en écrivant à <a href="mailto:contact@wikiduel.ch">contact@wikiduel.ch</a>. Tout est détaillé dans les <a href="/cgv">conditions de vente</a>.</p></details>
+
+  <footer>WikiDuel · <a href="/comment-jouer">Comment jouer</a> · <a href="/quiz-photo">Quiz photo</a> · <a href="/wikiguess">WikiGuess</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a></footer>
+</main>
+<script>
+// Déjà membre (noté par le jeu sur cet appareil) : pas de bouton d'achat.
+try {
+  if (localStorage.getItem('wd-plus') === '1') {
+    document.getElementById('go').textContent = 'Voir mes parties et stats';
+    document.getElementById('goNote').textContent = 'Tu es déjà membre WikiDuel+. Merci pour ton soutien !';
+  }
+} catch (e) {}
+</script>
+</body>
+</html>

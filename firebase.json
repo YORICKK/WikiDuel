@@ -5,7 +5,7 @@
     "predeploy": ["node \"$PROJECT_DIR/tools/smoke-test.js\""],
     "public": ".",
     "ignore": [
-      "firebase.json", ".firebaserc", "database.rules.json", "dev-server.js", "README.md",
+      "firebase.json", ".firebaserc", "database.rules.json", "dev-server.js", "README.md", "CLAUDE.md",
       "**/.*", "**/.*/**", "**/node_modules/**", "functions/**", "tools/**", "marketing/**"
     ],
     "cleanUrls": true,

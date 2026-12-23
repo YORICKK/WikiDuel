@@ -223,6 +223,11 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .acc-elo { font: 500 13px var(--display); color: var(--muted); }
 .acc-elo b { font: 700 13px var(--mono); color: var(--ink); }
 .account .btn { flex: none; }
+/* Bannière animée (fx.js) : tout le haut de la carte du compte */
+.acc-head.has-fx { z-index: 2; }
+.acc-head.has-fx > .fxb { left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 23px); border-radius: 16px 16px 0 0; }
+.account.guest .acc-head.has-fx > .fxb { left: -14px; top: -12px; width: calc(100% + 28px); height: calc(100% + 24px); border-radius: 16px; }
+.pf-head.has-fx { padding: 14px 44px 14px 14px; margin-top: 4px; border-radius: 16px; }
 .acc-menu { position: relative; flex: none; }
 /* Pastilles de notification (nouveaux badges, succès à récupérer) */
 .gear, .acc-chip { position: relative; }
@@ -284,6 +289,13 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .duo .half { display: grid; gap: 12px; align-content: space-between; padding: 16px; min-width: 0; position: relative; }
 .duo .half + .half { border-left: 2px dashed var(--line); }
 .duo .half.rg .t-ico { color: var(--rg) !important; }
+.duo .half { grid-template-columns: minmax(0, 1fr); }
+#rgOpen { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+.rg-count { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; background: #fff; color: #4b2a9c; font: 800 14px/1 var(--mono); }
+.rg-count .ic { width: 14px; height: 14px; }
+.rg-count.low { background: #d42020; color: #fff; }
+.rg-count[hidden] { display: none; }
+@media (max-width: 359px) { #rgOpen { gap: 6px; padding-inline: 6px; } .rg-count { padding: 4px 7px; font-size: 13px; } .rg-count .ic { display: none; } }
 .tile.solo { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
 .tile.solo .btn { min-width: 120px; }
 @media (max-width: 420px) { .tile.solo .t-head { flex-direction: row !important; } }
@@ -539,10 +551,9 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .lb .who strong { display: block; font: 800 17px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lb .who small { font: 500 12px var(--display); color: var(--muted); }
 .lb .score { font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
-.lb .run-btn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 0 -14px -12px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--link); font: 700 14px var(--display); cursor: pointer; }
-.lb .run-btn .dia { margin: 0; }
+.lb .run-btn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 0 -14px -12px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; background: var(--card); color: var(--link); font: 700 14px var(--display); cursor: pointer; }
 .lb .run-btn:focus-visible { outline: 3px solid var(--flag); outline-offset: -3px; }
-.run-det { grid-column: 1 / -1; margin-top: 12px; min-width: 0; cursor: default; }
+.run-det { grid-column: 1 / -1; margin: 0 -14px -10px; padding: 12px 14px; min-width: 0; background: var(--card); cursor: default; }
 .run-steps { list-style: none; margin: 0; padding: 0; }
 .run-steps li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; border: 0; border-radius: 0; background: none; font: 600 14px/1.35 var(--display); }
 .run-steps li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--link); box-sizing: border-box; }
@@ -550,11 +561,8 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .run-steps span { overflow-wrap: anywhere; }
 .run-steps em { font: 600 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .run-note { margin: 0; text-align: center; color: var(--muted); font: 500 14px/1.4 var(--display); }
-.run-lock { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px; border-radius: 12px; border: 2px dashed #3fb8ff; font: 500 14px/1.4 var(--display); }
-.run-lock > .dia { width: 28px; height: 28px; margin: 0; }
-.run-lock strong { font: 800 16px var(--display); }
-.run-lock span { color: var(--muted); }
-.run-lock .btn { width: 100%; }
+.run-lock { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--paper); text-align: center; color: var(--muted); font: 500 13px/1.4 var(--display); }
+.run-lock a { font-weight: 700; color: var(--link); white-space: nowrap; }
 .lb-empty { display: block !important; text-align: center; color: var(--muted); font: 500 15px var(--display); }
 
 /* Salon */
@@ -1020,6 +1028,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
           <button type="button" role="menuitem" id="badgesBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#badge"></use></svg>Mes badges<span class="ndot" id="bdDot" hidden aria-label="Nouveaux badges"></span></button>
           <button type="button" role="menuitem" id="marketBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#cart"></use></svg>Marché</button>
           <button type="button" role="menuitem" id="achBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg>Succès<span class="ndot gift" id="achDot" hidden aria-label="Récompense à récupérer"><svg class="ic" aria-hidden="true"><use href="/icons.svg#gift"></use></svg></span></button>
+          <button type="button" role="menuitem" id="bnBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#sparkle"></use></svg>Mes bannières</button>
           <button type="button" role="menuitem" id="nameBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#pencil"></use></svg>Changer de pseudo</button>
           <button type="button" role="menuitem" id="remindBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#bell"></use></svg><span id="remindTxt">Rappel des défis à 18 h</span></button>
           <button type="button" role="menuitem" id="installBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#install"></use></svg>Installer l'appli</button>
@@ -1054,7 +1063,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
         <div class="half rg">
           <span class="rg-new" id="rgNew" hidden>Nouveau</span>
           <div class="t-head"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="/icons.svg#ghost"></use></svg></span><div><h3>Fantôme classé</h3><p>Bats les fantômes des autres, crée les tiens.</p></div></div>
-          <button id="rgOpen" class="btn rgb">Fantômes</button>
+          <button id="rgOpen" class="btn rgb">Jouer <span class="rg-count" id="rgCount" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#ghost"></use></svg><span id="rgCountN"></span></span></button>
         </div>
       </div>
       <div class="tile solo">
@@ -1094,7 +1103,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
       <a class="insta" href="https://www.instagram.com/wikiduel/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg> Suis WikiDuel sur Instagram</a>
       <p id="played" class="played" hidden></p>
     </div>
-    <p class="credits">Articles : <a href="https://fr.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a>, contributeurs de Wikipédia, sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>. WikiDuel n'est pas affilié à la Wikimedia Foundation.<br><a href="/comment-jouer">Comment jouer</a> · <a href="/course-wikipedia">Course Wikipédia</a> · <a href="/quiz-photo">Quiz photo</a> · <a href="/wikiguess">WikiGuess</a> · <a href="/defis">Défis passés</a><br><a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a> · <button type="button" class="link-btn" id="delAccBtn">Supprimer mon compte</button></p>
+    <p class="credits">Articles : <a href="https://fr.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a>, contributeurs de Wikipédia, sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>. WikiDuel n'est pas affilié à la Wikimedia Foundation.<br><a href="/comment-jouer">Comment jouer</a> · <a href="/course-wikipedia">Course Wikipédia</a> · <a href="/quiz-photo">Quiz photo</a> · <a href="/wikiguess">WikiGuess</a> · <a href="/defis">Défis passés</a><br><a href="/plus">WikiDuel+</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a> · <button type="button" class="link-btn" id="delAccBtn">Supprimer mon compte</button></p>
   </div>
 </section>
 
@@ -1128,10 +1137,10 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <button type="button" id="pmBackTop" class="back-top" aria-label="Retour à l'accueil">← Retour</button>
     <div>
       <div class="label">WikiDuel+ <span id="pmDia"></span></div>
-      <h2 class="big">Mes parties</h2>
+      <h2 class="big" id="pmTitle">Mes parties</h2>
     </div>
     <div class="locked" id="pmLocked" hidden>
-      <strong id="pmLockTitle">Réservé aux comptes WikiDuel+</strong>
+      <strong id="pmLockTitle">2 CHF, une seule fois, à vie</strong>
       <ul>
         <li>Historique de tes 50 dernières parties (solo, amis, classées), avec les chemins</li>
         <li>Détail des courses du classement du jour : pages visitées et temps de chaque joueur</li>
@@ -1140,6 +1149,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
         <li>Le diamant à côté de ton pseudo, même dans le classement</li>
         <li>Quiz entre amis : choisis le thème de la partie (capitales, drapeaux, fleuves…)</li>
       </ul>
+      <p><a href="/plus">Voir tous les avantages en images</a></p>
       <p id="pmLockText">Tes parties sont déjà enregistrées : elles apparaîtront dès que tu passeras à WikiDuel+.</p>
       <button id="pmBuy" class="btn premium-buy">Passer à WikiDuel+ · 2 CHF</button>
       <p class="buy-note">Paiement unique et sécurisé par Stripe, débloqué à vie sur ton compte Google. Remboursable sur demande pendant 14 jours. En achetant, tu acceptes les <a href="/cgv" target="_blank" rel="noopener">conditions de vente</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
@@ -1160,6 +1170,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
       <div class="elo-chart" id="pmElo" hidden></div>
       <div class="label">Historique</div>
       <ol class="hist" id="pmHist"></ol>
+      <p style="margin:0;text-align:center"><a href="/plus">Tes avantages WikiDuel+</a></p>
     </div>
     <button id="pmBack" class="btn ghost">Retour</button>
   </div>
@@ -1531,6 +1542,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="/reminder.js"></script>
+<script src="/fx.js"></script>
 <script>
 'use strict';
 const WIKI = 'https://fr.wikipedia.org';
@@ -1652,6 +1664,7 @@ const ready = (async () => {
   const auth = firebase.auth();
   const user = await new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
   uid = user ? user.uid : (await auth.signInAnonymously()).user.uid;
+  watchBanner();
   db = firebase.database();
   setupErrorFlush(); // en premier : les erreurs partent même si la suite du démarrage échoue
   recordSource('course');
@@ -1659,6 +1672,7 @@ const ready = (async () => {
   db.ref('nextSolo/' + uid).once('value').then(s => { S.nextSolo = s.val(); }).catch(() => {});
   db.ref('.info/serverTimeOffset').on('value', s => { S.clockOffset = s.val() || 0; });
   S.google = !auth.currentUser.isAnonymous;
+  watchMyGhosts();
   // Profil (Elo, niveau, statut WikiDuel+) : on attend la première lecture avant de déclarer la page prête.
   // Suivi en direct : l'XP et les badges gagnés en fin de partie s'affichent dès que le serveur les a comptés.
   await new Promise(res => db.ref('users/' + uid).on('value', s => {
@@ -1670,6 +1684,13 @@ const ready = (async () => {
 })();
 
 /* ---------- Compte Google ---------- */
+// Bannière animée du joueur (débloquée et choisie dans le quiz), suivie en direct derrière son profil.
+function watchBanner() {
+  const d = firebase.database(), me = 'users/' + uid;
+  d.ref(me + '/banner').on('value', s => { WDFx.forget(uid); WDFx.set(document.querySelector('#account .acc-head'), s.val()); }, () => {});
+  d.ref(me + '/fx').on('value', s => { $('bnBtn').hidden = !s.exists(); }, () => {});
+}
+$('bnBtn').onclick = () => { location.href = '/quiz?bannieres=1'; };
 function renderAccount() {
   const u = firebase.auth().currentUser;
   $('googleBtn').disabled = false;
@@ -1683,6 +1704,7 @@ function renderAccount() {
     syncNameField(); renderXp(); return;
   }
   const p = S.profile || {};
+  try { if (p.premium === true) localStorage.setItem('wd-plus', '1'); else if (S.profile) localStorage.removeItem('wd-plus'); } catch (e) {} // pour la page /plus
   $('accName').innerHTML = esc(p.name || (u && u.displayName) || 'Joueur') + (p.premium === true ? ' ' + DIA : '');
   $('accElo').innerHTML = p.games
     ? 'Elo <b>' + p.elo + '</b> · ' + p.games + ' partie' + (p.games > 1 ? 's' : '') + ' · ' + (p.wins || 0) + ' victoire' + ((p.wins || 0) > 1 ? 's' : '')
@@ -2713,6 +2735,7 @@ async function showGeneralBoard(tab) {
         '<span class="score">' + r.elo + '</span>')).join('')
         : '<li class="lb-empty">Aucune partie classée pour l’instant. Lance la première !</li>';
     }
+    WDFx.fill($('lbList'), db);
   } catch (e) { $('lbList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
 }
 $('rankBtn').onclick = () => showGeneralBoard('elo');
@@ -2743,6 +2766,7 @@ async function showProfile(id) {
     '</div>' + (v.premium === true ? '<p class="theme-note">' + DIA + ' Membre WikiDuel+</p>' : '') +
     (v.avatar && v.avatar.img ? '<p class="pf-cr">Photo de profil : badge « ' + esc(v.avatar.t) + ' » · ' + esc(v.avatar.cr || 'Wikimedia Commons') +
       (v.avatar.src ? ' · <a href="' + esc(v.avatar.src) + '" target="_blank" rel="noopener">source</a>' : '') + '</p>' : '');
+  WDFx.set($('pfBody').querySelector('.pf-head'), v.banner);
 }
 function closeProfile() { $('pfSheet').hidden = true; if (history.state && history.state.wdProfile) { try { history.back(); } catch (e) {} } }
 $('lbList').addEventListener('click', e => { if (e.target.closest('.run-btn, .run-det')) return; const li = e.target.closest('li[data-uid]'); if (li && li.dataset.uid) showProfile(li.dataset.uid); });
@@ -2800,8 +2824,11 @@ $('premiumBtn').onclick = async () => {
   show('premium');
   $('pmContent').hidden = true; $('pmLocked').hidden = true;
   try { await ready; } catch (e) { return; }
+  // Arrivée directe par un lien : le profil peut encore être en chargement (5 s au plus).
+  for (let i = 0; S.google && !S.profile && i < 50; i++) await new Promise(r => setTimeout(r, 100));
+  $('pmTitle').textContent = isMePremium() ? 'Mes parties' : 'WikiDuel+';
   if (!isMePremium()) {
-    $('pmLockTitle').textContent = 'Réservé aux comptes WikiDuel+';
+    $('pmLockTitle').textContent = '2 CHF, une seule fois, à vie';
     $('pmLockText').textContent = S.google
       ? 'Tes parties sont déjà enregistrées : elles apparaîtront dès que tu passeras à WikiDuel+.'
       : 'WikiDuel+ est lié à ton compte Google, pour le garder sur tous tes appareils. Connecte-toi d’abord avec Google sur l’accueil.';
@@ -2887,7 +2914,7 @@ function odoStep(el) {
   if (!st) return;
   history.replaceState(null, '', location.pathname);
   if (st === 'annule') { $('homeErr').textContent = 'Paiement annulé : rien n’a été débité.'; return; }
-  if (st === 'voir') { $('premiumBtn').click(); return; } // lien « WikiDuel+ » depuis le quiz
+  if (st === 'voir') { S.openPlus = true; return; } // bouton de la page /plus : ouvert à la fin du chargement
   if (st !== 'ok') return;
   S.paymentReturn = true;
   show('premium');
@@ -3419,14 +3446,13 @@ function renderDailyRows(isToday) {
       ? lbRow(r, i, 'en ' + fmtC(r.time), '<span class="meta-time">' + clk(r.clicks) + '</span>', runBtn())
       : lbRow(r, i, clk(r.clicks), '<span class="meta-time">' + fmtC(r.time) + '</span>', runBtn())).join('')
     : '<li class="lb-empty">' + (isToday ? 'Personne n’a encore réussi le défi du jour. Sois le premier !' : 'Personne n’a réussi le défi d’hier.') + '</li>';
+  WDFx.fill($('lbList'), db);
   fillAvatars($('lbList')); // le classement du jour ne contient pas les photos : on les lit sur les profils
 }
 // Détail de la course d'un joueur (pages et temps) : réservé aux membres WikiDuel+ (diamant).
 // Le verrou est aussi dans les règles de la base : sans diamant, le chemin n'est pas lisible.
-function runBtn() { return '<button type="button" class="run-btn" aria-expanded="false">' + DIA + '<span>Voir la course</span></button>'; }
-const RUN_LOCK = '<div class="run-lock">' + DIA + '<strong>Réservé aux membres diamant</strong>' +
-  '<span>Avec WikiDuel+, vois les pages visitées par chaque joueur et son temps à chaque étape.</span>' +
-  '<button type="button" class="btn premium-buy">Obtenir le diamant</button></div>';
+function runBtn() { return '<button type="button" class="run-btn" aria-expanded="false"><span>Voir la course</span></button>'; }
+const RUN_LOCK = '<p class="run-lock">Réservé aux membres <a href="/plus">WikiDuel+</a></p>';
 function runSteps(path, times, total) {
   return '<ol class="run-steps">' + path.map((t, i) => {
     const last = i === path.length - 1, ms = last ? total : times[i - 1];
@@ -3434,7 +3460,7 @@ function runSteps(path, times, total) {
   }).join('') + '</ol>';
 }
 $('lbList').addEventListener('click', async e => {
-  if (e.target.closest('.run-lock .btn')) { $('premiumBtn').click(); return; }
+  if (e.target.closest('.run-lock a')) return;
   const b = e.target.closest('.run-btn'); if (!b) return;
   const li = b.closest('li[data-uid]'), id = li.dataset.uid, key = S.lbKey, old = li.querySelector('.run-det');
   b.setAttribute('aria-expanded', String(!old));
@@ -3703,6 +3729,25 @@ async function loadRg() {
   }
 }
 $('rgOpen').onclick = () => openRg(0);
+// Accueil : nombre de mes fantômes en jeu sur 3, suivi en direct ; en rouge s'il reste un emplacement libre.
+const RG_SLOTS = 3; // même limite que RG_MAX dans functions/index.js
+function watchMyGhosts() {
+  if (!S.google) return;
+  db.ref('rghosts').orderByChild('uid').equalTo(uid).on('value', s => {
+    S.myGhosts = []; s.forEach(c => { S.myGhosts.push(c.val().expiresAt); });
+    renderRgCount();
+  }, () => { $('rgCount').hidden = true; });
+}
+function renderRgCount() {
+  if (!S.myGhosts) return;
+  const now = serverNow(), live = S.myGhosts.filter(t => t > now), n = live.length;
+  $('rgCountN').textContent = n + '/' + RG_SLOTS;
+  $('rgCount').classList.toggle('low', n < RG_SLOTS);
+  $('rgOpen').setAttribute('aria-label', 'Jouer les fantômes classés. Mes fantômes : ' + n + ' sur ' + RG_SLOTS + (n < RG_SLOTS ? ', tu peux en créer' : ''));
+  $('rgCount').hidden = false;
+  clearTimeout(S.rgCountT); // un fantôme arrive au bout de ses 7 jours : on recompte
+  if (n) S.rgCountT = setTimeout(renderRgCount, Math.min(...live) - now + 500);
+}
 const RG_NOTIF = { icon: '👻', title: 'Être prévenu des combats de tes fantômes ?', text: 'Une notification quand ton fantôme bat quelqu’un ou se fait battre, avec l’Elo gagné ou perdu. Tu recevras aussi le rappel du défi à 18 h si tu n’as pas joué (arrêt possible dans le menu ⚙️).',
   done: 'Tu seras prévenu à chaque combat de tes fantômes. Tu peux arrêter les notifications depuis le menu ⚙️.' };
 $('rgNotif').onclick = () => { if (WDRemind.askFor(RG_NOTIF, true)) $('rgNotif').hidden = true; };
@@ -4455,7 +4500,7 @@ if (params.get('compte') === 'supprime') {
 
 /* ---------- Reprise de session ---------- */
 const saved = store.get('wd-session');
-if (!S.paymentReturn) show('home');
+if (S.openPlus) $('premiumBtn').click(); else if (!S.paymentReturn) show('home');
 if (CONFIG_OK && saved && saved.code && (!params.get('salon') || params.get('salon').toUpperCase() === saved.code)) { S.me = saved; connect(); }
 // Défi du jour : chargé dès que Firebase est prêt, puis à chaque retour à l'accueil.
 if (CONFIG_OK) ready.then(() => { S.dailyLoaded = true; loadDaily(); }).catch(() => {});

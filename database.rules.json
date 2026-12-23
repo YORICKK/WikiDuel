@@ -10,6 +10,10 @@
         "name": {
           ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+        },
+        "banner": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && root.child('users/' + $uid + '/fx/' + newData.val()).exists()"
         }
       }
     },
@@ -33,6 +37,7 @@
       }
     },
     "rghosts": {
+      ".read": "auth != null && query.orderByChild === 'uid' && query.equalTo === auth.uid",
       ".indexOn": ["uid", "expiresAt"]
     },
     "rgNews": {
@@ -344,6 +349,7 @@
           "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10 && !newData.parent().child('m').exists()" },
           "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
           "m": { ".validate": "newData.val() === 'amis' || newData.val() === 'infini' || newData.val() === 'amis-infini'" },
+          "fx": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && newData.parent().child('ok').val() === 10 && newData.parent().child('bonus').exists()" },
           "marks": { ".validate": "newData.isString() && newData.val().matches(/^[01]{1,100}$/)" },
           "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){0,99}$/)" },
           "name": { ".validate": "newData.isString() && newData.val().length <= 16" },
@@ -382,6 +388,7 @@
             "ms": { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){9}$/)" },
             "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10" },
+            "fx": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && newData.parent().child('ok').val() === 10 && newData.parent().child('bonus').exists()" },
             "at": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }
           },

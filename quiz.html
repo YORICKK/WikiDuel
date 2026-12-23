@@ -277,6 +277,23 @@ select.field:disabled { opacity: .6; }
 .fx-t b { font: 800 clamp(34px, 11vw, 48px)/1.08 var(--display); color: var(--quiz); text-wrap: balance; }
 .fx-t .n { font-size: clamp(76px, 26vw, 108px); line-height: 1; font-variant-numeric: tabular-nums; }
 .fx-t.red b { color: var(--bad); }
+.fx-name { position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 90vw; padding: 9px 16px; border-radius: 99px; background: var(--card); border: 2px solid var(--quiz); color: var(--ink); font: 700 14px/1.2 var(--display); white-space: nowrap; }
+.fx-name em { font-style: normal; color: var(--quiz); font-weight: 800; }
+/* Mes bannières */
+.acc.has-fx { z-index: 2; }
+.bn-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.bn { display: grid; grid-template-rows: 92px auto auto; gap: 8px; padding: 8px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); min-width: 0; }
+.bn.on { border-color: var(--quiz); }
+.bn-pic { display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: 10px; background: var(--paper); color: var(--muted); font: 800 34px var(--display); overflow: hidden; }
+button.bn-pic { cursor: pointer; }
+.bn-pic:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+.bn b { font: 800 14px/1.25 var(--display); text-align: center; align-self: center; }
+.bn .btn { width: 100%; padding: 0 8px; }
+.bn.lock { border-style: dashed; } .bn.lock b { color: var(--muted); padding-bottom: 6px; }
+.r-fx { display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--quiz); text-align: center; }
+.r-fx strong { font: 800 18px/1.25 var(--display); } .r-fx small { display: block; font: 600 14px/1.35 var(--display); color: var(--muted); }
+.r-fx .bn-pic { height: 84px; }
+.bn-link { grid-column: 1 / -1; }
 .fx-t.out { animation: fxOut .35s ease-in both; }
 @keyframes fxShow { from { opacity: 0; } }
 @keyframes fxIn { from { opacity: 0; transform: scale(.4); } }
@@ -404,6 +421,7 @@ select.field:disabled { opacity: .6; }
         </button>
         <div class="menu" id="accMenu" role="menu" hidden>
           <button type="button" role="menuitem" id="nameBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#pencil"></use></svg>Changer de pseudo</button>
+          <button type="button" role="menuitem" id="bnBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#sparkle"></use></svg>Mes bannières</button>
           <button type="button" role="menuitem" id="remindBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#bell"></use></svg><span id="remindTxt">Rappel des défis à 18 h</span></button>
           <a role="menuitem" href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg>Retour à la course</a>
           <button type="button" role="menuitem" id="logoutBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#logout"></use></svg>Se déconnecter</button>
@@ -440,13 +458,14 @@ select.field:disabled { opacity: .6; }
     <nav class="home-links" aria-label="Classements">
       <button id="board" class="home-link"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Classement</button>
       <button id="histBtn" class="home-link"><svg class="ic" aria-hidden="true"><use href="/icons.svg#chart"></use></svg> Mes parties</button>
+      <button id="bnLink" class="home-link bn-link" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#sparkle"></use></svg> Mes bannières</button>
     </nav>
     <div class="insta-wrap">
       <a class="insta" href="https://www.instagram.com/wikiduel/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg> Suis WikiDuel sur Instagram</a>
       <p id="played" class="played" hidden></p>
     </div>
     <footer>Images : <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a>, crédits affichés après chaque partie. WikiDuel n'est pas affilié à la Wikimedia Foundation.<br>
-      <a href="/">WikiDuel</a> · <a href="/quiz-photo">Le quiz photo</a> · <a href="/course-wikipedia">La course Wikipédia</a> · <a href="/wikiguess">WikiGuess</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a></footer>
+      <a href="/">WikiDuel</a> · <a href="/quiz-photo">Le quiz photo</a> · <a href="/course-wikipedia">La course Wikipédia</a> · <a href="/wikiguess">WikiGuess</a> · <a href="/plus">WikiDuel+</a> · <a href="/cgv">Conditions de vente</a> · <a href="/confidentialite">Confidentialité</a></footer>
   </div>
 </section>
 
@@ -498,7 +517,18 @@ select.field:disabled { opacity: .6; }
   </div>
 </section>
 <div class="count" id="count" hidden><div><span id="countN">3</span><small id="countTxt">Prépare-toi</small></div></div>
-<div class="fx" id="fx" hidden><canvas id="fxC" aria-hidden="true"></canvas><div class="fx-t" id="fxT" role="status"></div></div>
+<div class="fx" id="fx" hidden><canvas id="fxC" aria-hidden="true"></canvas><div class="fx-t" id="fxT" role="status"></div><div class="fx-name" id="fxName"></div></div>
+
+<!-- MES BANNIÈRES -->
+<section id="banners" class="screen" hidden>
+  <div class="wrap">
+    <button type="button" class="back-top" id="bnBack" aria-label="Retour">← Retour</button>
+    <div><span class="label" id="bnCount"></span><h2 style="font-size:30px">Mes bannières</h2></div>
+    <p style="margin:0;color:var(--muted)">Chaque 10/10 en solo ou au quiz du jour débloque un nouveau fond animé. Ta bannière s’affiche derrière ton profil et ta ligne dans les classements.</p>
+    <ul class="bn-grid" id="bnList"></ul>
+    <p class="err" id="bnErr" role="alert"></p>
+  </div>
+</section>
 
 <!-- RÉSULTATS -->
 <section id="results" class="screen" hidden>
@@ -509,6 +539,7 @@ select.field:disabled { opacity: .6; }
       <div class="marks" id="rMarks" aria-hidden="true"></div>
       <div class="r-stats" id="rStats"></div>
     </div>
+    <div class="r-fx" id="rFx" hidden></div>
     <ul class="lb" id="rRank" hidden></ul>
     <p class="streak big-streak" id="rStreak" hidden></p>
     <a class="next-race" id="rRace" href="/" hidden><span class="nr-ic"><svg class="ic" aria-hidden="true"><use href="/icons.svg#calendar"></use></svg></span><span><b>Et le défi de la course ?</b><small>Un parcours mystère sur Wikipédia, une seule tentative. Il compte aussi pour ta série.</small></span></a>
@@ -557,6 +588,7 @@ select.field:disabled { opacity: .6; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="/reminder.js"></script>
+<script src="/fx.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -584,7 +616,7 @@ const DIA = '<svg class="dia" viewBox="0 0 16 16" role="img" aria-label="WikiDue
   '<path d="M1 6.1h14M5.6 2 4.9 6.1 8 14.5l3.1-8.4L10.4 2" fill="none" stroke="#fff" stroke-width=".7" opacity=".55"/></svg>';
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 function serverNow() { return Date.now() + S.clockOffset; }
-function show(id) { document.documentElement.classList.toggle('in-game', id === 'game'); ['home', 'lobby', 'game', 'results', 'ranking', 'history'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+function show(id) { document.documentElement.classList.toggle('in-game', id === 'game'); ['home', 'lobby', 'game', 'results', 'ranking', 'history', 'banners'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
 // Alerte avant de quitter ou recharger la page pendant une partie.
 window.addEventListener('beforeunload', e => {
   if (typeof G === 'undefined' || !G || G.over || $('game').hidden) return;
@@ -762,14 +794,58 @@ const ready = (async () => {
   }
   // Photo de profil : la même que dans la course (image d'un badge), suivie en direct.
   db.ref('users/' + uid + '/avatar/img').on('value', s => { const v = s.val(); S.avatar = typeof v === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(v) ? v : null; renderAvatar(); }, () => {});
+  // Fonds animés débloqués (attribués par le serveur) et bannière choisie, suivis en direct.
+  db.ref('users/' + uid + '/fx').on('value', s => { S.fx = s.val() || {}; renderBanners(); }, () => {});
+  db.ref('users/' + uid + '/banner').on('value', s => { S.banner = s.val(); WDFx.forget(uid); renderBanners(); }, () => {});
 })();
 Promise.all([ready, bankReady]).then(() => {
   renderAccount();
   ['solo', 'create', 'join', 'dPlay'].forEach(id => { $(id).disabled = false; });
   loadDaily();
+  if (params.get('bannieres')) { history.replaceState(null, '', location.pathname); openBanners(); }
 }).catch(e => { $('homeErr').textContent = 'Connexion impossible : ' + (e.message || e); });
 
 /* ---------- Compte (Google facultatif : il garde la progression sur tous les appareils) ---------- */
+/* ---------- Bannières ---------- */
+function renderBanners() {
+  const own = S.fx || {}, n = WDFx.list.filter(f => own[f.id]).length;
+  WDFx.set($('accCard'), S.banner);
+  $('bnBtn').hidden = $('bnLink').hidden = !n;
+  $('bnCount').textContent = n + ' sur ' + WDFx.list.length + ' débloquée' + (n > 1 ? 's' : '');
+  if (!$('results').hidden) renderFxCard();
+  if ($('banners').hidden) return;
+  const list = WDFx.list.filter(f => own[f.id]).concat(WDFx.list.filter(f => !own[f.id]));
+  $('bnList').innerHTML = list.map(f => !own[f.id]
+    ? '<li class="bn lock"><span class="bn-pic" aria-hidden="true">?</span><b>À débloquer</b></li>'
+    : '<li class="bn' + (S.banner === f.id ? ' on' : '') + '"><button type="button" class="bn-pic" data-see="' + f.id + '" aria-label="Voir en grand : ' + esc(f.name) + '"></button><b>' + esc(f.name) + '</b>' +
+      '<button type="button" class="btn small' + (S.banner === f.id ? ' ghost' : ' quiz') + '" data-eq="' + f.id + '">' + (S.banner === f.id ? 'Retirer' : 'Équiper') + '</button></li>').join('');
+  $('bnList').querySelectorAll('[data-see]').forEach(b => WDFx.set(b, b.dataset.see, 'show'));
+}
+async function equipBanner(id) {
+  const ref = db.ref('users/' + uid + '/banner');
+  $('bnErr').textContent = '';
+  try { await (id ? ref.set(id) : ref.remove()); } catch (e) { $('bnErr').textContent = 'Bannière non enregistrée. Réessaie dans un instant.'; }
+}
+$('bnList').onclick = e => {
+  const s = e.target.closest('[data-see]'), q = e.target.closest('[data-eq]');
+  if (s) seeFx(s.dataset.see);
+  if (q) { q.disabled = true; equipBanner(S.banner === q.dataset.eq ? null : q.dataset.eq).then(() => { q.disabled = false; }); }
+};
+function openBanners() { closeAccMenu(); show('banners'); renderBanners(); }
+$('bnBtn').onclick = $('bnLink').onclick = openBanners;
+$('bnBack').onclick = () => show('home');
+// Résultats : fond gagné pendant cette partie. « Équiper » attend que le serveur l'ait enregistré.
+function renderFxCard() {
+  const g = G, box = $('rFx');
+  box.hidden = !(g && g.over && g.fxNew);
+  if (box.hidden) return;
+  const id = g.fx, ok = !!(S.fx && S.fx[id]), on = S.banner === id;
+  if (box.dataset.id !== id) { box.dataset.id = id; box.innerHTML = '<div class="bn-pic"></div><div><strong>Nouveau fond débloqué !</strong><small></small></div><button type="button" class="btn quiz"></button>'; WDFx.set(box.firstChild, id, 'show'); }
+  box.querySelector('small').textContent = WDFx.name(id);
+  const b = box.querySelector('.btn');
+  b.disabled = !ok || on; b.textContent = on ? 'C’est ta bannière ✓' : ok ? 'En faire ma bannière' : 'Enregistrement…';
+  b.onclick = () => equipBanner(id);
+}
 function renderAvatar() { $('accAvImg').src = S.avatar || '/avatar.svg'; }
 function renderAccount() {
   const u = firebase.auth().currentUser;
@@ -903,61 +979,47 @@ function countdown(n, done, txt) {
   if (n <= 0) { $('count').hidden = true; done(); return; }
   setTimeout(() => countdown(n - 1, done, txt), 800);
 }
-// 10/10 : une fractale pousse, « Bravo », le mode mort subite se débloque, le texte s'efface, puis 3, 2, 1.
+// Fond animé en plein écran (fx.js). Renvoie { stop, red } : red() fait virer au rouge et battre chaque seconde.
+function runFx(id, veiled) {
+  const cv = $('fxC'), t0 = performance.now(), calm = WDFx.calm(), dark = WDFx.dark(), st = {};
+  let raf = 0, redAt = 0;
+  const draw = now => {
+    const w = innerWidth, h = innerHeight, red = redAt ? (calm ? 1 : Math.min(1, (now - redAt) / 600)) : 0;
+    const beat = redAt && !calm ? 1 + .07 * Math.exp(-((now - redAt) % 900) / 160) : 1;
+    const c = WDFx.paint(id, cv, w, h, calm ? 4 : Math.max(0, now - t0) / 1000, { dark: dark, red: red, beat: beat, st: st });
+    if (veiled) { // voile au centre, pour que le texte reste lisible
+      const r = Math.min(w * .62, 300), veil = c.createRadialGradient(w / 2, h / 2, r * .55, w / 2, h / 2, r);
+      veil.addColorStop(0, 'rgba(0,0,0,1)'); veil.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = veil; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
+    }
+    raf = calm ? 0 : requestAnimationFrame(draw);
+  };
+  raf = requestAnimationFrame(draw);
+  return { stop: () => cancelAnimationFrame(raf), red: () => { redAt = performance.now(); if (calm) raf = requestAnimationFrame(draw); } };
+}
+// Aperçu en grand depuis « Mes bannières » : toucher pour fermer.
+function seeFx(id) {
+  const box = $('fx'), run = runFx(id, false);
+  $('fxT').innerHTML = ''; $('fxName').textContent = WDFx.name(id) + ' · toucher pour fermer'; box.hidden = false;
+  box.onclick = () => { run.stop(); box.hidden = true; box.onclick = null; };
+}
+// 10/10 : un fond animé se joue (et se débloque), « Bravo », la mort subite s'ouvre, le texte s'efface, puis 3, 2, 1.
 // Toucher l'écran passe directement au compte à rebours.
-function bonusIntro(done) {
-  const box = $('fx'), cv = $('fxC'), c = cv.getContext('2d');
-  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-  const t0 = performance.now();
-  let raf = 0, timer = 0, red = 0, redAt = 0, counting = false;
+function bonusIntro(id, isNew, done) {
+  const box = $('fx'), run = runFx(id, true);
+  let timer = 0, counting = false;
   const say = (html, cls) => { const t = $('fxT'); t.className = 'fx-t'; void t.offsetWidth; t.className = 'fx-t' + (cls || ''); t.innerHTML = html; };
   const wipe = next => { $('fxT').classList.add('out'); timer = setTimeout(next, 350); };
-  // Un arbre fractal (chaque branche en porte deux plus petites) répété 8 fois autour du centre.
-  const ARMS = 8, DEPTH = 7, RATIO = .74;
-  const draw = now => {
-    const t = calm ? 3 : (now - t0) / 1000, w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
-    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
-    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-    if (counting) red = calm ? 1 : Math.min(1, (now - redAt) / 600);
-    const beat = counting && !calm ? 1 + .1 * Math.exp(-((now - redAt) % 900) / 160) : 1;
-    const grow = Math.min(DEPTH, t * 4.5), len = Math.hypot(w, h) * .125 * beat, open = .62 + .3 * Math.sin(t * .9);
-    const paths = Array.from({ length: DEPTH }, () => new Path2D());
-    (function branch(x, y, a, l, k) {
-      const part = Math.max(0, Math.min(1, grow - k)); if (!part) return;
-      const x2 = x + Math.cos(a) * l * part, y2 = y + Math.sin(a) * l * part;
-      paths[k].moveTo(x, y); paths[k].lineTo(x2, y2);
-      if (k + 1 < DEPTH) { branch(x2, y2, a - open, l * RATIO, k + 1); branch(x2, y2, a + open, l * RATIO, k + 1); }
-    })(len * .55, 0, 0, len, 0);
-    c.lineCap = 'round';
-    for (let k = 0; k < DEPTH; k++) {
-      const hue = 262 + k * 26 + t * 40, warm = 355 + k * 7;
-      c.lineWidth = Math.max(1, 6 - k * .8);
-      for (const [hu, al] of [[hue, 1 - red], [warm, red]]) {
-        if (al <= 0) continue;
-        c.strokeStyle = 'hsla(' + hu + ',85%,' + (dark ? 64 : 54) + '%,' + al * .85 + ')';
-        for (let i = 0; i < ARMS; i++) {
-          c.save(); c.translate(w / 2, h / 2); c.rotate(i * 2 * Math.PI / ARMS + (calm ? 0 : t * .22)); c.stroke(paths[k]); c.restore();
-        }
-      }
-    }
-    // Voile au centre, pour que le texte reste lisible.
-    const r = Math.min(w * .62, 300), veil = c.createRadialGradient(w / 2, h / 2, r * .55, w / 2, h / 2, r);
-    c.globalCompositeOperation = 'destination-out';
-    veil.addColorStop(0, 'rgba(0,0,0,1)'); veil.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = veil; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
-    if (!calm || !counting || red < 1) raf = requestAnimationFrame(draw);
-  };
   const count = n => {
-    if (!n) { cancelAnimationFrame(raf); box.hidden = true; box.onclick = null; done(); return; }
-    if (!counting) { counting = true; redAt = performance.now(); }
+    if (!n) { run.stop(); box.hidden = true; box.onclick = null; done(); return; }
+    if (!counting) { counting = true; run.red(); }
     if (n === 3) say('<b class="n">3</b><span>À la prochaine erreur, tu perds !</span>', ' red');
     else $('fxT').querySelector('.n').textContent = n;
     timer = setTimeout(() => count(n - 1), 900);
   };
+  $('fxName').innerHTML = (isNew ? '<em>Nouveau fond :</em> ' : '') + esc(WDFx.name(id));
   box.hidden = false;
   box.onclick = () => { if (!counting) { clearTimeout(timer); count(3); } };
-  raf = requestAnimationFrame(draw);
   say('<b class="n">10/10</b><span>Bravo, sans faute !</span>');
   timer = setTimeout(() => wipe(() => {
     say('<span>Tu débloques le mode</span><b>Mort subite</b>');
@@ -1024,9 +1086,9 @@ function renderQuestion(i) {
 function nextQuestion() {
   // 10/10 au quiz du jour ou en solo : on enchaîne sur les questions bonus.
   if (G.mode !== 'friends' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
-    G.bonusOn = true; preload(addBonus(G));
+    G.bonusOn = true; preload(addBonus(G)); G.fx = WDFx.pick(S.fx);
     if (G.mode === 'daily') saveDailyProgress();
-    const g = G; return bonusIntro(() => { if (G === g) nextQuestion(); });
+    const g = G; return bonusIntro(g.fx, !(S.fx && S.fx[g.fx]), () => { if (G === g) nextQuestion(); });
   }
   if (G.i + 1 >= (G.endless ? INF_MAX : G.bonusOn ? QN + BONUS_MAX : QN)) return finish();
   renderQuestion(G.i + 1);
@@ -1092,11 +1154,12 @@ function finish() {
   G.marks = marks; G.ok = ok;
   const qids = G.qs.slice(0, n).map(q => q.ans.id).join(',');
   G.bonus = G.bonusOn ? bonusCount(G) : 0;
+  G.fxNew = !!(G.bonusOn && WDFx.has(G.fx) && !(S.fx && S.fx[G.fx]));
   G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »
   if (G.mode === 'solo') {
     const b = store.get('wq-best') || 0; G.record = G.score > b; if (G.record) store.set('wq-best', G.score); renderBest();
     // Compteur des parties solo terminées (statistiques d'utilisation).
-    db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: G.score, ok: ok, marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16), ...(G.bonusOn ? { bonus: Math.min(BONUS_MAX, G.bonus) } : {}) }).catch(() => {});
+    db.ref('quizSolo/' + uid).push({ at: firebase.database.ServerValue.TIMESTAMP, score: G.score, ok: ok, marks: marks, q: qids, name: (store.get('wd-name') || 'Joueur').slice(0, 16), ...(G.bonusOn ? { bonus: Math.min(BONUS_MAX, G.bonus), fx: G.fx } : {}) }).catch(() => {});
   }
   if (G.mode === 'daily') { saveDaily(ok, marks, qids); store.del('wq-daily'); }
   // Partie entre amis terminée : comptée aussi (elle rapporte de l'XP, comme le solo).
@@ -1136,6 +1199,7 @@ function showResults() {
   }).join('');
   $('rCredits').innerHTML = g.qs.slice(0, g.played || g.n || QN).map(q => '<li>' + esc(q.ans.l) + ' : ' + crHtml(q.ans) + '</li>').join('');
   if (g.mode === 'friends') renderRoomRank();
+  renderFxCard();
   $('rStreak').hidden = true; $('rRace').hidden = true;
   if (g.mode === 'daily') afterDaily(g);
 }
@@ -1233,7 +1297,7 @@ $('dPlay').onclick = async () => {
         const p = store.get('wq-daily');
         if (p.bonusOn) {
           const res = (p.res || []).slice(0, Math.max(QN, p.cur)); // la question bonus coupée est ratée
-          startGame({ mode: 'daily', qs: qs, date: d, i: res.length - 1, res: res, score: res.reduce((s, r) => s + (r ? r.s : 0), 0), bonusOn: true, resumed: true, endNow: true });
+          startGame({ mode: 'daily', qs: qs, date: d, i: res.length - 1, res: res, score: res.reduce((s, r) => s + (r ? r.s : 0), 0), bonusOn: true, fx: p.fx, resumed: true, endNow: true });
           return;
         }
         const res = (p.res || []).slice(0, QN);
@@ -1251,7 +1315,7 @@ $('dPlay').onclick = async () => {
 };
 // Progression du quiz du jour gardée sur l'appareil, pour reprendre après un rechargement de page.
 function saveDailyProgress() {
-  store.set('wq-daily', { date: G.date, uid: uid, cur: G.i, res: G.res, score: G.score, bonusOn: !!G.bonusOn });
+  store.set('wq-daily', { date: G.date, uid: uid, cur: G.i, res: G.res, score: G.score, bonusOn: !!G.bonusOn, fx: G.fx || null });
 }
 // Reprise possible : même jour, même compte, progression connue ici, et encore dans le délai d'enregistrement.
 function dailyResumable(d, mine) {
@@ -1261,7 +1325,7 @@ function dailyResumable(d, mine) {
 function saveDaily(ok, marks, qids) {
   const ms = G.res.slice(0, QN).reduce((s, r) => s + (r ? r.t : QDUR), 0); // temps des 10 questions (départage), bonus non compris
   const res = { score: G.score, ok: ok, marks: marks, ms: ms, q: qids, at: firebase.database.ServerValue.TIMESTAMP };
-  if (G.bonusOn) res.bonus = Math.min(BONUS_MAX, G.bonus);
+  if (G.bonusOn) { res.bonus = Math.min(BONUS_MAX, G.bonus); if (WDFx.has(G.fx)) res.fx = G.fx; }
   db.ref('quizDaily/' + G.date + '/' + uid).update({
     res: res, score: G.score
   }).catch(e => { $('rSub').textContent += ' · score non enregistré (' + e.message + ')'; });
@@ -1298,10 +1362,10 @@ async function showBoard(which) {
     const rows = [];
     snap.forEach(c => { const v = c.val(); if (v && v.res) rows.push(Object.assign({ id: c.key }, v)); });
     rows.sort((a, b) => (b.res.bonus || 0) - (a.res.bonus || 0) || b.res.score - a.res.score || a.res.ms - b.res.ms); // le plus de bonus d'abord
-    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
+    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li data-uid="' + esc(r.id) + '"' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
       esc(r.name) + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.res.ok + '/10 · ' + marksEmoji(r.res.marks) + (r.res.bonus ? ' · ★ ' + r.res.bonus + ' bonus' : '') + '</small></span><span class="sc">' + fmtPts(r.res.score) + '</span></li>').join('')
       : '<li class="lb-empty">Personne n’a encore joué ce quiz.</li>';
-    fillAvatars($('bList'));
+    fillAvatars($('bList')); WDFx.fill($('bList'), db);
   } catch (e) { $('bList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
 }
 // Classement de la semaine (lundi → dimanche) : total des points de toutes les parties (solo, amis, quiz du jour).
@@ -1325,10 +1389,10 @@ async function showWeekBoard() {
     const rows = [];
     snap.forEach(c => { const v = c.val(); if (v && v.total) rows.push(Object.assign({ id: c.key }, v)); });
     rows.sort((a, b) => b.total - a.total || b.best - a.best);
-    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
+    $('bList').innerHTML = rows.length ? rows.map((r, i) => '<li data-uid="' + esc(r.id) + '"' + (r.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(r.id) +
       esc(r.name || 'Joueur') + (r.id === uid ? ' (toi)' : '') + '</strong><small>' + r.games + ' partie' + (r.games > 1 ? 's' : '') + ' · meilleur score ' + fmtPts(r.best) + '</small></span><span class="sc">' + fmtPts(r.total) + '</span></li>').join('')
       : '<li class="lb-empty">Personne n’a encore joué cette semaine. Lance une partie !</li>';
-    fillAvatars($('bList'));
+    fillAvatars($('bList')); WDFx.fill($('bList'), db);
   } catch (e) { $('bList').innerHTML = '<li class="lb-empty">Classement indisponible.</li>'; }
 }
 $('dBoard').onclick = () => showBoard('today');
@@ -1537,10 +1601,10 @@ function renderRoomRank() {
     const a = (p.a && p.a[G.g]) || {}, ok = Object.keys(a).filter(k => a[k].s > 0).length;
     const sub = !end ? ok + '/10' : end.alive.indexOf(p.id) >= 0 ? (end.alive.length === 1 ? '👑 Dernier en vie · ' : 'En vie · ') + ok + ' bonnes'
       : end.out[p.id] != null ? 'Éliminé à la question ' + (end.out[p.id] + 1) : 'N’a pas joué';
-    return '<li' + (p.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(p.id) + esc(p.name) + (p.id === uid ? ' (toi)' : '') +
+    return '<li data-uid="' + esc(p.id) + '"' + (p.id === uid ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span><strong>' + avTag(p.id) + esc(p.name) + (p.id === uid ? ' (toi)' : '') +
       '</strong><small>' + sub + '</small></span><span class="sc">' + fmtPts(p.sc) + '</span></li>';
   }).join('');
-  fillAvatars($('rRank'));
+  fillAvatars($('rRank')); WDFx.fill($('rRank'), db);
   const host = R.data.hostId === uid;
   $('rAgain').hidden = !host;
   $('rAgain').textContent = host ? 'Nouvelle partie' : 'Rejouer';
@@ -1589,7 +1653,7 @@ function renderThemes(d, host) {
   }
   sel.disabled = !S.premium;
   $('lThemeLock').hidden = !!S.premium;
-  if (!S.premium) $('lThemeLock').innerHTML = DIA + ' Choix du thème avec <a href="/?premium=voir">WikiDuel+</a>';
+  if (!S.premium) $('lThemeLock').innerHTML = DIA + ' Choix du thème avec <a href="/plus">WikiDuel+</a>';
 }
 $('lThemeSel').onchange = e => {
   if (!R || !R.data || R.data.hostId !== uid || !S.premium) return;

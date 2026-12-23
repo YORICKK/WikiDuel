@@ -513,15 +513,23 @@ async function initCounters() {
   await db.ref('counters').transaction(cur => (cur && cur.init) ? undefined : { course, quiz, init: true });
   logger.info('Compteur de parties initialisé', { course, quiz });
 }
+// Fonds animés (bannières) : un 10/10 au quiz débloque celui qui a été joué. Même liste que dans fx.js.
+const FX_IDS = ['arbre', 'flocon', 'triangle', 'julia', 'dragon', 'fougere', 'pi', 'veille', 'alphabets', 'hyperespace', 'vie', 'tournesol'];
+async function grantFx(uid, v) {
+  if (v.ok !== 10 || v.m || !FX_IDS.includes(v.fx)) return;
+  await db.ref('users/' + uid + '/fx/' + v.fx).transaction(t => t || Date.now());
+}
 exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
-  await countGame('quiz');
   const v = event.data.val() || {};
+  await grantFx(event.params.uid, v);
+  await countGame('quiz');
   await awardQuiz(event.params.uid, v.score, v.name);
 });
 exports.quizDailyXp = onValueCreated(Object.assign({ ref: '/quizDaily/{date}/{uid}/res' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
   const v = event.data.val() || {};
+  await grantFx(event.params.uid, v);
   await countGame('quiz');
   const name = (await db.ref('quizDaily/' + event.params.date + '/' + event.params.uid + '/name').once('value')).val();
   await awardQuiz(event.params.uid, v.score, name);
