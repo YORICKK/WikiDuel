@@ -712,17 +712,22 @@ function buildQuiz(seed, day, theme, opt) {
   while (order.length < QN) { const k = pick(again); if (again.length === 1 || k !== order[order.length - 1]) order.push(k); }
   order = order.slice(0, QN);
   const LIMIT = [10, 12, 14, 18, 22, 26, 32, 40, 55, 999]; // de plus en plus pointu
+  // Quatre dernières questions (et mort subite) : les plus connus du thème sont écartés (part du thème à sauter).
+  const SKIP = [0, 0, 0, 0, 0, 0, 0.15, 0.25, 0.35, 0.5], harder = !day || day >= LIMIT_SINCE;
   const used = (opt && opt.used) || new Set(), shift = (opt && opt.shift) || 0;
   const qs = order.map((cat, k) => {
     const all = items.filter(it => it.c === cat);
     const lim = LIMIT[Math.min(9, k + shift)];
-    let pool = all.filter(it => it.r < lim && !used.has(it.id));
+    const floor = harder ? Math.floor(SKIP[Math.min(9, k + shift)] * (Math.max(...all.map(it => it.r)) + 1)) : 0;
+    let pool = all.filter(it => it.r >= floor && it.r < lim && !used.has(it.id));
+    if (pool.length < 1 && floor) pool = all.filter(it => it.r < lim && !used.has(it.id));
     if (pool.length < 1) pool = all.filter(it => !used.has(it.id));
     if (pool.length < 1) pool = all; // mode infini : catégorie épuisée, on reprend tout
     const ans = pick(pool); used.add(ans.id);
     // Personnalités : mauvaises réponses du même domaine (science, foot, musique, groupes).
     const kin = (!day || day >= LIMIT_SINCE) ? all.filter(it => it.k === ans.k) : all;
-    const near = kin.filter(it => it.id !== ans.id && it.r < lim + 20);
+    const close = kin.filter(it => it.id !== ans.id && it.r < lim + 20), tough = close.filter(it => it.r >= floor);
+    const near = tough.length >= 3 ? tough : close;
     const others = shuffle((near.length >= 3 ? near : kin.filter(it => it.id !== ans.id)).slice()).slice(0, 3);
     const opts = shuffle([ans].concat(others));
     return { cat, ans, opts, good: opts.indexOf(ans) };
