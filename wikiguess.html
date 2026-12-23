@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0f9f8f">
 <title>WikiGuess : jeu de soirée façon Time’s Up avec Wikipédia, gratuit | WikiDuel</title>
-<meta name="description" content="Jeu de soirée en équipe : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner en 30 secondes. Manche 1 on décrit, manche 2 un seul mot, manche 3 on mime. Deux téléphones suffisent.">
+<meta name="description" content="Jeu de soirée en équipe : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner en 30 secondes. Manche 1 on décrit, manche 2 un seul mot, manche 3 on mime. Dès 4 joueurs, un seul téléphone suffit.">
 <link rel="canonical" href="https://wikiduel.ch/wikiguess">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -256,6 +256,8 @@ button.rv { cursor: pointer; }
 .pk, .word, .rv { box-shadow: 3px 3px 0 var(--drop); }
 .ptile.friends { border-top-color: var(--guess) !important; }
 .cv { border-color: var(--edge); box-shadow: 3px 3px 0 var(--drop); }
+.need { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.need span { padding: 6px 12px; border-radius: 99px; border: 2px solid var(--ink); font: 700 14px/1.2 var(--display); }
 </style>
 <script>
 // Remontée des erreurs (même système que WikiDuel).
@@ -284,12 +286,13 @@ button.rv { cursor: pointer; }
     <nav class="modes" aria-label="Choisir le jeu"><a href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
     <h1 class="logo">Wiki<span>Guess</span></h1>
     <p class="pitch">Choisissez des personnalités sur Wikipédia, puis faites-les deviner à votre équipe en 30&nbsp;secondes.</p>
+    <p class="need"><span>4 joueurs minimum</span><span>1 téléphone suffit</span></p>
     <div class="card">
       <span class="label">Comment on joue</span>
       <ol class="steps">
-        <li><div><b>Deux équipes</b><span>Rejoignez le salon avec vos téléphones. Les amis sans téléphone sont ajoutés par l’hôte.</span></div></li>
+        <li><div><b>Deux équipes</b><span>Au moins 2 joueurs par équipe. Rejoignez le salon avec vos téléphones, ou jouez tous sur un seul : l’hôte ajoute les autres.</span></div></li>
         <li><div><b>Chacun choisit 3 à 5 personnalités</b><span>Cherchées sur Wikipédia, gardées secrètes.</span></div></li>
-        <li><div><b>30 secondes chacun son tour</b><span>Celui qui fait deviner tient le téléphone de son équipe, les autres suivent le chrono sur l’autre téléphone.</span></div></li>
+        <li><div><b>30 secondes chacun son tour</b><span>Celui qui fait deviner tient le téléphone. S’il y en a un deuxième, les autres y suivent le chrono.</span></div></li>
         <li><div><b>Trois manches, la même liste</b><span>On décrit, puis un seul mot, puis on mime. En bonus : bruitages et dessin.</span></div></li>
       </ol>
     </div>
@@ -322,7 +325,7 @@ button.rv { cursor: pointer; }
         <input id="lGuest" class="field" maxlength="16" autocomplete="off" placeholder="Joueur sans téléphone" aria-label="Nom du joueur sans téléphone">
         <button class="btn ghost">Ajouter</button>
       </form>
-      <p class="hint">Pendant la partie, deux téléphones suffisent : celui de chaque équipe (<span id="phoneIc"></span>). Touche l’icône à côté d’un joueur pour le choisir.</p>
+      <p class="hint">Un seul téléphone ? Ajoute les autres joueurs ici et passez-vous le téléphone. À plusieurs, celui de chaque équipe porte l’icône <span id="phoneIc"></span> : touche-la à côté d’un joueur pour le changer.</p>
     </div>
     <div class="card" id="lOpts">
       <span class="label">Personnalités par joueur</span>
@@ -584,8 +587,13 @@ function captain(d, t) {
   if (c && p[c] && (p[c].team === t || d.status === 'play')) return c;
   const ms = teamOf(d, t).filter(m => !m.guest);
   const m = ms.find(x => x.online) || ms[0];
-  return m ? m.id : null;
+  if (m) return m.id;
+  // Aucun téléphone dans l'équipe : elle utilise celui de l'autre équipe (partie à un seul téléphone).
+  const all = members(d).filter(x => !x.guest), pool = all.filter(x => x.team).concat(all);
+  const o = (d.caps && p[d.caps[other(t)]] && d.caps[other(t)]) || (pool.find(x => x.online) || pool[0] || {}).id;
+  return o || null;
 }
+const onePhone = d => captain(d, 'a') === captain(d, 'b');
 function render() {
   const d = R && R.data;
   if (!d) { leaveRoom(); $('homeErr').textContent = 'Le salon a été fermé.'; return; }
@@ -627,7 +635,6 @@ function lobbyProblem(d) {
   for (const t of ['a', 'b']) {
     const list = teamOf(d, t);
     if (list.length < 2) return 'Il faut au moins 2 joueurs dans l’équipe ' + TEAMS[t] + '.';
-    if (!list.some(m => !m.guest)) return 'L’équipe ' + TEAMS[t] + ' a besoin d’un joueur avec un téléphone.';
   }
   return '';
 }
@@ -925,6 +932,7 @@ function flash(ok) {
 function renderPlay(d) {
   const g = d.game, t = g.turn, phk = arr(g.phases)[g.ph] || 'parler', P = PH[phk];
   const cap = captain(d, t.team), ctrl = cap === uid, capOn = !!(d.players && d.players[cap] && d.players[cap].online !== false);
+  const one = onePhone(d), paper = one && phk === 'dessin', rule = paper ? 'Dessine sur une feuille, ton équipe devine. Ni lettres ni chiffres.' : P.r;
   const log = arr(t.log), q = arr(t.q), deck = g.deck || {}, rest = arr(g.rest).length;
   $('gPhase').textContent = P.n; $('gPhName').textContent = P.t;
   $('sA').textContent = total(g, 'a'); $('sB').textContent = total(g, 'b');
@@ -933,7 +941,7 @@ function renderPlay(d) {
   S.lastN = t.n; S.lastLog = log.length;
   const foundNow = log.filter(e => e.ok).length;
   $('gLeft').textContent = t.state === 'phase' ? '' : plural(Math.max(0, rest - (t.state === 'run' ? foundNow : 0)), 'personnalité') + ' à deviner dans cette manche';
-  const key = [t.n, t.state, ctrl, q[0] || '', log.map(e => e.ok ? 1 : 0).join(''), capOn, g.ph].join('|');
+  const key = [t.n, t.state, ctrl, one, q[0] || '', log.map(e => e.ok ? 1 : 0).join(''), capOn, g.ph].join('|');
   if (key !== S.viewKey) {
     S.viewKey = key;
     const tm = TEAMS[t.team], cls = 't' + t.team;
@@ -942,15 +950,15 @@ function renderPlay(d) {
       const giverHere = t.giver === uid;
       h = '<div class="stage ' + cls + '"><span class="tpill ' + cls + '">Équipe ' + tm + '</span>' +
         '<h2>' + esc(t.gname || '?') + ' fait deviner</h2>' +
-        (ctrl ? '<p>' + (giverHere ? 'C’est toi ! ' : 'Donne ce téléphone à ' + esc(t.gname) + '. ') + 'Ton équipe suit le chrono sur l’autre téléphone.</p>'
+        (ctrl ? '<p>' + (giverHere ? 'C’est toi ! ' : 'Donne ce téléphone à ' + esc(t.gname) + '. ') + (one ? 'Ton équipe ne doit pas voir l’écran.' : 'Ton équipe suit le chrono sur l’autre téléphone.') + '</p>'
               : '<p>' + (giverHere ? 'C’est à toi ! Prends le téléphone de ton équipe.' : 'Préparez-vous…') + '</p>') +
-        '<div class="rule"><b>' + P.n + ' · ' + P.t + '</b>' + P.r + '</div>' +
+        '<div class="rule"><b>' + P.n + ' · ' + P.t + '</b>' + rule + '</div>' +
         (ctrl ? '<button type="button" class="btn go ' + cls + '" id="goBtn">C’est parti ! 30 s</button><button type="button" class="linkbtn" id="ogBtn">Quelqu’un d’autre fait deviner</button>' : takeover(d, t, capOn)) + '</div>';
     } else if (t.state === 'run') {
       const c = deck[q[0]] || { t: '…' };
       if (ctrl) {
         h = '<div class="stage"><div class="clock" id="gClock"><div class="bar"><i id="gBar"></i></div><b id="gT">30</b></div>' +
-          (phk === 'dessin'
+          (phk === 'dessin' && !paper
             ? '<div class="word slim"><span class="label">À dessiner</span><h2>' + esc(c.t) + '</h2></div><canvas class="cv" id="cv" width="800" height="600" aria-label="Zone de dessin"></canvas><button type="button" class="linkbtn" id="cvClear">Effacer le dessin</button>'
             : '<div class="word">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<h2>' + esc(c.t) + '</h2>' + (c.d ? '<small>' + esc(c.d) + '</small>' : '') + '</div>') +
           '<div class="acts2"><button type="button" class="btn pass" id="koBtn">Passer</button><button type="button" class="btn found" id="okBtn">Trouvé !</button></div>' +
@@ -975,7 +983,7 @@ function renderPlay(d) {
       const can = d.hostId === uid || captain(d, 'a') === uid || captain(d, 'b') === uid;
       h = '<div class="stage"><span class="label">' + prev.n + ' · ' + prev.t + '</span><h2>Manche terminée !</h2>' +
         '<p>Rouges <b>' + sa + '</b> · Bleus <b>' + sb + '</b></p>' +
-        '<div class="rule"><b>Ensuite : ' + nx.n + ' · ' + nx.t + '</b>' + nx.r + '<br>Les mêmes personnalités, mélangées. Les ' + (t.team === 'a' ? 'Rouges' : 'Bleus') + ' commencent.</div>' +
+        '<div class="rule"><b>Ensuite : ' + nx.n + ' · ' + nx.t + '</b>' + (nx === PH.dessin && onePhone(d) ? 'Dessine sur une feuille, ton équipe devine. Ni lettres ni chiffres.' : nx.r) + '<br>Les mêmes personnalités, mélangées. Les ' + (t.team === 'a' ? 'Rouges' : 'Bleus') + ' commencent.</div>' +
         (can ? '<button type="button" class="btn guess" id="nxBtn">Commencer : ' + nx.t + '</button>' : '<p class="hint">En attente de l’hôte…</p>') + '</div>';
     }
     $('gMain').innerHTML = h;

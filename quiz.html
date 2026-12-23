@@ -604,6 +604,8 @@ const INV_SINCE = '2026-11-26', INV_N = 4;
 // Pays sans capitale unique ou évidente (Vatican, Singapour, Luxembourg, Israël, Afrique du Sud) : pas de question de capitale.
 const CAP_SINCE = '2026-12-06';
 const CAPITAL = {"Turquie":"Ankara","France":"Paris","États-Unis":"Washington","Russie":"Moscou","Japon":"Tokyo","Italie":"Rome","Allemagne":"Berlin","Inde":"New Delhi","Finlande":"Helsinki","Mexique":"Mexico","Chine":"Pékin","Australie":"Canberra","Canada":"Ottawa","Espagne":"Madrid","Royaume-Uni":"Londres","Norvège":"Oslo","Égypte":"Le Caire","Pologne":"Varsovie","Ukraine":"Kiev","Suisse":"Berne","Brésil":"Brasilia","Albanie":"Tirana","Belgique":"Bruxelles","Chili":"Santiago","Grèce":"Athènes","Iran":"Téhéran","Pays-Bas":"Amsterdam","Algérie":"Alger","Autriche":"Vienne","Portugal":"Lisbonne","Argentine":"Buenos Aires","Suède":"Stockholm","Danemark":"Copenhague","Vietnam":"Hanoï","Colombie":"Bogota","Indonésie":"Jakarta","Afghanistan":"Kaboul","Azerbaïdjan":"Bakou","Bulgarie":"Sofia","Biélorussie":"Minsk","Hongrie":"Budapest","Pakistan":"Islamabad","Thaïlande":"Bangkok","Corée du Sud":"Séoul","Croatie":"Zagreb","Islande":"Reykjavik","Tchéquie":"Prague","Arménie":"Erevan","Estonie":"Tallinn","Lituanie":"Vilnius","Serbie":"Belgrade","Nouvelle-Zélande":"Wellington","Géorgie":"Tbilissi","Irak":"Bagdad","Arabie saoudite":"Riyad","Kazakhstan":"Astana","Bangladesh":"Dacca","Roumanie":"Bucarest","Nigeria":"Abuja","Éthiopie":"Addis-Abeba","Venezuela":"Caracas","Irlande":"Dublin","Bosnie-Herzégovine":"Sarajevo","Malaisie":"Kuala Lumpur","Slovaquie":"Bratislava","Kenya":"Nairobi","Syrie":"Damas","Lettonie":"Riga","Maroc":"Rabat","Soudan":"Khartoum","Philippines":"Manille","République démocratique du Congo":"Kinshasa","Libye":"Tripoli","Andorre":"Andorre-la-Vieille","Pérou":"Lima"}; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
+// Au plus une question de chaque groupe par partie, bonus compris (quiz du jour : à partir de cette date).
+const LIMIT_SINCE = '2026-12-25', LIMITED = [['fleuve', 'montagne'], ['jeuvideo']];
 const S = { clockOffset: 0, bank: null };
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -692,14 +694,26 @@ function buildQuiz(seed, day, theme, opt) {
   const rnd = rngFrom(seed), b = S.bank;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-  const keys = theme && b.cats[theme] ? [theme] : Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since);
+  const items = b.items.filter(it => !day || !it.since || day >= it.since);
+  const byTheme = theme && b.cats[theme];
+  let keys = byTheme ? [theme] : Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since), once = [];
+  if (!byTheme && (!day || day >= LIMIT_SINCE)) {
+    // Un seul thème gardé par groupe limité ; aucun s'il est déjà sorti dans cette partie.
+    const seen = new Set(b.items.filter(it => opt && opt.used && opt.used.has(it.id)).map(it => it.c));
+    LIMITED.forEach(g => {
+      const keep = pick(g), out = g.some(c => seen.has(c));
+      keys = keys.filter(k => !g.includes(k) || (k === keep && !out));
+      once.push(keep);
+    });
+  }
   let order = shuffle(keys.slice());
-  while (order.length < QN) { const k = pick(keys); if (keys.length === 1 || k !== order[order.length - 1]) order.push(k); }
+  const again = keys.filter(k => !once.includes(k)); // thèmes qui peuvent revenir pour compléter les 10 questions
+  while (order.length < QN) { const k = pick(again); if (again.length === 1 || k !== order[order.length - 1]) order.push(k); }
   order = order.slice(0, QN);
   const LIMIT = [10, 12, 14, 18, 22, 26, 32, 40, 55, 999]; // de plus en plus pointu
   const used = (opt && opt.used) || new Set(), shift = (opt && opt.shift) || 0;
   const qs = order.map((cat, k) => {
-    const all = b.items.filter(it => it.c === cat);
+    const all = items.filter(it => it.c === cat);
     const lim = LIMIT[Math.min(9, k + shift)];
     let pool = all.filter(it => it.r < lim && !used.has(it.id));
     if (pool.length < 1) pool = all.filter(it => !used.has(it.id));

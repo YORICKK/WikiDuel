@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const OUT = path.join(__dirname, '..', 'quiz-data'), IMG = path.join(OUT, 'img');
-const UA = { 'User-Agent': 'WikiDuelQuizBuilder/1.0 (https://wikiduel.ch)' };
+const UA = { 'User-Agent': process.env.QUIZ_UA || 'WikiDuelQuizBuilder/1.0 (https://wikiduel.ch)' };
 const WIDTH = 330;
 
 // Catégories : soit une requête Wikidata (les plus connus d'abord), soit une liste d'articles choisis.
@@ -179,6 +179,10 @@ async function describe(list) {
   return list.filter(x => !x.bad && x.thumb);
 }
 
+// tools/quiz-extra.json : éléments choisis et contrôlés à la main (films, et ajouts aux jeux vidéo et tableaux).
+// Films : jamais d'affiche ni d'image protégée, seulement des photos libres (objets, costumes, lieux) ou des films du domaine public.
+// « r » : rang de notoriété ; « since » : absents des quiz du jour d'avant cette date.
+// node tools/make-quiz.js extra         → n'ajoute que les éléments de quiz-extra.json qui manquent
 // node tools/make-quiz.js               → reconstruit toute la banque
 // node tools/make-quiz.js sport jeuvideo → ne (re)construit que ces catégories, le reste est gardé tel quel
 (async () => {
@@ -215,6 +219,19 @@ async function describe(list) {
   for (const key of Object.keys(cats)) {
     if (only.length && !only.includes(key)) continue; // catégories gardées : rang déjà calculé
     items.filter(i => i.c === key).sort((a, b) => b.r - a.r).forEach((it, k) => { it.r = k; });
+  }
+  cats.film = { name: 'Films', one: 'film', flag: false, since: '2026-12-25' };
+  const extra = JSON.parse(fs.readFileSync(path.join(__dirname, 'quiz-extra.json'), 'utf8')).filter(x => !only.length || only.includes('extra') || only.includes(x.c))
+    .map(x => Object.assign({ id: crypto.createHash('sha256').update(x.c + '|' + x.t).digest('hex').slice(0, 10) }, x)).filter(x => !items.some(i => i.id === x.id));
+  for (const x of await describe(extra.map(x => Object.assign(x, { title: x.t })))) {
+    const file = path.join(IMG, x.id + '.jpg');
+    if (!fs.existsSync(file)) {
+      const r = await fetch(x.thumb, { headers: UA });
+      if (!r.ok) { console.warn('  ✗ image ' + x.t + ' : HTTP ' + r.status); continue; }
+      fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+      await sleep(400);
+    }
+    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), since: x.since });
   }
   fs.writeFileSync(path.join(OUT, 'questions.json'), JSON.stringify({ v: 1, cats, items }));
   console.log('Total :', items.length, 'éléments');

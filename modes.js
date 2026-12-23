@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var GAMES = [
-    { href: '/wikiguess', name: 'WikiGuess', sub: 'Faites deviner des personnalités en équipe', badge: 'Nouveau' }
+    { href: '/wikiguess', name: 'WikiGuess', sub: 'En équipe, dès 4 joueurs et 1 téléphone', badge: 'Nouveau' }
   ];
   var nav = document.querySelector('nav.modes');
   if (!nav || nav.querySelector('.mm')) return;
