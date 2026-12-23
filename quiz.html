@@ -244,6 +244,7 @@ select.field:disabled { opacity: .6; }
 .qpic { display: block; width: min(100%, 300px); aspect-ratio: 4 / 3; margin: 2px auto 0; border-radius: 16px; overflow: hidden; border: 3px solid var(--line); background: var(--card); }
 .qpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .qpic.flag img { object-fit: contain; padding: 6%; }
+.faces .tile img, .faces .qpic img { object-position: 50% 12%; } /* portraits : la tête reste visible */
 .tile.word { aspect-ratio: auto; min-height: 72px; padding: 10px 12px; color: var(--ink); font: 800 16px/1.2 var(--display); text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .tile.word { padding: 10px 26px; }
 .tile.word .mark { top: 4px; right: 4px; width: 20px; height: 20px; font-size: 12px; }
@@ -719,8 +720,10 @@ function buildQuiz(seed, day, theme, opt) {
     if (pool.length < 1) pool = all.filter(it => !used.has(it.id));
     if (pool.length < 1) pool = all; // mode infini : catégorie épuisée, on reprend tout
     const ans = pick(pool); used.add(ans.id);
-    const near = all.filter(it => it.id !== ans.id && it.r < lim + 20);
-    const others = shuffle((near.length >= 3 ? near : all.filter(it => it.id !== ans.id)).slice()).slice(0, 3);
+    // Personnalités : mauvaises réponses du même domaine (science, foot, musique, groupes).
+    const kin = (!day || day >= LIMIT_SINCE) ? all.filter(it => it.k === ans.k) : all;
+    const near = kin.filter(it => it.id !== ans.id && it.r < lim + 20);
+    const others = shuffle((near.length >= 3 ? near : kin.filter(it => it.id !== ans.id)).slice()).slice(0, 3);
     const opts = shuffle([ans].concat(others));
     return { cat, ans, opts, good: opts.indexOf(ans) };
   });
@@ -1070,7 +1073,7 @@ function renderQuestion(i) {
   $('gTot').textContent = G.endless ? ' · ∞' : i >= QN ? ' · bonus' : '/' + QN;
   $('gCat').textContent = cat.name;
   $('gInfo').innerHTML = '';
-  $('game').classList.toggle('inv', !!(q.inv || q.cap));
+  $('game').classList.toggle('inv', !!(q.inv || q.cap)); $('game').classList.toggle('faces', q.cat === 'personne');
   if (q.cap) {
     // Un drapeau, quatre capitales
     $('gHint').textContent = 'Quelle est la capitale de ce pays ?';

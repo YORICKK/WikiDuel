@@ -44,7 +44,7 @@ const CATS = {
     'Un dimanche après-midi à l\'Île de la Grande Jatte', 'Bal du moulin de la Galette', 'La Laitière (Vermeer)', 'Les Nymphéas',
     'Le Sacre de Napoléon', 'La Dame à l\'hermine', 'Les Époux Arnolfini', 'Chasseurs dans la neige', 'La Tour de Babel (Bruegel)',
     'Composition en rouge, jaune, bleu et noir', 'Les Raboteurs de parquet' ] }, // « Le Pont japonais » retiré : son image Wikipédia est une photo, pas le tableau
-  personne: { name: 'Personnalités', one: 'personnalité', titles: [
+  personne: { name: 'Personnalités', one: 'personnalité ou groupe', titles: [
     'Albert Einstein', 'Marie Curie', 'Isaac Newton', 'Charles Darwin', 'Léonard de Vinci', 'Napoléon Ier', 'Jules César', 'Cléopâtre VII',
     'Abraham Lincoln', 'Winston Churchill', 'Charles de Gaulle', 'Nelson Mandela', 'Gandhi', 'Martin Luther King', 'Barack Obama',
     'Élisabeth II', 'Louis XIV', 'Victor Hugo', 'William Shakespeare', 'Molière', 'Wolfgang Amadeus Mozart', 'Ludwig van Beethoven',
@@ -73,6 +73,11 @@ const CATS = {
     'Voile (sport)', 'Tir à l\'arc', 'Polo', 'Pétanque', 'Bowling', 'Fléchettes', 'Lutte suisse' ] },
 };
 
+const KIND = {
+  science: ['Albert Einstein', 'Marie Curie', 'Isaac Newton', 'Charles Darwin', 'Thomas Edison', 'Nikola Tesla', 'Sigmund Freud', 'Galilée', 'Alfred Nobel'],
+  foot: ['Lionel Messi', 'Cristiano Ronaldo', 'Pelé', 'Zinédine Zidane'],
+  musique: ['Elvis Presley', 'Michael Jackson', 'Freddie Mercury', 'John Lennon', 'Bob Marley'],
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function getJSON(url, tries = 4) {
   for (let i = 0; ; i++) {
@@ -231,8 +236,11 @@ async function describe(list) {
       fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
       await sleep(400);
     }
-    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), since: x.since });
+    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), ...(x.k ? { k: x.k } : {}), since: x.since });
   }
+  // Domaine des personnalités : les mauvaises réponses sont prises dans le même domaine.
+  items.forEach(i => { if (i.c === 'personne' && !i.k) { const k = Object.keys(KIND).find(k => KIND[k].includes(i.l)); if (k) i.k = k; } });
+  cats.personne.one = CATS.personne.one;
   fs.writeFileSync(path.join(OUT, 'questions.json'), JSON.stringify({ v: 1, cats, items }));
   console.log('Total :', items.length, 'éléments');
 })();
