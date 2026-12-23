@@ -70,6 +70,7 @@ The server owns everything a player must not be able to forge. The rules in `dat
 - Market: `createAuction`, `bid`, `cancelAuction`.
 - Progress: `claimAchievements`.
 - Ghost races: `findGhost`, `startGhost`.
+- Ranked ghosts (created by players): `rgList`, `rgCreate`, `rgStart`, `rgDelete`.
 - Accounts: `setAvatar`, `deleteAccount`.
 - Payment: `createCheckout` (Stripe).
 - Admin: `adminStats`, `planDailyNow`. Both are restricted to `ADMIN_UIDS` signed in with Google.

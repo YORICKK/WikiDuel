@@ -851,6 +851,24 @@ exports.rgList = rgCall(async (req, uid) => {
   return { others, mine, pending, max: RG_MAX, elo: myElo };
 });
 
+// Cibles à ne pas retirer tout de suite : celles des fantômes classés présents et des 30 dernières parties du joueur.
+async function rgRecentTargets(uid) {
+  const [ghosts, hist] = await Promise.all([db.ref('rghosts').once('value'), db.ref('history/' + uid).orderByChild('at').limitToLast(30).once('value')]);
+  const set = new Set();
+  [ghosts, hist].forEach(s => s.forEach(c => { const t = (c.val() || {}).target; if (t) set.add(t); }));
+  return set;
+}
+// Parcours au hasard, jamais joué par ce joueur ; la cible est nouvelle aussi, sauf si la réserve est trop petite.
+function drawRgPair(pool, played, recent) {
+  const one = () => pool[Math.floor(Math.random() * pool.length)];
+  let start, target;
+  for (let i = 0; i < 100; i++) {
+    start = one(); target = one();
+    if (start !== target && !played.has(pairPrint(start, target)) && (i >= 50 || !recent.has(target))) break;
+  }
+  return { start, target };
+}
+
 // « Créer un fantôme classé » : le serveur tire un parcours inédit et lance une course pour le créateur.
 exports.rgCreate = rgCall(async (req, uid) => {
   const now = Date.now();
@@ -858,12 +876,7 @@ exports.rgCreate = rgCall(async (req, uid) => {
   if (pending) return { code: pending }; // une course de création déjà en cours : on la reprend
   if (list.length >= RG_MAX) throw new HttpsError('resource-exhausted', 'Tu as déjà ' + RG_MAX + ' fantômes classés en jeu.');
   const [pool, played, u] = await Promise.all([getPool(), playedPrints(uid), db.ref('users/' + uid).once('value').then(s => s.val() || {})]);
-  let start, target;
-  for (let i = 0; i < 50; i++) {
-    start = pool[Math.floor(Math.random() * pool.length)];
-    target = pool[Math.floor(Math.random() * pool.length)];
-    if (start !== target && !played.has(pairPrint(start, target))) break;
-  }
+  const { start, target } = drawRgPair(pool, played, await rgRecentTargets(uid));
   let code = null;
   for (let i = 0; i < 8 && !code; i++) {
     const c = makeCode();
@@ -879,6 +892,18 @@ exports.rgCreate = rgCall(async (req, uid) => {
   });
   logger.info('Création d’un fantôme classé', { code, uid });
   return { code };
+});
+
+// Supprimer un de ses fantômes classés. Une course déjà lancée contre lui va au bout et compte pour les deux joueurs.
+exports.rgDelete = rgCall(async (req, uid) => {
+  const id = String((req.data && req.data.id) || '');
+  if (!/^[-\w]{10,40}$/.test(id)) throw new HttpsError('invalid-argument', 'Fantôme inconnu.');
+  const owner = (await db.ref('rghosts/' + id + '/uid').once('value')).val();
+  if (!owner) return { ok: true }; // déjà battu, expiré ou supprimé
+  if (owner !== uid) throw new HttpsError('permission-denied', 'Ce fantôme n’est pas à toi.');
+  await db.ref('rghosts/' + id).remove();
+  logger.info('Fantôme classé supprimé par son créateur', { uid, fantome: id });
+  return { ok: true };
 });
 
 // Fin de la course de création : un chemin valide devient un fantôme classé.
@@ -962,7 +987,7 @@ async function rateRgRound(code, room, entries) {
   // Victoires du fantôme : compteur tenu par une transaction (plusieurs courses peuvent finir en même temps).
   let ghostWins = g.wins || 0, ghostGone = false;
   await db.ref('rghosts/' + g.id).transaction(cur => {
-    if (!cur) { ghostGone = true; return cur; } // déjà supprimé (battu entre-temps ou expiré)
+    if (!cur) { ghostGone = won; ghostWins = (g.wins || 0) + 1; return cur; } // déjà supprimé (battu entre-temps, expiré ou retiré par son créateur)
     if (won) { ghostGone = true; return null; }
     cur.wins = (cur.wins || 0) + 1; ghostWins = cur.wins;
     if (cur.wins >= RG_MAX_WINS) { ghostGone = true; return null; }

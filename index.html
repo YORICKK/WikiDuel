@@ -330,6 +330,7 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .rg-pages::-webkit-scrollbar { display: none; }
 .rg-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; gap: 10px; align-content: start; min-width: 0; padding: 2px 2px 8px; box-sizing: border-box; }
 .rg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rg-del { justify-self: end; min-height: 40px; margin: -4px -6px -8px 0; padding: 0 8px; border: 0; background: none; color: var(--muted); font: 700 13px var(--display); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rg-item { display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 2px solid color-mix(in srgb, var(--rg) 45%, var(--line)); }
 .rg-top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
 .rg-top > div { min-width: 0; }
@@ -1272,7 +1273,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
       <li><b>Bats le fantôme</b> (arrive avant lui) : il disparaît. Sinon, il gagne une victoire.</li>
       <li><b>Ton Elo et celui du créateur</b> sont en jeu. L’enjeu est affiché sur chaque fantôme.</li>
       <li><b>Parcours, temps et clics</b> restent secrets jusqu’au départ. Une seule tentative par fantôme.</li>
-      <li><b>Tes fantômes</b> : 3 au maximum, 7 jours chacun, retraite après 3 victoires.</li>
+      <li><b>Tes fantômes</b> : 3 au maximum, 7 jours chacun, retraite après 3 victoires. Tu peux en supprimer un quand tu veux.</li>
     </ul>
     <div class="rg-tabs" role="tablist" aria-label="Listes de fantômes">
       <span class="rg-ink" id="rgInk" aria-hidden="true"></span>
@@ -3705,7 +3706,8 @@ async function loadRg() {
       '<li class="rg-item mine"><div class="rg-top"><span class="rg-ic">' + IC('ghost') + '</span><div><b>' + esc(g.start) + ' → ' + esc(g.target) + '</b>' +
       rgWins(g.wins) + '</div>' + rgTime(g.expiresAt) + '</div>' +
       '<div class="rg-foot three"><span class="rg-box">' + fmt(g.time) + '<span>ton temps</span></span><span class="rg-box">' + g.clicks + '<span>clic' + (g.clicks > 1 ? 's' : '') + '</span></span>' +
-      '<span class="rg-box">' + (g.races || 0) + '<span>combat' + (g.races > 1 ? 's' : '') + '</span></span></div></li>');
+      '<span class="rg-box">' + (g.races || 0) + '<span>combat' + (g.races > 1 ? 's' : '') + '</span></span></div>' +
+      '<button type="button" class="rg-del" data-rgdel="' + esc(g.id) + '" aria-label="Supprimer le fantôme ' + esc(g.start) + ' → ' + esc(g.target) + '">Supprimer</button></li>');
     for (let i = d.mine.length; i < d.max; i++) {
       slots.push(i === d.mine.length
         ? '<li><button type="button" class="rg-slot new" id="rgCreate"><span class="plus" aria-hidden="true">+</span><span><b>' + (d.pending ? 'Reprendre ma course' : 'Créer un fantôme') + '</b><small>' + (d.pending ? 'Ta course de création est en cours' : 'Cours un parcours mystère, ta course devient ton fantôme') + '</small></span></button></li>'
@@ -3776,8 +3778,21 @@ $('rgOthers').addEventListener('click', async e => {
     loadRg();
   }
 });
+// Supprimer un de ses fantômes (le serveur vérifie qu'il est bien à nous).
+async function deleteRg(b) {
+  const g = ((S.rgData && S.rgData.mine) || []).find(x => x.id === b.dataset.rgdel);
+  if (!g || b.disabled) return;
+  if (!await askConfirm({ icon: 'ghost', title: 'Supprimer ce fantôme ?', ok: 'Supprimer', no: 'Garder',
+    text: g.start + ' → ' + g.target + '. Il quitte le jeu pour de bon et libère un emplacement. Ton Elo ne change pas, mais une course déjà lancée contre lui compte encore.' })) return;
+  b.disabled = true; b.textContent = 'Suppression…'; $('rgErr').textContent = '';
+  try { await rgFn('rgDelete')({ id: g.id }); toast('Fantôme supprimé'); }
+  catch (err) { $('rgErr').textContent = err.message || 'Suppression impossible.'; }
+  loadRg();
+}
 $('rgHelpBtn').onclick = () => { const h = $('rgHelp'); h.hidden = !h.hidden; $('rgHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 $('rgMine').addEventListener('click', async e => {
+  const del = e.target.closest('[data-rgdel]');
+  if (del) return deleteRg(del);
   const b = e.target.closest('#rgCreate'); if (!b || b.disabled) return;
   const name = await getName(); if (!name) return;
   b.disabled = true; $('rgErr').textContent = '';
