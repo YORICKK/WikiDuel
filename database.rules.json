@@ -187,6 +187,7 @@
         "status": { ".validate": "newData.val() === 'lobby' || newData.val() === 'pick' || newData.val() === 'play'" },
         "opts": {
           "per": { ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 5" },
+          "sec": { ".validate": "newData.val() === 30 || newData.val() === 45 || newData.val() === 60 || newData.val() === 75" },
           "sons": { ".validate": "newData.isBoolean()" },
           "dessin": { ".validate": "newData.isBoolean()" },
           "$other": { ".validate": false }

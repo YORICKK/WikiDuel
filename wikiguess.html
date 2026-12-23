@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0f9f8f">
 <title>WikiGuess : jeu de soirée façon Time’s Up avec Wikipédia, gratuit | WikiDuel</title>
-<meta name="description" content="Jeu de soirée en équipe : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner en 30 secondes. Manche 1 on décrit, manche 2 un seul mot, manche 3 on mime. Dès 4 joueurs, un seul téléphone suffit.">
+<meta name="description" content="Jeu de soirée en équipe : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner contre la montre. Manche 1 on décrit, manche 2 un seul mot, manche 3 on mime. Dès 4 joueurs, un seul téléphone suffit.">
 <link rel="canonical" href="https://wikiduel.ch/wikiguess">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@
   "name": "WikiGuess",
   "url": "https://wikiduel.ch/wikiguess",
   "image": "https://wikiduel.ch/og.png",
-  "description": "Jeu de soirée en équipe façon Time’s Up : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner en 30 secondes. On décrit, puis un seul mot, puis on mime.",
+  "description": "Jeu de soirée en équipe façon Time’s Up : chacun choisit des personnalités sur Wikipédia, puis on les fait deviner contre la montre. On décrit, puis un seul mot, puis on mime.",
   "inLanguage": "fr",
   "genre": ["Jeu de soirée", "Jeu d’équipe", "Culture générale"],
   "gamePlatform": ["Navigateur web", "Mobile"],
@@ -126,6 +126,8 @@ footer { text-align: center; font: 500 13px/1.6 var(--display); color: var(--mut
 .free { display: grid; gap: 6px; }
 .free li { font-weight: 600; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+.seg.four button { padding: 0 2px; font-size: 15px; white-space: nowrap; }
 .seg button, .tog { min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font: 800 16px var(--display); cursor: pointer; }
 .seg button.on, .tog.on { background: var(--guess); border-color: var(--guess); color: #fff; }
 .seg button:disabled, .tog:disabled { cursor: default; }
@@ -285,14 +287,14 @@ button.rv { cursor: pointer; }
   <div class="wrap">
     <nav class="modes" aria-label="Choisir le jeu"><a href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
     <h1 class="logo">Wiki<span>Guess</span></h1>
-    <p class="pitch">Choisissez des personnalités sur Wikipédia, puis faites-les deviner à votre équipe en 30&nbsp;secondes.</p>
+    <p class="pitch">Choisissez des personnalités sur Wikipédia, puis faites-les deviner à votre équipe contre la montre.</p>
     <p class="need"><span>4 joueurs minimum</span><span>1 téléphone suffit</span></p>
     <div class="card">
       <span class="label">Comment on joue</span>
       <ol class="steps">
         <li><div><b>Deux équipes</b><span>Au moins 2 joueurs par équipe. Rejoignez le salon avec vos téléphones, ou jouez tous sur un seul : l’hôte ajoute les autres.</span></div></li>
         <li><div><b>Chacun choisit 3 à 5 personnalités</b><span>Cherchées sur Wikipédia, gardées secrètes.</span></div></li>
-        <li><div><b>30 secondes chacun son tour</b><span>Celui qui fait deviner tient le téléphone. S’il y en a un deuxième, les autres y suivent le chrono.</span></div></li>
+        <li><div><b>Contre la montre, chacun son tour</b><span>30 s, 45 s, 1 min ou 1 min 15 : l’hôte choisit. Celui qui fait deviner tient le téléphone. S’il y en a un deuxième, les autres y suivent le chrono.</span></div></li>
         <li><div><b>Trois manches, la même liste</b><span>On décrit, puis un seul mot, puis on mime. En bonus : bruitages et dessin.</span></div></li>
       </ol>
     </div>
@@ -330,6 +332,8 @@ button.rv { cursor: pointer; }
     <div class="card" id="lOpts">
       <span class="label">Personnalités par joueur</span>
       <div class="seg" id="lPer"><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div>
+      <span class="label">Temps par tour</span>
+      <div class="seg four" id="lSec"><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button><button type="button" data-v="60">1 min</button><button type="button" data-v="75">1 min 15</button></div>
       <span class="label">Manches</span>
       <ul class="phases"><li><b>1 · Décris</b> : tout est permis sauf le nom</li><li><b>2 · Un seul mot</b></li><li><b>3 · Mime</b></li></ul>
       <span class="label">Manches bonus</span>
@@ -402,7 +406,10 @@ const $ = id => document.getElementById(id);
 const IC = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="/icons.svg#' + n + '"></use></svg>';
 const PHONE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>';
 const SWAP = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>';
-const TURN_MS = 30000;
+// Temps d'un tour, choisi par l'hôte dans le salon (mêmes valeurs dans database.rules.json) ; 30 s par défaut.
+const TURN_SECS = [30, 45, 60, 75];
+const secOf = d => { const s = +((d && d.opts) || {}).sec; return TURN_SECS.includes(s) ? s : 30; };
+const secTxt = s => s < 60 ? s + ' s' : '1 min' + (s > 60 ? ' ' + (s - 60) : '');
 const TEAMS = { a: 'Rouge', b: 'Bleue' };
 const PH = {
   parler: { n: 'Manche 1', t: 'Décris', r: 'Décris la personnalité comme tu veux, sans dire son nom ni un morceau de son nom.' },
@@ -625,6 +632,7 @@ function renderLobby(d) {
   $('lHost').hidden = !host;
   const o = d.opts || {};
   [...$('lPer').children].forEach(b => { const on = +b.dataset.v === (o.per || 4); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = !host; });
+  [...$('lSec').children].forEach(b => { const on = +b.dataset.v === secOf(d); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = !host; });
   [['oSons', o.sons], ['oDessin', o.dessin]].forEach(([id, v]) => { $(id).classList.toggle('on', !!v); $(id).setAttribute('aria-pressed', !!v); $(id).disabled = !host; $(id).textContent = (v ? '✓ ' : '') + (id === 'oSons' ? 'Bruitages' : 'Dessin'); });
   const pb = lobbyProblem(d);
   $('lHint').textContent = pb || (free.length ? free.map(m => m.name).join(', ') + (free.length > 1 ? ' regarderont' : ' regardera') + ' sans jouer.' : '');
@@ -665,6 +673,7 @@ $('lGuestForm').onsubmit = e => {
   R.ref.child('guests').push({ name: n, team: a <= b ? 'a' : 'b', at: firebase.database.ServerValue.TIMESTAMP }).then(() => { $('lGuest').value = ''; $('lGuest').focus(); });
 };
 $('lPer').onclick = e => { const b = e.target.closest('button[data-v]'); if (b && !b.disabled) R.ref.child('opts/per').set(+b.dataset.v); };
+$('lSec').onclick = e => { const b = e.target.closest('button[data-v]'); if (b && !b.disabled) R.ref.child('opts/sec').set(+b.dataset.v).catch(e => toast(e.message)); };
 $('oSons').onclick = () => R.ref.child('opts/sons').set(!(R.data.opts || {}).sons);
 $('oDessin').onclick = () => R.ref.child('opts/dessin').set(!(R.data.opts || {}).dessin);
 $('lStart').onclick = () => { if (!lobbyProblem(R.data)) R.ref.update({ status: 'pick', cards: null, game: null }); };
@@ -880,7 +889,7 @@ const arr = v => Array.isArray(v) ? v.filter(x => x != null) : v ? Object.values
 const total = (g, t) => arr((g.sc || {})[t]).reduce((s, n) => s + (+n || 0), 0);
 function startTurn(n) {
   gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'ready') return;
-    t.state = 'run'; t.endsAt = serverNow() + TURN_MS; t.q = shuffle(arr(g.rest)); t.log = null; g.draw = null; return g; });
+    t.state = 'run'; t.ms = secOf(R.data) * 1000; t.endsAt = serverNow() + t.ms; t.q = shuffle(arr(g.rest)); t.log = null; g.draw = null; return g; });
 }
 function mark(n, ok) {
   gameTx(g => { const t = g.turn; if (t.n !== n || t.state !== 'run') return;
@@ -953,11 +962,11 @@ function renderPlay(d) {
         (ctrl ? '<p>' + (giverHere ? 'C’est toi ! ' : 'Donne ce téléphone à ' + esc(t.gname) + '. ') + (one ? 'Ton équipe ne doit pas voir l’écran.' : 'Ton équipe suit le chrono sur l’autre téléphone.') + '</p>'
               : '<p>' + (giverHere ? 'C’est à toi ! Prends le téléphone de ton équipe.' : 'Préparez-vous…') + '</p>') +
         '<div class="rule"><b>' + P.n + ' · ' + P.t + '</b>' + rule + '</div>' +
-        (ctrl ? '<button type="button" class="btn go ' + cls + '" id="goBtn">C’est parti ! 30 s</button><button type="button" class="linkbtn" id="ogBtn">Quelqu’un d’autre fait deviner</button>' : takeover(d, t, capOn)) + '</div>';
+        (ctrl ? '<button type="button" class="btn go ' + cls + '" id="goBtn">C’est parti ! ' + secTxt(secOf(d)) + '</button><button type="button" class="linkbtn" id="ogBtn">Quelqu’un d’autre fait deviner</button>' : takeover(d, t, capOn)) + '</div>';
     } else if (t.state === 'run') {
       const c = deck[q[0]] || { t: '…' };
       if (ctrl) {
-        h = '<div class="stage"><div class="clock" id="gClock"><div class="bar"><i id="gBar"></i></div><b id="gT">30</b></div>' +
+        h = '<div class="stage"><div class="clock" id="gClock"><div class="bar"><i id="gBar"></i></div><b id="gT">' + secOf(d) + '</b></div>' +
           (phk === 'dessin' && !paper
             ? '<div class="word slim"><span class="label">À dessiner</span><h2>' + esc(c.t) + '</h2></div><canvas class="cv" id="cv" width="800" height="600" aria-label="Zone de dessin"></canvas><button type="button" class="linkbtn" id="cvClear">Effacer le dessin</button>'
             : '<div class="word">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<h2>' + esc(c.t) + '</h2>' + (c.d ? '<small>' + esc(c.d) + '</small>' : '') + '</div>') +
@@ -965,7 +974,7 @@ function renderPlay(d) {
           '<p class="hint">' + plural(foundNow, 'trouvée') + ' ce tour-ci</p></div>';
       } else {
         h = '<div class="stage"><span class="tpill ' + cls + '">Équipe ' + tm + ' · ' + esc(t.gname || '') + '</span>' +
-          '<div class="big" id="gClock"><span class="t" id="gT">30</span><div class="bar"><i id="gBar"></i></div></div>' +
+          '<div class="big" id="gClock"><span class="t" id="gT">' + secOf(d) + '</span><div class="bar"><i id="gBar"></i></div></div>' +
           (phk === 'dessin' ? '<canvas class="cv" id="cvView" width="800" height="600" aria-label="Dessin en cours"></canvas>' : '') +
           '<p class="cnt">' + plural(foundNow, 'trouvée') + '</p>' + takeover(d, t, capOn) + '</div>';
       }
@@ -1050,7 +1059,7 @@ function tick() {
   const left = Math.max(0, t.endsAt - serverNow()), sec = Math.ceil(left / 1000);
   const el = $('gT'), bar = $('gBar'), clock = $('gClock');
   if (el && el.textContent !== String(sec)) { el.textContent = sec; if (sec <= 5 && sec > 0) beep(660, 90, .08); }
-  if (bar) bar.style.transform = 'scaleX(' + (left / TURN_MS) + ')';
+  if (bar) bar.style.transform = 'scaleX(' + Math.min(1, left / (t.ms || 30000)) + ')';
   if (clock) clock.classList.toggle('urgent', left <= 5000);
   if (left === 0 && S.endedN !== t.n && (captain(d, t.team) === uid || serverNow() > t.endsAt + 4000)) {
     S.endedN = t.n; beep(330, 600, .15); buzz([200, 80, 200]); endTurn(t.n);
