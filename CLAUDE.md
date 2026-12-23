@@ -41,6 +41,7 @@ Hosting serves the repository root as is (`"public": "."`). `firebase.json` excl
 - `refonte.css`: the common visual style (the "carnet d'explorateur" design). It is loaded after each page's own CSS and overrides it.
 - `modes.js`: the "+" menu of other games in the top bar. To add a game to that menu, add an entry to `GAMES`.
 - `reminder.js`: the opt-in for the 18:00 daily push reminder (`WDRemind`).
+- `demain.js`: the "come back tomorrow" card on the end screens (`WDDemain`): day streak, next gift, countdown, one main button. Its `GIFTS` are copied by hand from `STREAK_GIFTS` in `functions/index.js`, so keep the two in sync.
 - `fx.js`: the animated backgrounds (`WDFx`), shown full screen after a 10/10 in the quiz and used as profile banners. The server grants them (`users/<uid>/fx`), and the player picks one (`users/<uid>/banner`). Its `LIST` ids are copied by hand into `FX_IDS` in `functions/index.js`, so keep the two in sync.
 - `sw.js`: the service worker. It does no caching, only an offline page and push notifications.
 - `firebase-config.js`: the public Firebase config.

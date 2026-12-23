@@ -258,13 +258,6 @@ select.field:disabled { opacity: .6; }
 .info small { display: block; font: 500 11px/1.4 var(--mono); margin-top: 4px; opacity: .8; }
 .streak { color: #e8590c; font: 800 15px var(--display); }
 .streak[hidden] { display: none; }
-.big-streak { margin: 0; text-align: center; font-size: 17px; }
-.next-race { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--card); border: 2px solid #ff5a36; color: var(--ink); text-decoration: none; }
-.next-race[hidden] { display: none; }
-.next-race .nr-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,90,54,.14); color: #ff5a36; }
-.next-race .nr-ic .ic { width: 24px; height: 24px; margin: 0; }
-.next-race b { display: block; font: 800 17px/1.2 var(--display); }
-.next-race small { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .live { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .live span { font: 700 12px var(--display); padding: 3px 8px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); }
 .live span.done { border-color: var(--quiz); }
@@ -542,8 +535,7 @@ button.bn-pic { cursor: pointer; }
     </div>
     <div class="r-fx" id="rFx" hidden></div>
     <ul class="lb" id="rRank" hidden></ul>
-    <p class="streak big-streak" id="rStreak" hidden></p>
-    <a class="next-race" id="rRace" href="/" hidden><span class="nr-ic"><svg class="ic" aria-hidden="true"><use href="/icons.svg#calendar"></use></svg></span><span><b>Et le défi de la course ?</b><small>Un parcours mystère sur Wikipédia, une seule tentative. Il compte aussi pour ta série.</small></span></a>
+    <div class="dm" id="rDemain" hidden></div>
     <div class="stack">
       <button class="btn quiz" id="rShare">Partager mon score</button>
       <div class="r-acts">
@@ -589,6 +581,7 @@ button.bn-pic { cursor: pointer; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="/reminder.js"></script>
+<script src="/demain.js"></script>
 <script src="/fx.js"></script>
 <script>
 'use strict';
@@ -1222,20 +1215,42 @@ function showResults() {
   $('rCredits').innerHTML = g.qs.slice(0, g.played || g.n || QN).map(q => '<li>' + esc(q.ans.l) + ' : ' + crHtml(q.ans) + '</li>').join('');
   if (g.mode === 'friends') renderRoomRank();
   renderFxCard();
-  $('rStreak').hidden = true; $('rRace').hidden = true;
-  if (g.mode === 'daily') afterDaily(g);
+  WDDemain.hide($('rDemain')); mainBtn(false);
+  if (g.mode !== 'friends') renderDemain(g);
 }
-// Après le quiz du jour : série à jour (le serveur la compte quelques secondes après), défi de la course, rappel.
-async function afterDaily(g) {
-  await new Promise(r => setTimeout(r, 2500));
-  if (G !== g) return;
-  await loadStreak();
-  if (S.streak) { $('rStreak').innerHTML = streakLine(); $('rStreak').hidden = false; }
+// Un seul bouton plein à l'écran : celui de la carte « reviens demain » s'il y en a un, sinon « Partager ».
+function mainBtn(card) {
+  $('rShare').classList.toggle('quiz', !card); $('rShare').classList.toggle('ghost', card); $('rAgain').classList.toggle('ghost', card);
+}
+// Fin du quiz du jour ou d'une partie solo : série, prochain cadeau, défi qui reste à jouer, rappel.
+async function renderDemain(g) {
+  const d = zurichDate(serverNow()), mine = S.dailyMine, daily = g.mode === 'daily';
+  const quiz = daily || !!(mine && mine.startedAt && (mine.res || !dailyResumable(d, mine)));
+  let race = true;
   try {
-    const run = (await db.ref('dailyRuns/' + g.date + '/' + uid).once('value')).val();
-    $('rRace').hidden = !!(run && (run.finishedAt || run.gaveUp));
+    const run = (await db.ref('dailyRuns/' + d + '/' + uid).once('value')).val();
+    race = !!(run && (run.finishedAt || run.gaveUp));
   } catch (e) {}
-  if (G === g && !$('results').hidden && S.remindAsked !== g.date) { S.remindAsked = g.date; if (WDRemind.maybeAsk(S.streak || 0)) renderRemindBtn(); }
+  const draw = pending => {
+    if (G !== g || $('results').hidden) return false;
+    mainBtn(WDDemain.render($('rDemain'), { streak: S.streak, today: S.streakToday, pending: pending, race: race, quiz: quiz, here: 'quiz', now: serverNow(), onPlay: playNext }));
+    return true;
+  };
+  if (!daily || S.streakToday) { draw(false); return; }
+  // Le serveur compte la journée quelques secondes après l'enregistrement du quiz.
+  draw(true);
+  for (let i = 0; i < 4 && !S.streakToday; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    if (G !== g) return;
+    await loadStreak();
+  }
+  draw(!S.streakToday);
+}
+async function playNext(what) {
+  if (what === 'race') { location.href = '/'; return; }
+  leaveRoom(); G = null; show('home');
+  await loadDaily();
+  if (!$('dPlay').hidden) $('dPlay').click();
 }
 $('rHome').onclick = () => { leaveRoom(); G = null; show('home'); loadDaily(); };
 $('rAgain').onclick = () => startSolo();

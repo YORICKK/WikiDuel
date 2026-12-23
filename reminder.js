@@ -1,6 +1,6 @@
 ﻿// Rappel des défis du jour (notifications), partagé par la course (index.html) et le quiz (quiz.html).
-// Proposé seulement après avoir joué un défi du jour ; envoyé à 18 h si on n'a pas encore joué (voir jobDailyReminder dans functions/index.js).
-// WDRemind.init({ db: () => db, uid: () => uid, store, accent: 'var(--flag)' }) puis WDRemind.maybeAsk() / toggle().
+// Proposé sur l'écran de fin (demain.js) et dans le menu ; envoyé à 18 h si on n'a pas encore joué (voir jobDailyReminder dans functions/index.js).
+// WDRemind.init({ db: () => db, uid: () => uid, store, accent: 'var(--flag)' }) puis WDRemind.toggle().
 'use strict';
 window.WDRemind = (function () {
   const VAPID_PUBLIC = 'BJy6n4uraZoMR59gu3TDVYiHxa-PAtcEvqK17PPo0Mp0F24JvkN_7YAiJ8P-FSReOrIksnjCQ6B4JDIFycgPITo';
@@ -8,6 +8,7 @@ window.WDRemind = (function () {
   let D = null, sheet = null;
 
   const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const on = () => !!(D && D.store.get('wd-remind')) && 'Notification' in window && Notification.permission === 'granted';
   const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
   const swReady = () => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
@@ -73,16 +74,10 @@ window.WDRemind = (function () {
   return {
     init(deps) { D = deps; },
     supported, on, enable, disable,
-    // Après un défi du jour : proposer le rappel (une fois ; pas avant 14 jours après un refus).
-    maybeAsk(streak) {
-      if (!D || !supported() || on() || Notification.permission === 'denied') return false;
-      if (Date.now() - (+D.store.get('wd-remind-no') || 0) < ASK_AGAIN) return false;
-      const keep = streak > 0 ? 'Garde ta série de ' + streak + ' jour' + (streak > 1 ? 's' : '') + ' 🔥 : ' : '';
-      msg('🔔', 'On te le rappelle demain ?', keep + 'un nouveau défi et un nouveau quiz sortent chaque jour à minuit. Si tu n’as pas encore joué, on te fait signe à 18 h. Une seule notification par jour, au plus.',
-        '<button type="button" class="wdr-yes">Oui, préviens-moi</button><button type="button" class="wdr-no">Non merci</button>');
-      sheet.querySelector('.wdr-yes').onclick = () => accept();
-      sheet.querySelector('.wdr-no').onclick = () => { D.store.set('wd-remind-no', Date.now()); close(); };
-      return true;
+    // Le rappel peut être proposé : pas encore activé ni bloqué (sur iPhone, toggle() explique comment installer l'appli).
+    askable() {
+      if (!D || on()) return false;
+      return supported() ? Notification.permission !== 'denied' : isIos();
     },
     // Autre occasion de proposer les notifications (ex. combats des fantômes classés). force : bouton touché exprès.
     askFor(o, force) {
@@ -97,8 +92,7 @@ window.WDRemind = (function () {
     async toggle() {
       if (on()) { await disable(); return '🔕 Rappel arrêté'; }
       if (!supported()) {
-        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        done('📱', 'Rappel indisponible ici', ios ? 'Sur iPhone, installe d’abord WikiDuel : touche Partager, puis « Sur l’écran d’accueil », et active le rappel depuis l’appli.' : 'Ton navigateur ne gère pas les notifications.');
+        done('📱', 'Rappel indisponible ici', isIos() ? 'Sur iPhone, installe d’abord WikiDuel : touche Partager, puis « Sur l’écran d’accueil », et active le rappel depuis l’appli.' : 'Ton navigateur ne gère pas les notifications.');
         return '';
       }
       await accept(); return '';

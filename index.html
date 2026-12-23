@@ -1473,6 +1473,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
     <ol class="podium" id="podium"></ol>
     <p class="wait" id="rateMsg" hidden></p>
     <p class="challenge-res" id="challengeRes" hidden></p>
+    <div class="dm" id="demain" hidden></div>
     <div class="next-box" id="nextBox" hidden></div>
     <div class="share-box" id="shareBox" hidden>
       <a id="shareWa" class="btn wa" href="#" target="_blank" rel="noopener">
@@ -1542,6 +1543,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="/reminder.js"></script>
+<script src="/demain.js"></script>
 <script src="/fx.js"></script>
 <script>
 'use strict';
@@ -1886,13 +1888,6 @@ WDRemind.init({ db: () => db, uid: () => uid, store: store, accent: 'var(--flag)
 function renderRemindBtn() { $('remindTxt').textContent = WDRemind.on() ? 'Arrêter le rappel de 18 h' : 'Rappel des défis à 18 h'; }
 renderRemindBtn();
 $('remindBtn').onclick = async () => { closeAccMenu(); const t = await WDRemind.toggle(); renderRemindBtn(); if (t) toast(t); };
-// Après le défi du jour : une proposition au plus par jour (reminder.js espace aussi après un refus).
-function askRemind() {
-  const day = zurichDate(serverNow());
-  if (S.remindAsked === day || $('results').hidden) return;
-  S.remindAsked = day;
-  setTimeout(() => { if (!$('results').hidden && WDRemind.maybeAsk(S.streak || 0)) renderRemindBtn(); }, 1800);
-}
 
 /* ---------- Première course : conseils, mesure, prochaine étape ---------- */
 // Conseils sous la barre pendant la toute première course de l'appareil (n'importe quel mode).
@@ -1943,27 +1938,30 @@ function trackFirstEnd(room) {
   const s = Math.max(0, Math.round(((me.finishedAt || serverNow()) - room.startedAt) / 1000));
   firstRef().set({ c: Math.max(0, me.clicks || 0), s: Math.min(86400, s), end: me.finishedAt ? 'ok' : me.gaveUp ? 'abandon' : 'fin' }).catch(() => {});
 }
-// Écran de résultats : la suite logique (quiz du jour après le défi ; défi du jour après la première course).
-function nextCard(cls, icon, title, text, btn) {
-  return '<span class="nx-ic">' + IC(icon) + '</span><b>' + title + '</b><p>' + text + '</p>' + btn;
-}
+// Écran de résultats : la suite logique. Première course ratée : un autre parcours facile.
+// Sinon, en solo : carte « reviens demain » (série, prochain cadeau, défi ou quiz du jour qui reste à jouer).
 function renderNextStep(room) {
-  const box = $('nextBox'); let html = '', cls = '';
-  const d = S.daily, dailyDone = d && d.run && (d.run.finishedAt || d.run.gaveUp);
-  if (S.solo && S.solo.daily) {
-    if (!S.quizDone) { cls = 'quiz'; html = nextCard(cls, 'image', 'Encore 2 minutes ?', 'Le quiz du jour t’attend : 10 photos, 10 secondes chacune. Il compte aussi pour ta série.', '<a class="btn" href="/quiz">Jouer le quiz du jour</a>'); }
-  } else if (S.solo && S.firstDone) {
-    if (S.firstDone.ok && d && !dailyDone && !(S.dailyResult && S.dailyResult.key === d.key))
-      html = nextCard('', 'calendar', 'Prochaine étape : le défi du jour', 'Le même parcours mystère pour tout le monde, une seule tentative. Compare ton temps aux autres !', '<button type="button" class="btn" data-next="daily">Jouer le défi du jour</button>');
-    else if (!S.firstDone.ok)
-      html = nextCard('', 'dice', 'Pas grave !', 'La première est la plus dure. Essaie un autre parcours facile : en 2 clics, c’est faisable.', '<button type="button" class="btn" data-next="easy">Un autre parcours facile</button>');
+  const box = $('nextBox'), solo = !!S.solo && !room.ranked, failed = solo && !S.solo.daily && S.firstDone && !S.firstDone.ok;
+  box.innerHTML = failed ? '<span class="nx-ic">' + IC('dice') + '</span><b>Pas grave !</b><p>La première est la plus dure. Essaie un autre parcours facile : en 2 clics, c’est faisable.</p><button type="button" class="btn" data-next="easy">Un autre parcours facile</button>' : '';
+  box.hidden = !failed;
+  let main = failed;
+  if (!solo || failed) WDDemain.hide($('demain'));
+  else {
+    const d = S.daily, dr = S.dailyResult, sent = !!(d && dr && dr.key === d.key);
+    main = WDDemain.render($('demain'), {
+      streak: S.streak, today: S.streakToday, pending: !!S.solo.daily && !S.streakToday && !!dr && dr.state !== 'error' && dr.state !== 'bad',
+      race: !d || !!S.solo.daily || sent || !!(d.run && (d.run.finishedAt || d.run.gaveUp)), quiz: !!S.quizDone, here: 'race', now: serverNow(),
+      onPlay: async what => {
+        if (what === 'quiz') { location.href = '/quiz'; return; }
+        S.firstDone = null; await leave(); $('dPlay').click();
+      }
+    });
   }
-  box.className = 'next-box' + (cls ? ' ' + cls : '');
-  box.innerHTML = html; box.hidden = !html;
+  // Un seul bouton plein : celui de la carte quand il y en a un.
+  $('againBtn').classList.toggle('ghost', main);
 }
 $('nextBox').addEventListener('click', async e => {
   const b = e.target.closest('[data-next]'); if (!b) return;
-  if (b.dataset.next === 'daily') { S.firstDone = null; await leave(); $('dPlay').click(); return; }
   if (b.dataset.next === 'easy') {
     const last = S.firstDone && S.firstDone.start, pool = EASY.filter(p => p[0] !== last);
     const pair = pool[Math.floor(Math.random() * pool.length)];
@@ -3366,7 +3364,7 @@ function finishDaily(r) {
   if (r.me.finishedAt) upd.finishedAt = NOW(); else upd.gaveUp = true;
   S.dailyResult = { key: r.daily, state: r.me.finishedAt ? 'wait' : 'gaveup' };
   ref.update(upd).then(() => {
-    if (!r.me.finishedAt) { setTimeout(async () => { await loadStreak(r.daily); askRemind(); }, 2500); return; }
+    if (!r.me.finishedAt) { setTimeout(async () => { await loadStreak(r.daily); if (S.solo && S.solo.daily === r.daily && !$('results').hidden) renderResults(); }, 2500); return; }
     const sRef = db.ref('dailyScores/' + r.daily + '/' + uid);
     const off = setTimeout(() => sRef.off(), 60000);
     sRef.on('value', async s => {
@@ -3379,7 +3377,6 @@ function finishDaily(r) {
         await loadStreak(r.daily);
       }
       if (S.solo && S.solo.daily === r.daily && !$('results').hidden) renderResults();
-      askRemind();
     });
   }).catch(e => { S.dailyResult = { key: r.daily, state: 'error', error: e.code || e.message }; if (!$('results').hidden) renderResults(); });
 }
@@ -4417,8 +4414,7 @@ function renderChallengeResult(room) {
     box.hidden = false;
     box.className = 'challenge-res' + (dr.state === 'ok' ? ' won' : dr.state === 'bad' || dr.state === 'error' ? ' lost' : '');
     box.innerHTML = dr.state === 'gaveup' ? 'Abandon enregistré. Nouveau défi demain à minuit !'
-      : dr.state === 'ok' ? 'Temps officiel <b>' + fmtC(dr.score.time) + '</b>' + (dr.rank ? ' · <b>' + ordinal(dr.rank) + '</b> sur ' + dr.total : '') + ' au classement du jour.' +
-        (S.streak > 1 ? '<br>' + IC('flame', 'fire') + ' ' + S.streak + ' jours d’affilée' : '')
+      : dr.state === 'ok' ? 'Temps officiel <b>' + fmtC(dr.score.time) + '</b>' + (dr.rank ? ' · <b>' + ordinal(dr.rank) + '</b> sur ' + dr.total : '') + ' au classement du jour.'
       : dr.state === 'bad' ? 'Chemin refusé : ' + esc(dr.score.reason || 'invalide') + '.'
       : dr.state === 'error' ? 'Résultat non enregistré (' + esc(dr.error) + ').'
       : 'Vérification de ton chemin et calcul du temps officiel…';
