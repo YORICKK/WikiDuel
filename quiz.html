@@ -267,8 +267,20 @@ select.field:disabled { opacity: .6; }
 .live { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .live span { font: 700 12px var(--display); padding: 3px 8px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); }
 .live span.done { border-color: var(--quiz); }
-.count { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--paper); font: 800 120px var(--display); color: var(--quiz); }
-.count small { display: block; font: 600 16px var(--display); color: var(--muted); text-align: center; }
+.count { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--paper); font: 800 120px/1 var(--display); color: var(--quiz); text-align: center; padding: 0 20px; }
+.count span { display: block; font-variant-numeric: tabular-nums; }
+.count small { display: block; margin-top: 14px; font: 600 16px/1.35 var(--display); color: var(--muted); }
+/* 10/10 : fractale, puis passage en mort subite */
+.fx { position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; overflow: hidden; background: var(--paper); cursor: pointer; animation: fxShow .25s ease-out; }
+.fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-t { position: relative; display: grid; gap: 8px; justify-items: center; width: min(86vw, 420px); text-align: center; font: 700 20px/1.3 var(--display); color: var(--ink); animation: fxIn .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.fx-t b { font: 800 clamp(34px, 11vw, 48px)/1.08 var(--display); color: var(--quiz); text-wrap: balance; }
+.fx-t .n { font-size: clamp(76px, 26vw, 108px); line-height: 1; font-variant-numeric: tabular-nums; }
+.fx-t.red b { color: var(--bad); }
+.fx-t.out { animation: fxOut .35s ease-in both; }
+@keyframes fxShow { from { opacity: 0; } }
+@keyframes fxIn { from { opacity: 0; transform: scale(.4); } }
+@keyframes fxOut { to { opacity: 0; transform: scale(1.35); filter: blur(12px); letter-spacing: .12em; } }
 
 /* Résultats */
 .big { font: 800 56px/1 var(--display); }
@@ -344,7 +356,7 @@ select.field:disabled { opacity: .6; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .seg button { border: 0; background: none; border-radius: 9px; padding: 8px 4px; font: 700 14px var(--display); color: var(--muted); cursor: pointer; }
 .seg button.on { background: var(--ink); color: var(--paper); }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } .fx, .fx-t, .fx-t.out { animation: none; } }
 </style>
 <link rel="stylesheet" href="/refonte.css">
 <script src="/modes.js" defer></script>
@@ -486,6 +498,7 @@ select.field:disabled { opacity: .6; }
   </div>
 </section>
 <div class="count" id="count" hidden><div><span id="countN">3</span><small id="countTxt">Prépare-toi</small></div></div>
+<div class="fx" id="fx" hidden><canvas id="fxC" aria-hidden="true"></canvas><div class="fx-t" id="fxT" role="status"></div></div>
 
 <!-- RÉSULTATS -->
 <section id="results" class="screen" hidden>
@@ -890,6 +903,67 @@ function countdown(n, done, txt) {
   if (n <= 0) { $('count').hidden = true; done(); return; }
   setTimeout(() => countdown(n - 1, done, txt), 800);
 }
+// 10/10 : une fractale pousse, « Bravo », le mode mort subite se débloque, le texte s'efface, puis 3, 2, 1.
+// Toucher l'écran passe directement au compte à rebours.
+function bonusIntro(done) {
+  const box = $('fx'), cv = $('fxC'), c = cv.getContext('2d');
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  const t0 = performance.now();
+  let raf = 0, timer = 0, red = 0, redAt = 0, counting = false;
+  const say = (html, cls) => { const t = $('fxT'); t.className = 'fx-t'; void t.offsetWidth; t.className = 'fx-t' + (cls || ''); t.innerHTML = html; };
+  const wipe = next => { $('fxT').classList.add('out'); timer = setTimeout(next, 350); };
+  // Un arbre fractal (chaque branche en porte deux plus petites) répété 8 fois autour du centre.
+  const ARMS = 8, DEPTH = 7, RATIO = .74;
+  const draw = now => {
+    const t = calm ? 3 : (now - t0) / 1000, w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    if (counting) red = calm ? 1 : Math.min(1, (now - redAt) / 600);
+    const beat = counting && !calm ? 1 + .1 * Math.exp(-((now - redAt) % 900) / 160) : 1;
+    const grow = Math.min(DEPTH, t * 4.5), len = Math.hypot(w, h) * .125 * beat, open = .62 + .3 * Math.sin(t * .9);
+    const paths = Array.from({ length: DEPTH }, () => new Path2D());
+    (function branch(x, y, a, l, k) {
+      const part = Math.max(0, Math.min(1, grow - k)); if (!part) return;
+      const x2 = x + Math.cos(a) * l * part, y2 = y + Math.sin(a) * l * part;
+      paths[k].moveTo(x, y); paths[k].lineTo(x2, y2);
+      if (k + 1 < DEPTH) { branch(x2, y2, a - open, l * RATIO, k + 1); branch(x2, y2, a + open, l * RATIO, k + 1); }
+    })(len * .55, 0, 0, len, 0);
+    c.lineCap = 'round';
+    for (let k = 0; k < DEPTH; k++) {
+      const hue = 262 + k * 26 + t * 40, warm = 355 + k * 7;
+      c.lineWidth = Math.max(1, 6 - k * .8);
+      for (const [hu, al] of [[hue, 1 - red], [warm, red]]) {
+        if (al <= 0) continue;
+        c.strokeStyle = 'hsla(' + hu + ',85%,' + (dark ? 64 : 54) + '%,' + al * .85 + ')';
+        for (let i = 0; i < ARMS; i++) {
+          c.save(); c.translate(w / 2, h / 2); c.rotate(i * 2 * Math.PI / ARMS + (calm ? 0 : t * .22)); c.stroke(paths[k]); c.restore();
+        }
+      }
+    }
+    // Voile au centre, pour que le texte reste lisible.
+    const r = Math.min(w * .62, 300), veil = c.createRadialGradient(w / 2, h / 2, r * .55, w / 2, h / 2, r);
+    c.globalCompositeOperation = 'destination-out';
+    veil.addColorStop(0, 'rgba(0,0,0,1)'); veil.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = veil; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
+    if (!calm || !counting || red < 1) raf = requestAnimationFrame(draw);
+  };
+  const count = n => {
+    if (!n) { cancelAnimationFrame(raf); box.hidden = true; box.onclick = null; done(); return; }
+    if (!counting) { counting = true; redAt = performance.now(); }
+    if (n === 3) say('<b class="n">3</b><span>À la prochaine erreur, tu perds !</span>', ' red');
+    else $('fxT').querySelector('.n').textContent = n;
+    timer = setTimeout(() => count(n - 1), 900);
+  };
+  box.hidden = false;
+  box.onclick = () => { if (!counting) { clearTimeout(timer); count(3); } };
+  raf = requestAnimationFrame(draw);
+  say('<b class="n">10/10</b><span>Bravo, sans faute !</span>');
+  timer = setTimeout(() => wipe(() => {
+    say('<span>Tu débloques le mode</span><b>Mort subite</b>');
+    timer = setTimeout(() => wipe(() => count(3)), 1900);
+  }), 1700);
+}
 // Mode infini (entre amis) : les questions arrivent par paquets de 10, de plus en plus pointus, sans doublon.
 // Même graine = mêmes paquets dans le même ordre pour tous les joueurs d'un salon.
 const INF_MAX = 100;
@@ -952,7 +1026,7 @@ function nextQuestion() {
   if (G.mode !== 'friends' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
     G.bonusOn = true; preload(addBonus(G));
     if (G.mode === 'daily') saveDailyProgress();
-    return countdown(3, () => nextQuestion(), 'Sans faute ! Bonus en mort subite');
+    const g = G; return bonusIntro(() => { if (G === g) nextQuestion(); });
   }
   if (G.i + 1 >= (G.endless ? INF_MAX : G.bonusOn ? QN + BONUS_MAX : QN)) return finish();
   renderQuestion(G.i + 1);
