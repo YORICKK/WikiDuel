@@ -95,7 +95,7 @@ To add a job, add it to `JOBS` and `dueJobs`. Do not create a new `onSchedule`: 
 ### Tools (`tools/`, never deployed)
 
 - **Content generators:**
-  - `make-quiz.js` builds the quiz bank from Wikidata and Commons. Image files get neutral hashed names so the file name does not reveal the answer. `quiz-extra.json` lists the hand-picked items (films, extra games and paintings); `node tools/make-quiz.js extra` adds only the missing ones. New items need a future `since` date so that daily quizzes already played never change.
+  - `make-quiz.js` builds the quiz bank from Wikidata and Commons. Image files get neutral hashed names so the file name does not reveal the answer. `quiz-extra.json` lists the hand-picked items (films and the additions to the other themes); `node tools/make-quiz.js extra` adds only the missing ones. New items need a future `since` date so that daily quizzes already played never change. To retire an item, give it an `until` date in `questions.json` instead of deleting it.
   - `make-themes.js` builds `themes.json`.
   - `make-daily.js` writes daily seeds by hand.
   - `make-og*.js` and `make-favicon.js` generate the preview images and the icons.

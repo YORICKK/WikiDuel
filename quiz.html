@@ -599,6 +599,7 @@ const INV_SINCE = '2026-11-26', INV_N = 4;
 const CAP_SINCE = '2026-12-06';
 const CAPITAL = {"Turquie":"Ankara","France":"Paris","États-Unis":"Washington","Russie":"Moscou","Japon":"Tokyo","Italie":"Rome","Allemagne":"Berlin","Inde":"New Delhi","Finlande":"Helsinki","Mexique":"Mexico","Chine":"Pékin","Australie":"Canberra","Canada":"Ottawa","Espagne":"Madrid","Royaume-Uni":"Londres","Norvège":"Oslo","Égypte":"Le Caire","Pologne":"Varsovie","Ukraine":"Kiev","Suisse":"Berne","Brésil":"Brasilia","Albanie":"Tirana","Belgique":"Bruxelles","Chili":"Santiago","Grèce":"Athènes","Iran":"Téhéran","Pays-Bas":"Amsterdam","Algérie":"Alger","Autriche":"Vienne","Portugal":"Lisbonne","Argentine":"Buenos Aires","Suède":"Stockholm","Danemark":"Copenhague","Vietnam":"Hanoï","Colombie":"Bogota","Indonésie":"Jakarta","Afghanistan":"Kaboul","Azerbaïdjan":"Bakou","Bulgarie":"Sofia","Biélorussie":"Minsk","Hongrie":"Budapest","Pakistan":"Islamabad","Thaïlande":"Bangkok","Corée du Sud":"Séoul","Croatie":"Zagreb","Islande":"Reykjavik","Tchéquie":"Prague","Arménie":"Erevan","Estonie":"Tallinn","Lituanie":"Vilnius","Serbie":"Belgrade","Nouvelle-Zélande":"Wellington","Géorgie":"Tbilissi","Irak":"Bagdad","Arabie saoudite":"Riyad","Kazakhstan":"Astana","Bangladesh":"Dacca","Roumanie":"Bucarest","Nigeria":"Abuja","Éthiopie":"Addis-Abeba","Venezuela":"Caracas","Irlande":"Dublin","Bosnie-Herzégovine":"Sarajevo","Malaisie":"Kuala Lumpur","Slovaquie":"Bratislava","Kenya":"Nairobi","Syrie":"Damas","Lettonie":"Riga","Maroc":"Rabat","Soudan":"Khartoum","Philippines":"Manille","République démocratique du Congo":"Kinshasa","Libye":"Tripoli","Andorre":"Andorre-la-Vieille","Pérou":"Lima"}; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
 // Au plus une question de chaque groupe par partie, bonus compris (quiz du jour : à partir de cette date).
+const STOCK_SINCE = '2026-12-26';
 const LIMIT_SINCE = '2026-12-25', LIMITED = [['fleuve', 'montagne'], ['jeuvideo']];
 const S = { clockOffset: 0, bank: null };
 const store = {
@@ -688,7 +689,8 @@ function buildQuiz(seed, day, theme, opt) {
   const rnd = rngFrom(seed), b = S.bank;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-  const items = b.items.filter(it => !day || !it.since || day >= it.since);
+  // since : ajouté à partir de ce jour ; until : retiré à partir de ce jour (gardé pour revoir les anciennes parties).
+  const items = b.items.filter(it => (!day || !it.since || day >= it.since) && (!it.until || (day && day < it.until)));
   const byTheme = theme && b.cats[theme];
   let keys = byTheme ? [theme] : Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since), once = [];
   if (!byTheme && (!day || day >= LIMIT_SINCE)) {
@@ -704,7 +706,8 @@ function buildQuiz(seed, day, theme, opt) {
   const again = keys.filter(k => !once.includes(k)); // thèmes qui peuvent revenir pour compléter les 10 questions
   while (order.length < QN) { const k = pick(again); if (again.length === 1 || k !== order[order.length - 1]) order.push(k); }
   order = order.slice(0, QN);
-  const LIMIT = [10, 12, 14, 18, 22, 26, 32, 40, 55, 999]; // de plus en plus pointu
+  // De plus en plus pointu (tirage élargi avec le stock de 1 000 photos, pour moins de répétitions en début de partie).
+  const LIMIT = !day || day >= STOCK_SINCE ? [18, 20, 23, 27, 31, 36, 42, 50, 62, 999] : [10, 12, 14, 18, 22, 26, 32, 40, 55, 999];
   // Quatre dernières questions (et mort subite) : les plus connus du thème sont écartés (part du thème à sauter).
   const SKIP = [0, 0, 0, 0, 0, 0, 0.15, 0.25, 0.35, 0.5], harder = !day || day >= LIMIT_SINCE;
   const used = (opt && opt.used) || new Set(), shift = (opt && opt.shift) || 0;

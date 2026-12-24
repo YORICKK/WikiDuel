@@ -15,7 +15,7 @@ const CATS = {
   drapeau: { name: 'Drapeaux', one: 'drapeau', sparql: '?item wdt:P31 wd:Q6256; wdt:P41 ?img.', min: 0, n: 80, flag: true },
   capitale: { name: 'Capitales', one: 'capitale', sparql: '?c wdt:P31 wd:Q6256; wdt:P36 ?item. ?item wdt:P18 ?img.', min: 60, n: 50, skip: ['Jérusalem'] },
   instrument: { name: 'Instruments de musique', one: 'instrument', sparql: '?item wdt:P279/wdt:P279* wd:Q34379; wdt:P18 ?img.', min: 30, n: 36,
-    skip: ['Microphone', 'Cloche', 'Sifflet', 'Haut-parleur', 'Corne de brume', 'Instrument de musique électronique', 'Toupie', 'Instrument à cordes', 'Instrument de percussion', 'Instrument à vent', 'Phonographe'] },
+    skip: ['Microphone', 'Cloche', 'Sifflet', 'Haut-parleur', 'Corne de brume', 'Instrument de musique électronique', 'Toupie', 'Toupie (jouet)', 'Casque audio', 'Instrument à cordes', 'Instrument de percussion', 'Instrument à vent', 'Phonographe'] },
   animal: { name: 'Animaux', one: 'animal', titles: [
     'Lion', 'Tigre', 'Loup gris', 'Léopard', 'Guépard', 'Jaguar', 'Panda géant', 'Ours blanc', 'Ours brun', 'Girafe', 'Zèbre des plaines',
     'Hippopotame amphibie', 'Rhinocéros blanc', 'Éléphant de savane d\'Afrique', 'Chameau de Bactriane', 'Dromadaire', 'Kangourou roux',
