@@ -247,6 +247,7 @@ select.field:disabled { opacity: .6; }
 .faces .tile img, .faces .qpic img { object-position: 50% 12%; } /* portraits : la tête reste visible */
 .tile.word { aspect-ratio: auto; min-height: 72px; padding: 10px 12px; color: var(--ink); font: 800 16px/1.2 var(--display); text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .tile.word { padding: 10px 26px; }
+@media (max-width: 374px) { .tile.word { padding: 10px 10px; } }
 .tile.word .mark { top: 4px; right: 4px; width: 20px; height: 20px; font-size: 12px; }
 .tile .mark { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 17px var(--display); }
 .tile.good .mark { background: var(--ok); }
@@ -593,11 +594,21 @@ const BONUS_MAX = 40; // quiz du jour et solo : questions bonus après un sans-f
 // Au classement, le nombre de bonus passe avant les points : 30 bonus lents battent 3 bonus rapides.
 const DAILY_LIMIT = 15 * 60000; // délai pour enregistrer le quiz du jour après le départ (voir database.rules.json)
 const LAUNCH = '2026-11-13'; // quiz du jour n°1
-const INV_SINCE = '2026-11-26', INV_N = 4;
+const INV_SINCE = '2026-11-26', INV_N = 4; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
 // Questions « un drapeau, quatre capitales » (quiz du jour : à partir de cette date ; environ une question de drapeau sur deux).
 // Pays sans capitale unique ou évidente (Vatican, Singapour, Luxembourg, Israël, Afrique du Sud) : pas de question de capitale.
 const CAP_SINCE = '2026-12-06';
-const CAPITAL = {"Turquie":"Ankara","France":"Paris","États-Unis":"Washington","Russie":"Moscou","Japon":"Tokyo","Italie":"Rome","Allemagne":"Berlin","Inde":"New Delhi","Finlande":"Helsinki","Mexique":"Mexico","Chine":"Pékin","Australie":"Canberra","Canada":"Ottawa","Espagne":"Madrid","Royaume-Uni":"Londres","Norvège":"Oslo","Égypte":"Le Caire","Pologne":"Varsovie","Ukraine":"Kiev","Suisse":"Berne","Brésil":"Brasilia","Albanie":"Tirana","Belgique":"Bruxelles","Chili":"Santiago","Grèce":"Athènes","Iran":"Téhéran","Pays-Bas":"Amsterdam","Algérie":"Alger","Autriche":"Vienne","Portugal":"Lisbonne","Argentine":"Buenos Aires","Suède":"Stockholm","Danemark":"Copenhague","Vietnam":"Hanoï","Colombie":"Bogota","Indonésie":"Jakarta","Afghanistan":"Kaboul","Azerbaïdjan":"Bakou","Bulgarie":"Sofia","Biélorussie":"Minsk","Hongrie":"Budapest","Pakistan":"Islamabad","Thaïlande":"Bangkok","Corée du Sud":"Séoul","Croatie":"Zagreb","Islande":"Reykjavik","Tchéquie":"Prague","Arménie":"Erevan","Estonie":"Tallinn","Lituanie":"Vilnius","Serbie":"Belgrade","Nouvelle-Zélande":"Wellington","Géorgie":"Tbilissi","Irak":"Bagdad","Arabie saoudite":"Riyad","Kazakhstan":"Astana","Bangladesh":"Dacca","Roumanie":"Bucarest","Nigeria":"Abuja","Éthiopie":"Addis-Abeba","Venezuela":"Caracas","Irlande":"Dublin","Bosnie-Herzégovine":"Sarajevo","Malaisie":"Kuala Lumpur","Slovaquie":"Bratislava","Kenya":"Nairobi","Syrie":"Damas","Lettonie":"Riga","Maroc":"Rabat","Soudan":"Khartoum","Philippines":"Manille","République démocratique du Congo":"Kinshasa","Libye":"Tripoli","Andorre":"Andorre-la-Vieille","Pérou":"Lima"}; // questions « une photo, quatre noms » : 4 sur 10 (quiz du jour : à partir de cette date)
+const CAPITAL_1 = {"Turquie":"Ankara","France":"Paris","États-Unis":"Washington","Russie":"Moscou","Japon":"Tokyo","Italie":"Rome","Allemagne":"Berlin","Inde":"New Delhi","Finlande":"Helsinki","Mexique":"Mexico","Chine":"Pékin","Australie":"Canberra","Canada":"Ottawa","Espagne":"Madrid","Royaume-Uni":"Londres","Norvège":"Oslo","Égypte":"Le Caire","Pologne":"Varsovie","Ukraine":"Kiev","Suisse":"Berne","Brésil":"Brasilia","Albanie":"Tirana","Belgique":"Bruxelles","Chili":"Santiago","Grèce":"Athènes","Iran":"Téhéran","Pays-Bas":"Amsterdam","Algérie":"Alger","Autriche":"Vienne","Portugal":"Lisbonne","Argentine":"Buenos Aires","Suède":"Stockholm","Danemark":"Copenhague","Vietnam":"Hanoï","Colombie":"Bogota","Indonésie":"Jakarta","Afghanistan":"Kaboul","Azerbaïdjan":"Bakou","Bulgarie":"Sofia","Biélorussie":"Minsk","Hongrie":"Budapest","Pakistan":"Islamabad","Thaïlande":"Bangkok","Corée du Sud":"Séoul","Croatie":"Zagreb","Islande":"Reykjavik","Tchéquie":"Prague","Arménie":"Erevan","Estonie":"Tallinn","Lituanie":"Vilnius","Serbie":"Belgrade","Nouvelle-Zélande":"Wellington","Géorgie":"Tbilissi","Irak":"Bagdad","Arabie saoudite":"Riyad","Kazakhstan":"Astana","Bangladesh":"Dacca","Roumanie":"Bucarest","Nigeria":"Abuja","Éthiopie":"Addis-Abeba","Venezuela":"Caracas","Irlande":"Dublin","Bosnie-Herzégovine":"Sarajevo","Malaisie":"Kuala Lumpur","Slovaquie":"Bratislava","Kenya":"Nairobi","Syrie":"Damas","Lettonie":"Riga","Maroc":"Rabat","Soudan":"Khartoum","Philippines":"Manille","République démocratique du Congo":"Kinshasa","Libye":"Tripoli","Andorre":"Andorre-la-Vieille","Pérou":"Lima"};
+// Capitales ajoutées ensuite, par date d'entrée dans le quiz (25 % chaque lundi, tous modes ; jamais avant le drapeau du pays).
+// Laissés de côté : capitale du même nom que le pays, plusieurs capitales ou capitale contestée.
+const CAPITAL_FROM = {
+  '2026-12-28': {"Barbade":"Bridgetown","Trinité-et-Tobago":"Port-d'Espagne","Tunisie":"Tunis","Côte d'Ivoire":"Yamoussoukro","Qatar":"Doha","Macédoine du Nord":"Skopje","Chypre":"Nicosie","Madagascar":"Antananarivo","Émirats arabes unis":"Abou Dabi","Équateur":"Quito","Zimbabwe":"Harare","Somalie":"Mogadiscio","Laos":"Vientiane","Paraguay":"Asuncion"},
+  '2027-01-04': {"Burkina Faso":"Ouagadougou","Maurice":"Port-Louis","Sénégal":"Dakar","Cameroun":"Yaoundé","Liban":"Beyrouth","Moldavie":"Chișinău","Liechtenstein":"Vaduz","Sri Lanka":"Sri Jayawardenapura","Jordanie":"Amman","Monténégro":"Podgorica","Ouganda":"Kampala","Namibie":"Windhoek","Mongolie":"Oulan-Bator","Fidji":"Suva"},
+  '2027-01-11': {"République dominicaine":"Saint-Domingue","Seychelles":"Victoria","Kirghizistan":"Bichkek","Népal":"Katmandou","Cuba":"La Havane","Slovénie":"Ljubljana","Ghana":"Accra","Cambodge":"Phnom Penh","Haïti":"Port-au-Prince","Angola":"Luanda","Tanzanie":"Dodoma","Botswana":"Gaborone","Ouzbékistan":"Tachkent","Papouasie-Nouvelle-Guinée":"Port Moresby"},
+  '2027-01-18': {"Bahamas":"Nassau","Maldives":"Malé","Kiribati":"Tarawa-Sud","Corée du Nord":"Pyongyang","Jamaïque":"Kingston","Malte":"La Valette","Mali":"Bamako","Bhoutan":"Thimphou","Uruguay":"Montevideo","Mozambique":"Maputo","Rwanda":"Kigali","Birmanie":"Naypyidaw","Costa Rica":"San José"}
+};
+const CAPITAL = Object.assign({}, CAPITAL_1, ...Object.values(CAPITAL_FROM));
+const capitalsAt = d => Object.assign({}, CAPITAL_1, ...Object.keys(CAPITAL_FROM).filter(k => d >= k).map(k => CAPITAL_FROM[k]));
 // Au plus une question de chaque groupe par partie, bonus compris (quiz du jour : à partir de cette date).
 const STOCK_SINCE = '2026-12-26';
 const LIMIT_SINCE = '2026-12-25', LIMITED = [['fleuve', 'montagne'], ['jeuvideo']];
@@ -684,13 +695,16 @@ function rngFrom(str) {
 }
 // Même graine = mêmes 10 questions pour tout le monde (salon entre amis, quiz du jour).
 // day (quiz du jour) : les catégories ajoutées après ce jour-là sont ignorées, pour que le quiz d'un jour ne change jamais.
+// opt.asOf (solo, salon) : date de la partie, la même pour tous les joueurs d'un salon et pour les questions suivantes.
 // opt (mode infini) : used = questions déjà tirées dans la partie, shift = difficulté de départ plus élevée.
 function buildQuiz(seed, day, theme, opt) {
   const rnd = rngFrom(seed), b = S.bank;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
   // since : ajouté à partir de ce jour ; until : retiré à partir de ce jour (gardé pour revoir les anciennes parties).
-  const items = b.items.filter(it => (!day || !it.since || day >= it.since) && (!it.until || (day && day < it.until)));
+  // from : entre dans tous les modes à partir de ce jour (ajouts répartis sur 4 lundis, voir tools/make-quiz.js).
+  const date = day || (opt && opt.asOf) || zurichDate(serverNow());
+  const items = b.items.filter(it => (!it.from || date >= it.from) && (!day || !it.since || day >= it.since) && (!it.until || (day && day < it.until)));
   const byTheme = theme && b.cats[theme];
   let keys = byTheme ? [theme] : Object.keys(b.cats).filter(k => !day || !b.cats[k].since || day >= b.cats[k].since), once = [];
   if (!byTheme && (!day || day >= LIMIT_SINCE)) {
@@ -735,9 +749,9 @@ function buildQuiz(seed, day, theme, opt) {
   }
   if (!day || day >= CAP_SINCE) {
     // Un drapeau, quatre capitales : tirage séparé, pour ne rien changer aux quiz déjà joués.
-    const r3 = rngFrom(seed + '|cap'), caps = Object.values(CAPITAL);
+    const r3 = rngFrom(seed + '|cap'), known = capitalsAt(date), caps = Object.values(known);
     qs.forEach(q => {
-      const go = r3() < 0.5, good = q.cat === 'drapeau' && CAPITAL[q.ans.l];
+      const go = r3() < 0.5, good = q.cat === 'drapeau' && known[q.ans.l];
       if (!go || !good) return;
       const others = caps.filter(c => c !== good);
       for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(r3() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
@@ -1050,7 +1064,7 @@ const INF_MAX = 100;
 function moreQs() {
   if (G.qs.length >= INF_MAX) return;
   const c = G.qs.length / QN;
-  const more = buildQuiz(G.seed + '#' + c, null, G.theme, { used: G.used, shift: Math.min(6, 2 * c) });
+  const more = buildQuiz(G.seed + '#' + c, null, G.theme, { used: G.used, shift: Math.min(6, 2 * c), asOf: G.asOf });
   G.qs.push(...more);
   preload(more);
 }
@@ -1059,7 +1073,7 @@ function moreQs() {
 function addBonus(g) {
   if (!g.bUsed) g.bUsed = new Set(g.qs.slice(0, QN).map(q => q.ans.id));
   const c = (g.qs.length - QN) / QN;
-  const more = buildQuiz((g.mode === 'daily' ? 'daily-' + g.date : g.seed) + '#bonus' + c, g.date || null, null, { used: g.bUsed, shift: Math.min(9, 6 + 2 * c) });
+  const more = buildQuiz((g.mode === 'daily' ? 'daily-' + g.date : g.seed) + '#bonus' + c, g.date || null, null, { used: g.bUsed, shift: Math.min(9, 6 + 2 * c), asOf: g.asOf });
   g.qs.push(...more);
   return more;
 }
@@ -1093,6 +1107,7 @@ function renderQuestion(i) {
     $('gGrid').innerHTML = q.opts.map((it, k) =>
       '<button type="button" class="tile' + (cat.flag ? ' flag' : '') + '" data-k="' + k + '" aria-label="Image ' + (k + 1) + '"><img src="' + imgUrl(it) + '" alt="" draggable="false"></button>').join('');
   }
+  if (q.cap || q.inv) fitWords($('gGrid'));
   $('gGrid').onclick = e => { const b = e.target.closest('.tile'); if (b) answer(+b.dataset.k); };
   // Salon en mode infini : un joueur éliminé regarde la suite sans répondre.
   if (G.mode === 'friends' && G.endless && G.dead) {
@@ -1100,6 +1115,17 @@ function renderQuestion(i) {
     [...$('gGrid').children].forEach(el => { el.disabled = true; });
     $('gInfo').innerHTML = '<div class="elim ko">Éliminé : tu regardes la fin de la partie.</div>';
   }
+}
+// Petits écrans : le texte des quatre réponses rétrécit juste assez pour ne pas couper un mot long (Yamoussoukro, Schwarzenegger…).
+function fitWords(grid) {
+  const els = [...grid.children], cx = document.createElement('canvas').getContext('2d');
+  let k = 1, size = 16;
+  els.forEach(el => {
+    const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+    size = parseFloat(cs.fontSize); cx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    (el.textContent.match(/[^\s-]+-?/g) || []).forEach(w => { const n = cx.measureText(w).width; if (n > room) k = Math.min(k, room / n); });
+  });
+  if (k < 1) els.forEach(el => { el.style.fontSize = Math.max(11, Math.floor(size * k * 2) / 2) + 'px'; });
 }
 function nextQuestion() {
   // 10/10 au quiz du jour ou en solo : on enchaîne sur les questions bonus.
@@ -1270,11 +1296,11 @@ $('rShare').onclick = () => {
 async function startSolo() {
   if (!(await getName())) return;
   await bankReady;
-  const seed = 'solo-' + Date.now() + '-' + Math.random(), qs = buildQuiz(seed);
+  const seed = 'solo-' + Date.now() + '-' + Math.random(), asOf = zurichDate(serverNow()), qs = buildQuiz(seed, null, null, { asOf: asOf });
   $('solo').disabled = true; $('solo').textContent = 'Chargement…';
   await preload(qs, p => { $('solo').textContent = Math.round(p * 100) + ' %'; });
   $('solo').disabled = false; $('solo').textContent = 'Jouer';
-  startGame({ mode: 'solo', qs: qs, seed: seed });
+  startGame({ mode: 'solo', qs: qs, seed: seed, asOf: asOf });
 }
 $('solo').onclick = startSolo;
 
@@ -1545,13 +1571,13 @@ function onRoom() {
   }
   // Partie lancée (ou relancée) : on la rejoint si ce n'est pas déjà fait.
   if (!G || G.mode !== 'friends' || G.g !== d.g) {
-    const endless = d.mode === 'infini', used = new Set();
-    const qs = endless ? buildQuiz(d.seed + '#0', null, d.theme, { used: used, shift: 0 }) : buildQuiz(d.seed, null, d.theme);
+    const endless = d.mode === 'infini', used = new Set(), asOf = zurichDate(d.startAt); // heure du salon, pas du téléphone
+    const qs = endless ? buildQuiz(d.seed + '#0', null, d.theme, { used: used, shift: 0, asOf: asOf }) : buildQuiz(d.seed, null, d.theme, { asOf: asOf });
     if (G) { clearInterval(G.tick); cancelAnimationFrame(G.raf); }
     G = null;
     preload(qs).then(() => {
       if (!R || R.data.g !== d.g) return;
-      startGame({ mode: 'friends', qs: qs, code: R.code, g: d.g, startAt: d.startAt, endless: endless, seed: d.seed, theme: d.theme, used: used });
+      startGame({ mode: 'friends', qs: qs, code: R.code, g: d.g, startAt: d.startAt, endless: endless, seed: d.seed, theme: d.theme, used: used, asOf: asOf });
     });
     return;
   }

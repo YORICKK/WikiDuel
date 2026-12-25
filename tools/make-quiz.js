@@ -190,6 +190,21 @@ async function describe(list) {
 // node tools/make-quiz.js extra         → n'ajoute que les éléments de quiz-extra.json qui manquent
 // node tools/make-quiz.js               → reconstruit toute la banque
 // node tools/make-quiz.js sport jeuvideo → ne (re)construit que ces catégories, le reste est gardé tel quel
+// Ajouts sans date dans quiz-extra.json : ils entrent dans le quiz en 4 fois, 25 % chaque lundi (champ from, tous modes de jeu).
+// Le premier lundi est au moins deux jours plus tard, pour avoir le temps de déployer. Chaque part mélange les thèmes et les niveaux.
+function planMondays(list) {
+  const fresh = list.filter(x => !x.since && !x.from);
+  if (!fresh.length) return;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const d = new Date(today + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 2);
+  while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+  const mondays = [0, 7, 14, 21].map(n => new Date(d.getTime() + n * 864e5).toISOString().slice(0, 10));
+  fresh.sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : a.r - b.r).forEach((x, i) => { x.from = mondays[i % 4]; });
+  fs.writeFileSync(path.join(__dirname, 'quiz-extra.json'), '[\n' + list.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
+  mondays.forEach(m => console.log('Lundi ' + m + ' :', fresh.filter(x => x.from === m).map(x => x.l).join(', ')));
+}
+
 (async () => {
   fs.mkdirSync(IMG, { recursive: true });
   const only = process.argv.slice(2);
@@ -226,7 +241,9 @@ async function describe(list) {
     items.filter(i => i.c === key).sort((a, b) => b.r - a.r).forEach((it, k) => { it.r = k; });
   }
   cats.film = { name: 'Films', one: 'film', flag: false, since: '2026-12-25' };
-  const extra = JSON.parse(fs.readFileSync(path.join(__dirname, 'quiz-extra.json'), 'utf8')).filter(x => !only.length || only.includes('extra') || only.includes(x.c))
+  const allExtra = JSON.parse(fs.readFileSync(path.join(__dirname, 'quiz-extra.json'), 'utf8'));
+  planMondays(allExtra);
+  const extra = allExtra.filter(x => !only.length || only.includes('extra') || only.includes(x.c))
     .map(x => Object.assign({ id: crypto.createHash('sha256').update(x.c + '|' + x.t).digest('hex').slice(0, 10) }, x)).filter(x => !items.some(i => i.id === x.id));
   for (const x of await describe(extra.map(x => Object.assign(x, { title: x.t })))) {
     const file = path.join(IMG, x.id + '.jpg');
@@ -236,7 +253,7 @@ async function describe(list) {
       fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
       await sleep(400);
     }
-    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), ...(x.k ? { k: x.k } : {}), since: x.since });
+    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), ...(x.k ? { k: x.k } : {}), ...(x.since ? { since: x.since } : {}), ...(x.from ? { from: x.from } : {}) });
   }
   // Domaine des personnalités : les mauvaises réponses sont prises dans le même domaine.
   items.forEach(i => { if (i.c === 'personne' && !i.k) { const k = Object.keys(KIND).find(k => KIND[k].includes(i.l)); if (k) i.k = k; } });
