@@ -109,11 +109,6 @@ input.field:focus { border-color: var(--ink); outline: none; }
 .logo span { color: var(--flag); }
 .logo em { font-style: normal; color: var(--quiz); font-size: .8em; letter-spacing: -.02em; margin-left: .2em; white-space: nowrap; }
 .pitch { font-size: 18px; color: var(--muted); margin: 0; max-width: 36ch; }
-.demo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 280px; }
-.demo i { aspect-ratio: 1; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 26px; }
-.demo i.ok { border: 2px solid var(--ok); }
-.demo i .ic { width: 30px; height: 30px; vertical-align: 0; color: var(--muted); }
-.demo i.ok .ic { color: var(--ok); }
 .menu .ic { margin-right: 8px; color: var(--muted); }
 .daily-q .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .daily-q strong { font: 800 20px/1.2 var(--display); }
@@ -402,7 +397,6 @@ button.bn-pic { cursor: pointer; }
     <nav class="modes" aria-label="Choisir le jeu"><a href="/"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
     <h1 class="logo">Wiki<span>Duel</span><em>Quiz</em></h1>
     <p class="pitch">Photos, drapeaux, capitales : 10&nbsp;questions, 10&nbsp;secondes chacune.<br>10/10&nbsp;? Tu gagnes une bannière animée et tu passes en mort subite&nbsp;!</p>
-    <div class="demo" aria-hidden="true"><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#mountain"></use></svg></i><i class="ok"><svg class="ic" aria-hidden="true"><use href="/icons.svg#wave"></use></svg></i><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#paw"></use></svg></i><i><svg class="ic" aria-hidden="true"><use href="/icons.svg#car"></use></svg></i></div>
 
     <span id="dailyTop" hidden></span>
     <div class="acc" id="accCard">

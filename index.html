@@ -223,6 +223,14 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .acc-elo { font: 500 13px var(--display); color: var(--muted); }
 .acc-elo b { font: 700 13px var(--mono); color: var(--ink); }
 .account .btn { flex: none; }
+/* Annonce en haut de l'accueil */
+.ann { display: flex; align-items: center; border: 2px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
+.ann[hidden] { display: none; }
+.ann a { flex: 1; min-width: 0; padding: 10px 0 10px 14px; color: var(--ink); text-decoration: none; }
+.ann strong { display: block; font: 800 16px/1.25 var(--display); }
+.ann small { display: block; margin-top: 2px; font: 600 14px/1.35 var(--display); }
+.ann button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 800 22px/1 var(--display); cursor: pointer; text-shadow: 0 0 4px var(--card), 0 0 4px var(--card); }
+.ann a:focus-visible, .ann button:focus-visible { outline: 3px solid var(--flag); outline-offset: -3px; border-radius: 12px; }
 /* Bannière animée (fx.js) : tout le haut de la carte du compte */
 .acc-head.has-fx { z-index: 2; }
 .acc-head.has-fx > .fxb { left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 23px); border-radius: 16px 16px 0 0; }
@@ -989,6 +997,8 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
 <section id="home" class="screen">
   <div class="wrap">
     <nav class="modes" aria-label="Choisir le jeu"><a href="/" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="/icons.svg#flag"></use></svg> Course</a><a href="/quiz"><svg class="ic" aria-hidden="true"><use href="/icons.svg#image"></use></svg> Quiz</a></nav>
+    <!-- Annonce des bannières : affichée jusqu'au 3 janvier 2027 inclus (voir ANN_END) -->
+    <div class="ann" id="ann" hidden><a href="/quiz"><strong>Nouveau : les bannières animées</strong><small>Fais 10/10 au quiz pour en gagner une et décorer ton profil&nbsp;→</small></a><button type="button" id="annX" aria-label="Masquer cette annonce">×</button></div>
     <div>
       <h1 class="logo">Wiki<span>Duel</span></h1>
     </div>
@@ -1580,6 +1590,17 @@ const store = {
 function norm(t) { return String(t || '').replace(/_/g, ' ').trim().toLowerCase(); }
 function fmt(ms) { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function serverNow() { return Date.now() + S.clockOffset; }
+// Annonce des bannières, une semaine : un fond différent à chaque visite ; la croix la masque pour de bon.
+// Un nouveau joueur ne la voit qu'au retour à l'accueil après sa première partie.
+const ANN_END = Date.parse('2027-01-04T00:00:00+01:00');
+function renderAnn() {
+  const played = store.get('wd-started') || store.get('wd-records') || store.get('wq-best');
+  const on = Date.now() < ANN_END && !!played && !store.get('wd-ann-fx');
+  if (on && $('ann').hidden) WDFx.set($('ann'), WDFx.list[Math.floor(Math.random() * WDFx.list.length)].id);
+  $('ann').hidden = !on;
+}
+$('annX').onclick = () => { store.set('wd-ann-fx', 1); renderAnn(); };
+renderAnn();
 // Pages gardées par parcours (même limite que la vérification côté serveur).
 const MAX_PATH = 300;
 function show(id) {
@@ -1587,6 +1608,7 @@ function show(id) {
   ['home', 'lobby', 'race', 'results', 'ranking', 'queue', 'premium', 'admin', 'badges', 'market', 'ach', 'rgh'].forEach(s => $(s).hidden = s !== id);
   if (id !== 'market' && S.mkRef) { S.mkRef.off(); S.mkRef = null; } // arrête le suivi du marché en quittant l'écran
   window.scrollTo(0, 0);
+  if (id === 'home') renderAnn();
   if (id === 'home') refreshDaily(); // met à jour la carte du défi du jour au retour à l'accueil
 }
 // Alerte avant de quitter ou recharger la page pendant une course en cours.
