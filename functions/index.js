@@ -515,8 +515,15 @@ async function initCounters() {
 }
 // Fonds animés (bannières) : un 10/10 au quiz débloque celui qui a été joué. Même liste que dans fx.js.
 const FX_IDS = ['arbre', 'flocon', 'triangle', 'julia', 'dragon', 'fougere', 'pi', 'veille', 'alphabets', 'hyperespace', 'vie', 'tournesol'];
+// Bannières rares, à partir du 1er janvier 2027 : seulement si le joueur a déjà toutes celles de FX_IDS (liste RARE de fx.js).
+const FX_RARE = ['galaxie', 'aurore', 'lorenz'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
 async function grantFx(uid, v) {
-  if (v.ok !== 10 || v.m || !FX_IDS.includes(v.fx)) return;
+  const rare = FX_RARE.includes(v.fx);
+  if (v.ok !== 10 || v.m || !(rare || FX_IDS.includes(v.fx))) return;
+  if (rare) {
+    const own = (await db.ref('users/' + uid + '/fx').once('value')).val() || {};
+    if (Date.now() < FX_RARE_FROM || !FX_IDS.every(id => own[id])) { logger.warn('Bannière rare refusée', { uid, fx: v.fx }); return; }
+  }
   await db.ref('users/' + uid + '/fx/' + v.fx).transaction(t => t || Date.now());
 }
 exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' }, DB_OPTS), async event => {

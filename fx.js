@@ -1,6 +1,7 @@
 /* Fonds animés de WikiDuel (dessinés en direct, sans image) : plein écran après un 10/10 au quiz,
    puis bannières derrière le profil et les lignes de classement.
-   Ajouter un fond : une entrée dans LIST (id de 2 à 12 lettres minuscules) ET dans FX_IDS de functions/index.js. */
+   Ajouter un fond : une entrée dans LIST (id de 2 à 12 lettres minuscules) ET dans FX_IDS de functions/index.js.
+   Bannières rares : même chose dans RARE et FX_RARE ; elles demandent d'avoir déjà toutes celles de LIST. */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
@@ -85,6 +86,17 @@
         bands[Math.min(9, Math.floor(y))].rect(x / 10, -y / 10, .0055, .0055);
       }
       return bands;
+    });
+  }
+  // Attracteur de Lorenz, centré et ramené à un rayon de 1 environ.
+  function lorenz(n) {
+    return once('lorenz' + n, () => {
+      const p = []; let x = 1, y = 1, z = 20;
+      for (let i = -400; i < n; i++) {
+        const e = .009, a = 10 * (y - x), b = x * (28 - z) - y, c = x * y - 8 / 3 * z;
+        x += a * e; y += b * e; z += c * e; if (i >= 0) p.push([x / 25, y / 25, (25 - z) / 25]);
+      }
+      return p;
     });
   }
   // Décimales de pi (formule de Machin, en entiers exacts).
@@ -251,7 +263,66 @@
       });
     } }
   ];
-  const BY = {}; LIST.forEach(f => { BY[f.id] = f; });
+  /* ---------- Bannières rares : seulement pour ceux qui ont déjà toutes les autres ---------- */
+  const RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00'); // même date que FX_RARE_FROM de functions/index.js
+  const RARE = [
+    { id: 'galaxie', name: 'Galaxie spirale', draw(c, w, h, t, o) {
+      const N = o.mini ? 340 : 1300, grow = o.mini ? 1 : Math.min(1, t / 1.6);
+      spots(w, h, o, 2.7).forEach(([x, y, R], k) => {
+        const S = R * (o.mini ? 1.75 : .8) * grow, flat = o.mini ? .42 : .62;
+        at(c, x, y, o.mini ? -.12 : -.35, 1, () => {
+          c.save(); c.scale(1, flat);
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, S * .5);
+          g.addColorStop(0, ink(44, .95, o)); g.addColorStop(.3, ink(28, .5, o)); g.addColorStop(1, ink(300, 0, o));
+          c.fillStyle = g; c.beginPath(); c.arc(0, 0, S * .5, 0, TAU); c.fill(); c.restore();
+          for (let i = 0; i < N; i++) {
+            const f = Math.pow(rand(i + k * 7), .8), arm = i % 2, puff = (rand(i + 700) + rand(i + 1700) + rand(i + 2700) - 1.5) * 1.05;
+            const a = arm * Math.PI + f * 4.6 + puff - t * (.5 - f * .22), r = S * (.07 + f * .93);
+            const tw = .6 + .4 * Math.sin(t * 3 + i * 1.7), z = (o.mini ? 1 : 1.5) + rand(i + 300) * (o.mini ? 1.5 : 3);
+            c.fillStyle = ink(48 - f * 160 + arm * 14, tw * (1 - f * .3), o); c.fillRect(Math.cos(a) * r, Math.sin(a) * r * flat, z, z);
+          }
+        });
+      });
+    } },
+    { id: 'aurore', name: 'Aurore boréale', draw(c, w, h, t, o) {
+      const step = o.mini ? 4 : Math.max(6, Math.round(w / 130)), S = o.mini ? 46 : 240, rise = o.mini ? 1 : Math.min(1, t / 1.8);
+      for (let i = 0, n = o.mini ? 46 : 130; i < n; i++) { // étoiles
+        const s = 1 + rand(i + 40) * (o.mini ? 1 : 2); c.fillStyle = ink(50 + rand(i) * 170, .25 + .5 * Math.abs(Math.sin(t * 1.3 + i * 2.1)), o); c.fillRect(rand(i + 11) * w, rand(i + 77) * h, s, s);
+      }
+      for (let b = 0; b < 3; b++) { // trois rideaux de lumière
+        const hue = [150, 178, 290][b], g = c.createLinearGradient(0, -1, 0, .12);
+        g.addColorStop(0, ink(hue + 130, 0, o)); g.addColorStop(.35, ink(hue + 85, .3, o)); g.addColorStop(.86, ink(hue + 10 * Math.sin(t), .95, o)); g.addColorStop(1, ink(hue, 0, o));
+        c.fillStyle = g;
+        for (let x = 0; x < w + step; x += step) {
+          const u = x / S + b * 2.3, fold = Math.sin(u * 1.3 + t * .7 + b) + .5 * Math.sin(u * 2.9 - t * .9);
+          const y = h * (.72 + b * .13) + fold * h * .13, H = h * (.62 + .22 * Math.sin(u * 2.1 + t * 1.1)) * rise;
+          c.save(); c.globalAlpha *= .3 + .5 * Math.pow(Math.abs(Math.sin(u * 4.3 + t * .8 + b * 2)), 1.4); c.translate(Math.round(x), y); c.scale(1, H); c.fillRect(0, -1, step, 1.12); c.restore();
+        }
+      }
+    } },
+    { id: 'lorenz', name: 'Papillon de Lorenz', draw(c, w, h, t, o) {
+      const p = lorenz(o.mini ? 1100 : 3600), n = o.mini ? p.length : Math.min(p.length, Math.floor(t * 1300) + 2), B = o.mini ? 14 : 30, a = .55 * Math.sin(t * .45), ca = Math.cos(a), sa = Math.sin(a);
+      const X = q => q[0] * ca + q[1] * sa, paths = [];
+      for (let b = 0; b < B; b++) {
+        const from = Math.floor(b * p.length / B), to = Math.min(n - 1, Math.floor((b + 1) * p.length / B)); if (to <= from) break;
+        const path = new Path2D(); path.moveTo(X(p[from]), p[from][2]); for (let i = from + 1; i <= to; i++) path.lineTo(X(p[i]), p[i][2]);
+        paths.push(path);
+      }
+      const M = o.mini ? 3 : 9;
+      spots(w, h, o, 2.1).forEach(([x, y, R], k) => {
+        const s = o.mini ? R * .82 : Math.min(w * .5, h * .42) * .95; c.lineJoin = 'round';
+        at(c, x, y, 0, s, () => {
+          paths.forEach((path, b) => { c.lineWidth = (o.mini ? 1.1 : 1.7) / s; c.strokeStyle = ink(205 + 95 * Math.sin(b * .45 - t * .9 + k * .4), .8, o); c.stroke(path); });
+          for (let m = 0; m < M; m++) for (let j = 0; j < 12; j++) { // comètes dorées qui suivent la courbe
+            const q = p[Math.floor((t * 85 + m * p.length / M + k * 130) % n) - j * 2]; if (!q) continue;
+            c.fillStyle = ink(46, 1 - j / 12, o); c.beginPath(); c.arc(X(q), q[2], (o.mini ? 2.3 : 6) * (1 - j / 14) / s, 0, TAU); c.fill();
+          }
+        });
+      });
+    } }
+  ];
+  const BY = {}; LIST.concat(RARE).forEach(f => { BY[f.id] = f; });
+  const isRare = id => RARE.some(f => f.id === id);
   const has = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id);
 
   function paint(id, cv, w, h, t, o) {
@@ -270,7 +341,10 @@
     '.has-fx>.fxb{position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:.55;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 55%,#000 70%,rgba(0,0,0,.35));mask-image:linear-gradient(90deg,rgba(0,0,0,.25),#000 55%,#000 70%,rgba(0,0,0,.35))}' +
     '.has-fx strong,.has-fx small,.has-fx .pos,.has-fx .sc,.has-fx .score,.has-fx .meta-time,.has-fx .acc-info,.has-fx h3{text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card),0 0 6px var(--card),0 0 10px var(--card)}' +
     '.has-fx small,.has-fx .acc-elo,.has-fx .acc-info>span{color:var(--ink)}' +
-    '.fxb.show{opacity:1;-webkit-mask-image:none;mask-image:none}';
+    '.fxb.gold{opacity:.8}.fxb.show{opacity:1;-webkit-mask-image:none;mask-image:none}' +
+    // Bannière rare : liseré doré animé tout autour
+    '.has-fx>.fxb.fxr{box-sizing:border-box;padding:3px;opacity:1;background:linear-gradient(100deg,#b9770e,#ffd766 18%,#fff6cf 26%,#f0a71c 38%,#b9770e 50%,#ffd766 68%,#fff6cf 76%,#f0a71c 88%,#b9770e) 0 0/200% 100%;animation:fxGold 5s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}' +
+    '@keyframes fxGold{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.has-fx>.fxb.fxr{animation:none}}';
   document.head.appendChild(css);
   const live = new Set(); let raf = 0, lastAt = 0;
   const seen = window.IntersectionObserver ? new IntersectionObserver(es => { es.forEach(e => { if (e.target._fx) e.target._fx.on = e.isIntersecting; }); wake(); }) : null;
@@ -293,10 +367,13 @@
   // Pose (ou retire, si id est vide ou inconnu) la bannière au fond d'un élément.
   function set(el, id, cls) {
     if (!el) return;
-    let cv = el.querySelector(':scope > .fxb');
+    let cv = el.querySelector(':scope > canvas.fxb'), ring = el.querySelector(':scope > .fxr');
+    if (ring && !isRare(id)) ring.remove();
     if (!has(id)) { if (cv) { live.delete(cv); cv.remove(); } el.classList.remove('has-fx'); return; }
     if (cv && cv._fx.id === id) return;
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'fxb' + (cls ? ' ' + cls : ''); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
+    cv.classList.toggle('gold', isRare(id));
+    if (isRare(id) && !ring) { ring = document.createElement('i'); ring.className = 'fxb fxr'; ring.setAttribute('aria-hidden', 'true'); el.appendChild(ring); }
     cv._fx = { id: id, t0: performance.now(), st: {}, on: !seen };
     el.classList.add('has-fx'); live.add(cv); if (seen) { seen.unobserve(cv); seen.observe(cv); } wake();
   }
@@ -311,10 +388,12 @@
     });
   }
   const forget = id => { delete known[id]; };
-  // Au 10/10 : un fond pas encore débloqué si possible, sinon n'importe lequel.
-  function pick(owned) {
-    const left = LIST.filter(f => !(owned && owned[f.id])), from = left.length ? left : LIST;
+  // Au 10/10 : un fond pas encore débloqué si possible, puis les rares une fois la collection complète, sinon n'importe lequel.
+  const rareOpen = now => now >= RARE_FROM;
+  function pick(owned, now) {
+    const not = l => l.filter(f => !(owned && owned[f.id])), all = rareOpen(now) ? LIST.concat(RARE) : LIST;
+    const left = not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();
