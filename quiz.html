@@ -281,9 +281,11 @@ button.bn-pic { cursor: pointer; }
 .bn b { font: 800 14px/1.25 var(--display); text-align: center; align-self: center; }
 .bn .btn { width: 100%; padding: 0 8px; }
 .bn-list { display: grid; gap: 14px; min-width: 0; } .bn-list p { margin: 0; color: var(--muted); }
-.bn-pages { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); }
-.bn-pages button { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 800 16px var(--display); cursor: pointer; }
-.bn-pages button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+/* Choix de la page : grands onglets soulignés, sans cadre, pour ne pas les confondre avec les onglets de séries */
+.bn-pages { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 3px solid var(--line); }
+.bn-pages button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 54px; margin-bottom: -3px; padding: 0 4px; border: 0; border-bottom: 5px solid transparent; background: none; color: var(--muted); font: 800 clamp(18px, 5.6vw, 22px)/1.1 var(--display); cursor: pointer; }
+.bn-pages button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--flag); }
+.bn-i { flex: none; width: 24px; height: 16px; border-radius: 5px; background: currentColor; } .bn-i.bd { background: none; border: 3px solid currentColor; }
 .bn-prev { display: grid; gap: 4px; padding: 18px 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); min-width: 0; }
 .bn-prev strong { font: 800 20px/1.2 var(--display); overflow-wrap: anywhere; } .bn-prev small { font: 600 14px/1.35 var(--display); color: var(--muted); }
 .bn-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .bn-tabs[hidden] { display: none; }
@@ -525,8 +527,8 @@ button.bn-pic { cursor: pointer; }
 <section id="banners" class="screen" hidden>
   <div class="wrap">
     <button type="button" class="back-top" id="bnBack" aria-label="Retour">← Retour</button>
+    <div class="bn-pages" id="bnPages" role="group" aria-label="Personnaliser"><button type="button" data-page="bn" aria-pressed="true"><i class="bn-i" aria-hidden="true"></i>Bannières</button><button type="button" data-page="bd" aria-pressed="false"><i class="bn-i bd" aria-hidden="true"></i>Bordures</button></div>
     <div><span class="label" id="bnCount"></span><h2 style="font-size:30px" id="bnTitle">Mes bannières</h2></div>
-    <div class="bn-pages" id="bnPages" role="group" aria-label="Personnaliser"><button type="button" data-page="bn" aria-pressed="true">Bannières</button><button type="button" data-page="bd" aria-pressed="false">Bordures</button></div>
     <div class="bn-prev" id="bnPrev"><strong id="bnPrevName"></strong><small id="bnPrevTxt"></small></div>
     <div class="bn-tabs" id="bnTabs" role="tablist" aria-label="Séries de bannières"></div>
     <div class="bn-list" id="bnList"></div>
@@ -875,8 +877,8 @@ function renderBanners() {
   const grid = (l, has, tile) => '<ul class="bn-grid">' + l.filter(f => has[f.id]).map(tile).join('') + l.filter(f => !has[f.id]).map(() => lock).join('') + '</ul>';
   $('bnTabs').hidden = isBd;
   if (isBd) {
-    $('bnList').innerHTML = '<p>' + (nb === WDFx.borders.length ? 'Tu les as toutes, bravo\u00a0!' : 'À gagner en mort subite, après un 10/10 en solo ou au quiz du jour. Chaque bonne réponse ajoute 1 chance sur ' + BONUS_MAX + '\u00a0: ' + BONUS_MAX + ' bonnes réponses, et la bordure est à toi.') + '</p>' +
-      grid(WDFx.borders, bd, b => '<li class="bn' + (S.border === b.id ? ' on' : '') + '"><span class="bn-pic" data-bd="' + b.id + '" aria-hidden="true"></span><b>' + esc(b.name) + '</b>' + btn(b.id, S.border) + '</li>');
+    $('bnList').innerHTML = grid(WDFx.borders, bd, b => '<li class="bn' + (S.border === b.id ? ' on' : '') + '"><span class="bn-pic" data-bd="' + b.id + '" aria-hidden="true"></span><b>' + esc(b.name) + '</b>' + btn(b.id, S.border) + '</li>') +
+      '<p>' + (nb === WDFx.borders.length ? 'Tu les as toutes, bravo\u00a0!' : 'À gagner en mort subite, après un 10/10 en solo ou au quiz du jour. Chaque bonne réponse ajoute 1 chance sur ' + BONUS_MAX + '\u00a0: ' + BONUS_MAX + ' bonnes réponses, et la bordure est à toi.') + '</p>';
     $('bnList').querySelectorAll('[data-bd]').forEach(e => WDFx.setBorder(e, e.dataset.bd));
     return;
   }
