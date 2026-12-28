@@ -14,6 +14,10 @@
         "banner": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && root.child('users/' + $uid + '/fx/' + newData.val()).exists()"
+        },
+        "border": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && root.child('users/' + $uid + '/bd/' + newData.val()).exists()"
         }
       }
     },
@@ -347,7 +351,7 @@
           ".validate": "newData.hasChildren(['at', 'score', 'ok'])",
           "at": { ".validate": "newData.val() === now" },
           "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && (newData.val() <= 10000 || (newData.parent().child('bonus').isNumber() && newData.val() <= 10000 + newData.parent().child('bonus').val() * 1000))" },
-          "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10 && !newData.parent().child('m').exists()" },
+          "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10 && !newData.parent().child('m').exists()" },
           "ok": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
           "m": { ".validate": "newData.val() === 'amis' || newData.val() === 'infini' || newData.val() === 'amis-infini'" },
           "fx": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && newData.parent().child('ok').val() === 10 && newData.parent().child('bonus').exists()" },
@@ -388,7 +392,7 @@
             "marks": { ".validate": "newData.isString() && newData.val().matches(/^[01]{10}$/)" },
             "ms": { ".validate": "newData.isNumber() && newData.val() >= 0" },
             "q": { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{10}(,[0-9a-f]{10}){9}$/)" },
-            "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 40 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10" },
+            "bonus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50 && newData.val() % 1 === 0 && newData.parent().child('ok').val() === 10" },
             "fx": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/) && newData.parent().child('ok').val() === 10 && newData.parent().child('bonus').exists()" },
             "at": { ".validate": "newData.isNumber()" },
             "$other": { ".validate": false }

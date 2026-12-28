@@ -302,6 +302,44 @@
     });
   })();
   const CHLADNI = [[1, 3], [2, 5], [3, 4], [1, 4], [2, 3], [3, 5], [1, 5]];
+  // Petits envahisseurs (dessins maison) : 11 × 8 points, la dernière ligne change à chaque pas.
+  const ALIENS = [
+    ['...#####...', '..#######..', '.####.####.', '.###...###.', '.####.####.', '..#######..', '..#.#.#.#..', '.#..#.#..#.', '..#.#.#.#..'],
+    ['#....#....#', '.#..###..#.', '..#######..', '.##.###.##.', '###########', '#..#####..#', '...#...#...', '..#.....#..', '...##.##...'],
+    ['....###....', '...#####...', '..#.###.#..', '.#########.', '#.#######.#', '#..#...#..#', '..##...##..', '.##.....##.', '..##...##..']
+  ];
+  // Pluie de blocs : pièces de 3 à 5 carrés qui remplissent exactement le bas du tableau, dans un ordre où chacune peut tomber.
+  const BLOCKS = [[[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [0, 1]],
+    [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]]];
+  function blockRain(cols, R, seed) {
+    const H = new Array(cols).fill(0), out = []; let n = seed * 733;
+    const turn = p => { const q = p.map(([x, y]) => [-y, x]), a = Math.min(...q.map(v => v[0])), b = Math.min(...q.map(v => v[1])); return q.map(([x, y]) => [x - a, y - b]); };
+    const put = (p, x0) => { // pose sans trou ; null si impossible
+      const low = {}; for (const [x, y] of p) low[x] = Math.min(low[x] === undefined ? 9 : low[x], y);
+      const xs = Object.keys(low).map(Number); if (xs.some(x => { const l = p.filter(q => q[0] === x).map(q => q[1]); return Math.max(...l) - low[x] + 1 !== l.length; })) return null; // creux sur le côté : laisserait un trou
+      if (x0 < 0 || x0 + Math.max(...xs) >= cols) return null;
+      const base = H[x0] - low[0]; if (base < 0 || xs.some(x => H[x0 + x] !== base + low[x]) || p.some(([, y]) => base + y >= R)) return null;
+      return p.map(([x, y]) => [x0 + x, base + y]);
+    };
+    while (Math.min(...H) < R) {
+      const m = Math.min(...H), lows = H.map((v, i) => (v === m ? i : -1)).filter(i => i >= 0), x = lows[Math.floor(rand(++n) * lows.length)]; let c = null;
+      for (let k = 0; k < 26 && !c; k++) { let p = BLOCKS[Math.floor(rand(++n) * BLOCKS.length)]; for (let q = Math.floor(rand(++n) * 4); q--;) p = turn(p); c = put(p, x - Math.floor(rand(++n) * 3)); }
+      if (!c) c = put([[0, 0], [1, 0]], x) || put([[0, 0], [0, 1]], x) || put([[0, 0]], x);
+      c.forEach(([a, b]) => { H[a] = Math.max(H[a], b + 1); }); out.push(c);
+    }
+    return out;
+  }
+  // Échecs : « partie de l'Opéra » (Paul Morphy, Paris, 1858), coup par coup, du début au mat.
+  const OPERA = 'e2e4:e4 e7e5:e5 g1f3:Cf3 d7d6:d6 d2d4:d4 c8g4:Fg4 d4e5:dxe5 g4f3:Fxf3 d1f3:Dxf3 d6e5:dxe5 f1c4:Fc4 g8f6:Cf6 f3b3:Db3 d8e7:De7 b1c3:Cc3 c7c6:c6 c1g5:Fg5 b7b5:b5 c3b5:Cxb5 c6b5:cxb5 c4b5:Fxb5+ b8d7:Cbd7 e1c1:0-0-0 a8d8:Td8 d1d7:Txd7 d8d7:Txd7 h1d1:Td1 e7e6:De6 b5d7:Fxd7+ f6d7:Cxd7 b3b8:Db8+ d7b8:Cxb8 d1d8:Td8#';
+  const chessGame = () => once('opera', () => {
+    let b = 'rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR'.split(''); const sq = q => (8 - q[1]) * 8 + q.charCodeAt(0) - 97;
+    return OPERA.split(' ').map(m => {
+      const [u, name] = m.split(':'), a = sq(u.slice(0, 2)), z = sq(u.slice(2)), before = b.slice(), mv = [[a, z]]; b = b.slice();
+      if (name === '0-0-0') mv.push([a - 4, a - 1]);
+      mv.forEach(([f, to]) => { b[to] = b[f]; b[f] = '.'; });
+      return { uci: u, name: name, before: before, after: b, mv: mv };
+    });
+  });
   const RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00'); // même date que FX_RARE_FROM de functions/index.js
   const RARE = [
     { id: 'vitrail', name: 'Kaléidoscope de vitrail', draw(c, w, h, t, o) {
@@ -473,6 +511,94 @@
       };
       if (o.mini) { const m = MOLS[k % M], S = Math.min(h * .92 / (m.H + .6), w * .34 / (m.W + 1), h * .3), fs = Math.min(h * .29, w * .055), x = w * .95 - (m.W / 2 + .4) * S; mol(m, x, h / 2, S, x - (m.W / 2 + .9) * S - h * .08, h / 2 - fs * .4, fs, 'right'); return; }
       [[k * 2, .19], [k * 2 + 1, .78]].forEach(([i, y]) => { const m = MOLS[i % M], S = Math.min(h * .24 / (m.H + .8), w * .86 / (m.W + 1.2), w * .16); mol(m, w / 2, h * y, S, w / 2, h * (y + .145), Math.min(26, w * .065), 'center'); });
+    } },
+    { id: 'solitaire', name: 'Cascade de cartes', draw(c, w, h, t, o) {
+      const ch = o.mini ? h * .5 : Math.min(h * .15, w * .3), cw = ch * .7, U = o.mini ? h : w, n = o.mini ? 24 : 30, every = o.mini ? .5 : .42, T = n * every + 3.2, era = Math.floor(t / T), tt = t % T, st = o.st, d = Math.min(2, window.devicePixelRatio || 1);
+      const home = q => [o.mini ? w * .42 + q * (cw + h * .22) : w / 2 + (q - 1.5) * (cw + w * .035) - cw / 2, o.mini ? h * .06 : h * .05];
+      const card = (g, x, y, v, suit) => { // carte dessinée : fond clair, valeur en coin, enseigne
+        const r = ch * .09, col = suit % 2 ? '#d3222f' : '#17182c', S = '♠♥♣♦'[suit] + '\uFE0E';
+        g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + cw, y, x + cw, y + ch, r); g.arcTo(x + cw, y + ch, x, y + ch, r); g.arcTo(x, y + ch, x, y, r); g.arcTo(x, y, x + cw, y, r); g.closePath();
+        g.fillStyle = '#fffdf6'; g.fill(); g.lineWidth = o.mini ? .8 : 1.3; g.strokeStyle = 'rgba(23,24,44,.75)'; g.stroke();
+        g.fillStyle = col; g.textBaseline = 'middle'; g.textAlign = 'center';
+        g.font = '800 ' + ch * .3 + 'px ' + FONT; g.fillText(['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'][v], x + cw * (v === 9 ? .3 : .24), y + ch * .2);
+        g.font = ch * .56 + 'px ' + FONT; g.fillText(S, x + cw * .58, y + ch * .63);
+      };
+      const key = w + 'x' + h + ':' + era;
+      if (st.key !== key || tt < st.at) { // nouvelle partie : piles complètes, et trajets calculés d'avance
+        st.key = key; st.i = 0; st.cv = st.cv || document.createElement('canvas'); st.cv.width = Math.round(w * d); st.cv.height = Math.round(h * d);
+        st.g = st.cv.getContext('2d'); st.g.setTransform(d, 0, 0, d, 0, 0); st.p = [];
+        for (let k = 0; k < n; k++) {
+          const q = k % 4, z = era * 100 + k, dir = rand(z + 3) < (o.mini ? .5 : (q + .5) / 4) ? -1 : 1, G = U * (o.mini ? 7 : 2.6), dt = 1 / 45;
+          let [x, y] = home(q), vx = dir * U * (o.mini ? 1 + 2.6 * rand(z + 40) : .22 + .5 * rand(z + 40)), vy = -U * (o.mini ? .9 : .5) * rand(z + 60);
+          for (let a = .5 + k * every; a < T && x > -cw && x < w; a += dt) {
+            st.p.push([a, x, y, 12 - Math.floor(k / 4) % 13, q]); x += vx * dt; vy += G * dt; y += vy * dt;
+            if (y > h - ch) { y = h - ch; vy *= -(.74 + .12 * rand(z + 80)); }
+          }
+        }
+        st.p.sort((a, b) => a[0] - b[0]);
+        for (let q = 0; q < 4; q++) card(st.g, home(q)[0], home(q)[1], 12, q);
+      }
+      st.at = tt;
+      while (st.i < st.p.length && st.p[st.i][0] <= tt) { const p = st.p[st.i++]; card(st.g, p[1], p[2], p[3], p[4]); } // la traînée reste, comme dans l'original
+      c.globalAlpha *= Math.min(1, tt * 3, (T - tt) * 1.4); c.drawImage(st.cv, 0, 0, w, h);
+    } },
+    { id: 'invasion', name: 'Invasion de pixels', draw(c, w, h, t, o) {
+      const px = o.mini ? h * .026 : w * .0112, W = px * 11, sx = W * 1.42, sy = px * (o.mini ? 10.5 : 12), rows = o.mini ? 2 : 6, cols = Math.max(4, Math.floor(w * (o.mini ? .82 : .95) / sx)), n = rows * cols, dt = o.mini ? .42 : .34, fly = o.mini ? .3 : .45, T = 1 + n * dt + 1.6;
+      const era = Math.floor(t / T), tt = t % T, st = o.st, room = w - cols * sx + (sx - W), beat = .38, key = cols + 'x' + rows + ':' + era;
+      if (st.key !== key) { // ordre des tirs : toujours l'envahisseur le plus bas de la colonne
+        st.key = key; const left = new Array(cols).fill(rows - 1); st.order = [];
+        for (let k = 0; k < n; k++) { let q = Math.floor(rand(era * 50 + k * 3) * cols); while (left[q] < 0) q = (q + 1) % cols; st.order.push([q, left[q]--]); }
+      }
+      const pos = (q, r, tm) => { const k = Math.floor(tm / beat), m = 14; return [room * tri(k / m) + q * sx, (o.mini ? h * .07 : h * .07 + Math.floor(k / m) * px * 5) + r * sy]; };
+      const fire = k => 1 + k * dt, aim = k => pos(st.order[k][0], st.order[k][1], fire(k) + fly)[0] + W / 2, base = h - px * (o.mini ? 6.5 : 24), walk = Math.floor(tt / beat) % 2;
+      for (let i = 0; i < (o.mini ? 40 : 90); i++) { c.fillStyle = ink(210 + rand(i) * 90, .2 + .4 * Math.abs(Math.sin(t + i)), o); c.fillRect(rand(i + 6) * w, rand(i + 66) * h, px * .7, px * .7); }
+      st.order.forEach(([q, r], k) => {
+        const hit = fire(k) + fly; if (tt < hit) {
+          const [x, y] = pos(q, r, tt), S = ALIENS[(r + era) % 3]; c.fillStyle = ink([285, 188, 128, 46, 330][(r + era) % 5], 1, o); c.beginPath();
+          for (let j = 0; j < 8; j++) { const L = S[j === 7 && walk ? 8 : j]; for (let i = 0; i < 11; i++) if (L[i] === '#') c.rect(x + i * px, y + j * px, px * 1.03, px * 1.03); }
+          c.fill(); if (tt > hit - fly) { const f = 1 - (hit - tt) / fly; c.fillStyle = ink(50, 1, o); c.fillRect(aim(k) - px * .6, base + (y + px * 6 - base) * f, px * 1.2, px * 4); }
+        } else if (tt < hit + .45) { // éclats
+          const f = (tt - hit) / .45, [x, y] = pos(q, r, hit); for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + k, d = px * (2 + 9 * f) * (.6 + .5 * rand(i + k)); c.fillStyle = ink(20 + i * 6, 1 - f, o); c.fillRect(x + W / 2 + Math.cos(a) * d, y + px * 4 + Math.sin(a) * d, px * 1.3, px * 1.3); }
+        }
+      });
+      const p = (tt - 1) / dt, k = Math.max(0, Math.min(n - 1, Math.floor(p))), f = Math.max(0, Math.min(1, (p - k) * 1.4)), e = f * f * (3 - 2 * f), a = aim(k), z = aim(Math.min(n - 1, k + 1)), x = tt < 1 ? aim(0) : a + (z - a) * e;
+      c.fillStyle = ink(160, 1, o); [[-.8, 0, 1.6, 1.5], [-2, 1.5, 4, 1.2], [-5.5, 2.7, 11, 1.3], [-5.5, 4, 3, 1.6], [2.5, 4, 3, 1.6], [-1.5, 4, 3, .8]].forEach(([X, Y, A, B]) => c.fillRect(x + X * px, base + Y * px, A * px, B * px)); // vaisseau
+    } },
+    { id: 'blocs', name: 'Pluie de blocs', draw(c, w, h, t, o) {
+      const cell = o.mini ? h / 7 : w / 11, cols = Math.max(6, Math.round(w / cell)), cw = w / cols, rows = Math.ceil(h / cw), R = o.mini ? Math.max(3, Math.floor(h / cw) - 2) : Math.round(rows * .82), st = o.st, dt = o.mini ? .24 : .13, step = o.mini ? .07 : .035;
+      if (!st.p || st.key !== cols + 'x' + R || t < st.from || t > st.from + st.T) { st.era = st.key === cols + 'x' + R ? (st.era || 0) + 1 : 1; st.key = cols + 'x' + R; st.from = t; st.p = blockRain(cols, R, st.era); st.fall = (rows + 3) * step; st.T = st.fall + st.p.length * dt + 1.7; }
+      const tt = t - st.from, done = tt - st.fall - st.p.length * dt, y0 = h - cw, blink = done > 0 && done < .8 && Math.floor(done * 10) % 2;
+      const box = (x, y, hue) => {
+        const g = cw * .06, r = cw * .2, a = cw - 2 * g; x += g; y += g; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + a, y, x + a, y + a, r); c.arcTo(x + a, y + a, x, y + a, r); c.arcTo(x, y + a, x, y, r); c.arcTo(x, y, x + a, y, r); c.closePath();
+        c.fillStyle = blink ? (o.dark ? '#fff' : '#17182c') : ink(hue, .92, o); c.fill(); if (blink) return;
+        c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x + a * .32, y + a * .32, a * .15, 0, TAU); c.fill();
+      };
+      st.p.forEach((p, k) => {
+        const land = st.fall + k * dt, up = Math.max(0, Math.ceil((land - tt) / step)); if (up > rows + 3) return;
+        p.forEach(([x, y]) => { if (done > .8 && x < (done - .8) / .7 * cols) return; box(x * cw, y0 - (y + up) * cw, (k * 47 + st.era * 30) % 360); }); // tableau plein : tout clignote, puis s'efface
+      });
+    } },
+    { id: 'echecs', name: 'Partie d’échecs', draw(c, w, h, t, o) {
+      const G = chessGame(), D = 1.15, T = G.length * D + 4, tt = t % T, k = Math.min(G.length - 1, Math.floor(tt / D)), f = Math.min(1, tt / D - k), g = G[k], ez = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      const e = ez((f - .3) / .4), over = tt > G.length * D - D * .3, al = Math.min(1, tt * 3, (T - tt) * 2), last = k ? G[k - 1].mv[0] : null;
+      const board = (x0, y0, s, flip) => {
+        const at2 = q => { const x = q % 8, y = Math.floor(q / 8); return flip ? [x0 + (7 - x) * s, y0 + (7 - y) * s] : [x0 + x * s, y0 + y * s]; };
+        const sq = (q, col) => { const [x, y] = at2(q); c.fillStyle = col; c.fillRect(x, y, s + .4, s + .4); };
+        for (let q = 0; q < 64; q++) sq(q, (q + Math.floor(q / 8)) % 2 ? 'rgba(112,78,205,.95)' : 'rgba(233,226,250,.95)');
+        (e > 0 ? g.mv[0] : last || []).forEach(q => sq(q, 'rgba(255,205,60,.85)'));
+        const mate = over && G.length - 1 === k ? g.after.indexOf('k') : -1; if (mate >= 0) sq(mate, 'rgba(226,50,60,' + (.65 + .35 * Math.sin(t * 9)) + ')');
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = s * .86 + 'px "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", ' + FONT; c.lineJoin = 'round'; c.lineWidth = Math.max(1, s * .09);
+        const piece = (v, x, y) => { const wh = v < 'a', S = '♚♛♜♝♞♟'['kqrbnp'.indexOf(v.toLowerCase())] + '\uFE0E'; c.strokeStyle = wh ? '#17182c' : '#f4efff'; c.fillStyle = wh ? '#fffdf6' : '#17182c'; c.strokeText(S, x + s / 2, y + s * .54); c.fillText(S, x + s / 2, y + s * .54); };
+        const from = g.mv.map(m => m[0]);
+        g.before.forEach((v, q) => { if (v === '.' || from.includes(q) || (q === g.mv[0][1] && e > .8)) return; const [x, y] = at2(q); piece(v, x, y); });
+        g.mv.forEach(([a, z]) => { const A = at2(a), Z = at2(z), hop = 'nN'.includes(g.before[a]) ? Math.sin(e * Math.PI) * s * .35 : 0; piece(g.before[a], A[0] + (Z[0] - A[0]) * e, A[1] + (Z[1] - A[1]) * e - hop); });
+      };
+      c.globalAlpha *= al;
+      if (!o.mini) { const s = Math.min(w * .84, h * .29) / 8; board((w - 8 * s) / 2, h * .025, s, false); board((w - 8 * s) / 2, h * .885 - 8 * s, s, true); return; } // vu des blancs, puis des noirs
+      const s = Math.min(h / 4, w / 9), vis = h / s, row = q => Math.floor(q / 8) + .5, a = row(g.mv[0][0]), z = row(g.mv[0][1]), p = last ? row(last[1]) : a, mid = Math.max(vis / 2, Math.min(8 - vis / 2, p + (a - p) * ez(f / .3) + (z - a) * e)); // la vue suit la pièce
+      const x0 = Math.min(w - 8 * s - (w > 260 ? w * .22 : (w - 8 * s) / 2), w * .56);
+      board(x0, h / 2 - mid * s, s, false);
+      if (w > 260) { c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '800 ' + Math.min(h * .27, w * .045) + 'px ' + FONT; c.fillStyle = ink(46, 1, o); const [m, r] = over && k === G.length - 1 ? ['Échec', 'et mat !'] : [Math.floor(k / 2) + 1 + (k % 2 ? '…' : '.'), g.name]; c.fillText(m, x0 + 8 * s + h * .14, h * .34); c.fillText(r, x0 + 8 * s + h * .14, h * .68); }
     } }
   ];
   /* ---------- Quiz du jour : gagnées seulement avec un 10/10 au quiz du jour ---------- */
@@ -651,6 +777,28 @@
     return c;
   }
 
+  /* ---------- Bordures (indépendantes des bannières) ----------
+     Gagnées au quiz seulement, en mort subite : 1 chance sur 50 par bonne réponse, tirée par le serveur.
+     Ajouter une bordure : une entrée ici (id de 2 à 12 lettres minuscules) ET dans BD_IDS de functions/index.js. */
+  const run = (g, s) => 'background:linear-gradient(' + g + ') 0 0/200% 100%;animation:bdRun ' + s + 's linear infinite';
+  const BORDERS = [
+    { id: 'or', name: 'Or', css: run('100deg,#b9770e,#ffd766 18%,#fff6cf 26%,#f0a71c 38%,#b9770e 50%,#ffd766 68%,#fff6cf 76%,#f0a71c 88%,#b9770e', 5) },
+    { id: 'arcenciel', name: 'Arc-en-ciel', css: run('90deg,#ff4d4d,#ffb020,#ffe94d,#3ddc84,#35b6ff,#9b5cff,#ff4d4d', 6) },
+    { id: 'neon', name: 'Néon', css: run('90deg,#3b2a8c 0 30%,#00e5ff 44%,#fff 50%,#ff2bd6 56%,#3b2a8c 70%', 3) },
+    { id: 'braise', name: 'Braise', css: run('90deg,#8a1500,#ff3d00 20%,#ffb300 38%,#ffe08a 46%,#ff6a00 60%,#d62000 80%,#8a1500', 4).replace('infinite', 'infinite,bdFlame .9s ease-in-out infinite') },
+    { id: 'glace', name: 'Glace', css: run('115deg,#5bb8f5,#e9fbff 15%,#8fd8ff 30%,#fff 42%,#3f9fe8 55%,#d5f4ff 72%,#8fd8ff 86%,#5bb8f5', 9) },
+    { id: 'pixels', name: 'Pixels', css: 'padding:4px;background:conic-gradient(#ff4fa3 25%,#ffd23f 0 50%,#35d6ff 0 75%,#7b4dff 0) 0 0/8px 8px;animation:bdStep 1.2s steps(4) infinite' }
+  ];
+  const hasBd = id => BORDERS.some(b => b.id === id), bdName = id => (BORDERS.find(b => b.id === id) || { name: '' }).name;
+  // Pose (ou retire, si id est vide ou inconnu) la bordure d'un élément.
+  function setBorder(el, id) {
+    if (!el) return;
+    let r = el.querySelector(':scope > .bdr');
+    if (!hasBd(id)) { if (r) r.remove(); el.classList.remove('has-bd'); return; }
+    if (!r) { r = document.createElement('i'); r.setAttribute('aria-hidden', 'true'); el.appendChild(r); }
+    r.className = 'bdr bd-' + id; el.classList.add('has-bd');
+  }
+
   /* ---------- Bannières : une seule boucle, seulement pour celles visibles à l'écran ---------- */
   const css = document.createElement('style');
   css.textContent = '.has-fx{position:relative;isolation:isolate}' +
@@ -658,9 +806,10 @@
     '.has-fx strong,.has-fx small,.has-fx .pos,.has-fx .sc,.has-fx .score,.has-fx .meta-time,.has-fx .acc-info,.has-fx h3{text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card),0 0 6px var(--card),0 0 10px var(--card)}' +
     '.has-fx small,.has-fx .acc-elo,.has-fx .acc-info>span{color:var(--ink)}' +
     '.fxb.gold{opacity:.8}.fxb.show{opacity:1;-webkit-mask-image:none;mask-image:none}' +
-    // Bannière rare : liseré doré animé tout autour
-    '.has-fx>.fxb.fxr{box-sizing:border-box;padding:3px;opacity:1;background:linear-gradient(100deg,#b9770e,#ffd766 18%,#fff6cf 26%,#f0a71c 38%,#b9770e 50%,#ffd766 68%,#fff6cf 76%,#f0a71c 88%,#b9770e) 0 0/200% 100%;animation:fxGold 5s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}' +
-    '@keyframes fxGold{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.has-fx>.fxb.fxr{animation:none}}';
+    // Bordures : anneau posé par-dessus le bord, indépendant de la bannière
+    '.has-bd{position:relative;isolation:isolate}.has-bd>.bdr{position:absolute;z-index:0;inset:0;box-sizing:border-box;padding:3px;border-radius:inherit;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}' +
+    BORDERS.map(b => '.bdr.bd-' + b.id + '{' + b.css + '}').join('') +
+    '@keyframes bdRun{to{background-position:-200% 0}}@keyframes bdStep{to{background-position:16px 0}}@keyframes bdFlame{50%{filter:brightness(1.3)}}@media (prefers-reduced-motion:reduce){.has-bd>.bdr{animation:none}}';
   document.head.appendChild(css);
   const live = new Set(); let raf = 0, lastAt = 0;
   const seen = window.IntersectionObserver ? new IntersectionObserver(es => { es.forEach(e => { if (e.target._fx) e.target._fx.on = e.isIntersecting; }); wake(); }) : null;
@@ -683,24 +832,22 @@
   // Pose (ou retire, si id est vide ou inconnu) la bannière au fond d'un élément.
   function set(el, id, cls) {
     if (!el) return;
-    let cv = el.querySelector(':scope > canvas.fxb'), ring = el.querySelector(':scope > .fxr');
-    if (ring && !isRare(id)) ring.remove();
+    let cv = el.querySelector(':scope > canvas.fxb');
     if (!has(id)) { if (cv) { live.delete(cv); cv.remove(); } el.classList.remove('has-fx'); return; }
     if (cv && cv._fx.id === id) return;
     if (!cv) { cv = document.createElement('canvas'); cv.className = 'fxb' + (cls ? ' ' + cls : ''); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
     cv.classList.toggle('gold', isRare(id));
-    if (isRare(id) && !ring) { ring = document.createElement('i'); ring.className = 'fxb fxr'; ring.setAttribute('aria-hidden', 'true'); el.appendChild(ring); }
     cv._fx = { id: id, t0: performance.now(), st: {}, on: !seen };
     el.classList.add('has-fx'); live.add(cv); if (seen) { seen.unobserve(cv); seen.observe(cv); } wake();
   }
-  // Classements : lit la bannière publique de chaque joueur (li[data-uid]) et la pose derrière sa ligne.
+  // Classements : lit la bannière et la bordure publiques de chaque joueur (li[data-uid]) et les pose sur sa ligne.
   const known = {};
   function fill(box, db) {
     if (!db || !box) return;
     box.querySelectorAll('li[data-uid]').forEach(li => {
       const id = li.dataset.uid; if (!id) return;
-      if (!known[id]) known[id] = db.ref('users/' + id + '/banner').once('value').then(s => s.val()).catch(() => { delete known[id]; return null; });
-      known[id].then(b => { if (li.isConnected) set(li, b); });
+      if (!known[id]) known[id] = Promise.all(['banner', 'border'].map(k => db.ref('users/' + id + '/' + k).once('value').then(s => s.val()))).catch(() => { delete known[id]; return []; });
+      known[id].then(([b, d]) => { if (li.isConnected) { set(li, b); setBorder(li, d); } });
     });
   }
   const forget = id => { delete known[id]; };
@@ -712,5 +859,5 @@
     const left = daily && not(DAILY).length ? not(DAILY) : not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { borders: BORDERS.map(b => ({ id: b.id, name: b.name })), hasBd: hasBd, bdName: bdName, setBorder: setBorder, list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();

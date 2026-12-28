@@ -313,7 +313,7 @@ function weekKey(t) {
   return y + '-W' + String(w).padStart(2, '0');
 }
 async function quizWeekAdd(uid, score, name) {
-  score = Math.max(0, Math.min(50000, Math.floor(score || 0))); // jusqu'à 10 000 + 40 bonus du quiz du jour × 1 000 (database.rules.json)
+  score = Math.max(0, Math.min(60000, Math.floor(score || 0))); // jusqu'à 10 000 + 50 bonus du quiz du jour × 1 000 (database.rules.json)
   if (!name) name = (await db.ref('users/' + uid + '/name').once('value')).val();
   await db.ref('quizWeek/' + weekKey(Date.now()) + '/' + uid).transaction(v => {
     v = v || {};
@@ -516,7 +516,7 @@ async function initCounters() {
 // Fonds animés (bannières) : un 10/10 au quiz débloque celui qui a été joué. Même liste que dans fx.js.
 const FX_IDS = ['arbre', 'flocon', 'triangle', 'julia', 'dragon', 'fougere', 'pi', 'veille', 'alphabets', 'hyperespace', 'vie', 'tournesol'];
 // Bannières rares, à partir du 1er janvier 2027 : seulement si le joueur a déjà toutes celles de FX_IDS (liste RARE de fx.js).
-const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail', 'neon', 'serpent', 'chladni', 'molecules'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
+const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail', 'neon', 'serpent', 'chladni', 'molecules', 'solitaire', 'invasion', 'blocs', 'echecs'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
 // Quiz du jour : seulement avec un 10/10 au quiz du jour (liste DAILY de fx.js).
 const FX_DAILY = ['toile', 'nuee', 'lucioles', 'systeme', 'labyrinthe'];
 // Événements : offertes à qui termine un quiz (solo, entre amis ou du jour) pendant la période (liste EVENT de fx.js).
@@ -528,8 +528,19 @@ async function grantEvent(uid, v) {
   for (const e of FX_EVENT) if (now >= e.from && now < e.to + 6e4) await db.ref('users/' + uid + '/fx/' + e.id).transaction(t => t || now); // une minute de marge pour l'enregistrement
   if (v.ok === 10 && !v.m && v.bonus >= FX_BONUS.bonus) await db.ref('users/' + uid + '/fx/' + FX_BONUS.id).transaction(t => t || now);
 }
+// Bordures (liste BORDERS de fx.js) : seulement au quiz, en mort subite. Chaque bonne réponse vaut 1 chance sur 50, donc 50 bonnes réponses la garantissent.
+const BD_IDS = ['or', 'arcenciel', 'neon', 'braise', 'glace', 'pixels'], BD_ODDS = 50;
+async function grantBorder(uid, v) {
+  if (v.ok !== 10 || v.m || !(v.bonus > 0) || Math.random() * BD_ODDS >= v.bonus) return;
+  const own = (await db.ref('users/' + uid + '/bd').once('value')).val() || {}, left = BD_IDS.filter(id => !own[id]);
+  if (!left.length) return;
+  const id = left[Math.floor(Math.random() * left.length)];
+  await db.ref('users/' + uid + '/bd/' + id).transaction(t => t || Date.now());
+  logger.info('Bordure gagnée', { uid, id, bonus: v.bonus });
+}
 async function grantFx(uid, v, daily) {
   await grantEvent(uid, v);
+  await grantBorder(uid, v);
   const rare = FX_RARE.includes(v.fx);
   if (v.ok !== 10 || v.m || !(rare || FX_IDS.includes(v.fx) || (daily && FX_DAILY.includes(v.fx)))) return;
   if (rare) {

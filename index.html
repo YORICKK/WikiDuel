@@ -1039,7 +1039,7 @@ select.field { width: 100%; padding: 0 12px; border-radius: 14px; border: 2px so
           <button type="button" role="menuitem" id="badgesBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#badge"></use></svg>Mes badges<span class="ndot" id="bdDot" hidden aria-label="Nouveaux badges"></span></button>
           <button type="button" role="menuitem" id="marketBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#cart"></use></svg>Marché</button>
           <button type="button" role="menuitem" id="achBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg>Succès<span class="ndot gift" id="achDot" hidden aria-label="Récompense à récupérer"><svg class="ic" aria-hidden="true"><use href="/icons.svg#gift"></use></svg></span></button>
-          <button type="button" role="menuitem" id="bnBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#sparkle"></use></svg>Mes bannières</button>
+          <button type="button" role="menuitem" id="bnBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#sparkle"></use></svg>Bannières et bordures</button>
           <button type="button" role="menuitem" id="nameBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#pencil"></use></svg>Changer de pseudo</button>
           <button type="button" role="menuitem" id="remindBtn"><svg class="ic" aria-hidden="true"><use href="/icons.svg#bell"></use></svg><span id="remindTxt">Rappel des défis à 18 h</span></button>
           <button type="button" role="menuitem" id="installBtn" hidden><svg class="ic" aria-hidden="true"><use href="/icons.svg#install"></use></svg>Installer l'appli</button>
@@ -1713,7 +1713,9 @@ const ready = (async () => {
 function watchBanner() {
   const d = firebase.database(), me = 'users/' + uid;
   d.ref(me + '/banner').on('value', s => { WDFx.forget(uid); WDFx.set(document.querySelector('#account .acc-head'), s.val()); }, () => {});
-  d.ref(me + '/fx').on('value', s => { $('bnBtn').hidden = !s.exists(); }, () => {});
+  d.ref(me + '/border').on('value', s => { WDFx.forget(uid); WDFx.setBorder(document.querySelector('#account .acc-head'), s.val()); }, () => {});
+  const won = {};
+  ['fx', 'bd'].forEach(k => d.ref(me + '/' + k).on('value', s => { won[k] = s.exists(); $('bnBtn').hidden = !(won.fx || won.bd); }, () => {}));
 }
 $('bnBtn').onclick = () => { location.href = '/quiz?bannieres=1'; };
 function renderAccount() {
@@ -2787,7 +2789,7 @@ async function showProfile(id) {
     '</div>' + (v.premium === true ? '<p class="theme-note">' + DIA + ' Membre WikiDuel+</p>' : '') +
     (v.avatar && v.avatar.img ? '<p class="pf-cr">Photo de profil : badge « ' + esc(v.avatar.t) + ' » · ' + esc(v.avatar.cr || 'Wikimedia Commons') +
       (v.avatar.src ? ' · <a href="' + esc(v.avatar.src) + '" target="_blank" rel="noopener">source</a>' : '') + '</p>' : '');
-  WDFx.set($('pfBody').querySelector('.pf-head'), v.banner);
+  WDFx.set($('pfBody').querySelector('.pf-head'), v.banner); WDFx.setBorder($('pfBody').querySelector('.pf-head'), v.border);
 }
 function closeProfile() { $('pfSheet').hidden = true; if (history.state && history.state.wdProfile) { try { history.back(); } catch (e) {} } }
 $('lbList').addEventListener('click', e => { if (e.target.closest('.run-btn, .run-det')) return; const li = e.target.closest('li[data-uid]'); if (li && li.dataset.uid) showProfile(li.dataset.uid); });
