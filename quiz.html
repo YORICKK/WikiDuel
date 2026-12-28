@@ -840,7 +840,7 @@ Promise.all([ready, bankReady]).then(() => {
 /* ---------- Bannières ---------- */
 function renderBanners() {
   const own = S.fx || {}, now = serverNow(), got = l => l.filter(f => own[f.id]).length, on = WDFx.eventOn(now);
-  const s1 = WDFx.list, left = s1.length - got(s1), daily = WDFx.daily, events = WDFx.event.filter(f => own[f.id] || on.includes(f.id));
+  const s1 = WDFx.list, left = s1.length - got(s1), daily = WDFx.daily, events = WDFx.event.filter(f => own[f.id] || f.bonus || on.includes(f.id));
   const n = got(s1.concat(WDFx.rare, daily, WDFx.event));
   WDFx.set($('accCard'), S.banner);
   $('bnBtn').hidden = $('bnLink').hidden = !n;
@@ -881,7 +881,7 @@ function renderFxCard() {
   if (box.hidden) return;
   if (box.dataset.id !== won.join()) {
     box.dataset.id = won.join();
-    box.innerHTML = won.map(id => '<div class="r-fx" data-id="' + id + '"><div class="bn-pic"></div><div><strong>' + ((g.evNew || []).includes(id) ? 'Cadeau\u00a0: une bannière\u00a0!' : WDFx.isRare(id) ? 'Bannière rare débloquée\u00a0!' : 'Nouvelle bannière débloquée\u00a0!') +
+    box.innerHTML = won.map(id => '<div class="r-fx" data-id="' + id + '"><div class="bn-pic"></div><div><strong>' + (WDFx.event.some(f => f.id === id && !f.bonus) ? 'Cadeau\u00a0: une bannière\u00a0!' : WDFx.isRare(id) ? 'Bannière rare débloquée\u00a0!' : 'Nouvelle bannière débloquée\u00a0!') +
       '</strong><small>' + esc(WDFx.name(id)) + '</small></div><button type="button" class="btn quiz"></button></div>').join('');
     [...box.children].forEach(c => WDFx.set(c.firstChild, c.dataset.id, 'show'));
   }
@@ -1212,7 +1212,7 @@ function finish() {
   const qids = G.qs.slice(0, n).map(q => q.ans.id).join(',');
   G.bonus = G.bonusOn ? bonusCount(G) : 0;
   // Cadeau d'événement : pour toute partie terminée (en salon, si on a joué), donné par le serveur.
-  G.evNew = G.mode !== 'friends' || G.res.some(r => r) ? WDFx.eventOn(serverNow()).filter(id => !(S.fx && S.fx[id])) : [];
+  G.evNew = G.mode !== 'friends' || G.res.some(r => r) ? WDFx.eventOn(serverNow()).concat(WDFx.event.filter(f => f.bonus && G.bonus >= f.bonus).map(f => f.id)).filter(id => !(S.fx && S.fx[id])) : [];
   G.fxNew = !!(G.bonusOn && WDFx.has(G.fx) && !(S.fx && S.fx[G.fx]));
   G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »
   if (G.mode === 'solo') {

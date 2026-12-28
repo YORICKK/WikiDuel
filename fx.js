@@ -2,7 +2,7 @@
    puis bannières derrière le profil et les lignes de classement.
    Ajouter un fond : une entrée dans LIST (id de 2 à 12 lettres minuscules) ET dans FX_IDS de functions/index.js.
    Série 1 = LIST (tout 10/10) ; série 2, rare = RARE et FX_RARE (demande d'avoir toute la série 1) ;
-   quiz du jour = DAILY et FX_DAILY (10/10 au quiz du jour seulement) ; événements = EVENT et FX_EVENT (offertes pendant quelques jours). */
+   quiz du jour = DAILY et FX_DAILY (10/10 au quiz du jour seulement) ; événements = EVENT et FX_EVENT (offertes pendant quelques jours, ou exploit : bonus = bonnes réponses en mort subite). */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
@@ -458,8 +458,30 @@
       c.stroke(); c.fillStyle = ink(14, fade, o); c.beginPath(); c.arc(x, y, cell * .36, 0, TAU); c.fill();
     } }
   ];
-  /* ---------- Événements : offertes à qui termine un quiz pendant ces jours-là ---------- */
+  /* ---------- Événements : offertes à qui termine un quiz pendant ces jours-là (from, to), ou exploit en mort subite (bonus) ---------- */
   const EVENT = [
+    { id: 'trounoir', name: 'Trou noir', bonus: 10, how: 'Réussis 10 questions de mort subite dans une même partie, en solo ou au quiz du jour.', draw(c, w, h, t, o) {
+      const x0 = o.mini ? w * .64 : w / 2, y0 = h / 2, S = o.mini ? h * .25 : Math.min(w * .17, h * .13), flat = .2, tilt = -.16, N = o.mini ? 520 : 1700, z = o.mini ? 1.3 : 2.4, grow = o.mini ? 1 : Math.min(1, t / 1.5);
+      const farX = o.mini ? w * .75 : w * .85, farY = o.mini ? h * .9 : h * .62;
+      c.lineCap = 'round';
+      for (let i = 0, n = o.mini ? 90 : 170; i < n; i++) { // étoiles aspirées, de plus en plus vite
+        const q = (t * (.05 + rand(i) * .06) + rand(i + 50)) % 1, d = 1 - Math.pow(q, 2.4), a = rand(i + 9) * TAU + 1.6 * q * q + 2.6 * Math.pow(q, 9), len = .01 + .09 * Math.pow(q, 6);
+        const p = (d, a) => [x0 + Math.cos(a) * (S * .9 + d * farX), y0 + Math.sin(a) * (S * .9 + d * farY)], A = p(d, a), B = p(d + len * .6, a - len * 1.6);
+        c.strokeStyle = ink(205 + rand(i + 4) * 90, Math.min(1, q * 5) * (.45 + .5 * q), o); c.lineWidth = z * (.8 + rand(i + 2) * .7); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+      }
+      at(c, x0, y0, tilt, 1, () => {
+        const g = c.createRadialGradient(0, 0, S * .9, 0, 0, S * 2.3); g.addColorStop(0, ink(30, .55, o)); g.addColorStop(.4, ink(14, .2, o)); g.addColorStop(1, ink(330, 0, o));
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, S * 2.3, 0, TAU); c.fill();
+        const disk = front => { for (let i = 0; i < N; i++) { // disque de matière : plus vif du côté qui vient vers nous
+          const f = Math.pow(rand(i + 300), 1.35), r = S * (1.3 + f * 2.5 * grow), a = rand(i) * TAU + t * 3.4 / Math.pow(r / S, 1.5), sn = Math.sin(a); if (sn > 0 !== front) continue;
+          c.fillStyle = ink(50 - f * 62, (1 - f * .75) * (.62 - .38 * Math.cos(a)), o); c.fillRect(Math.cos(a) * r, sn * r * flat, z * 1.7, z);
+        } };
+        disk(false);
+        c.fillStyle = o.dark ? '#05060d' : '#17182c'; c.beginPath(); c.arc(0, 0, S, 0, TAU); c.fill();
+        [[5, .14], [3, .28], [1.2, 1]].forEach(([m, al]) => { c.strokeStyle = ink(44, al * (.9 + .1 * Math.sin(t * 2.4)), o); c.lineWidth = S * .055 * m; c.beginPath(); c.arc(0, 0, S * 1.08, 0, TAU); c.stroke(); }); // anneau de lumière
+        disk(true);
+      });
+    } },
     { id: 'nouvelan', name: 'Bonne année 2027', from: Date.parse('2027-01-01T00:00:00+01:00'), to: Date.parse('2027-01-08T00:00:00+01:00'), how: 'Offerte à tous ceux qui terminent un quiz entre le 1er et le 7 janvier.', draw(c, w, h, t, o) {
       const tt = t % 12, x0 = o.mini ? w * .64 : w / 2, y0 = o.mini ? h / 2 : h * .46, R = o.mini ? h * .4 : Math.min(w * .32, 150); c.textAlign = 'center'; c.textBaseline = 'middle';
       if (tt < 5) { // 5, 4, 3, 2, 1
@@ -558,5 +580,5 @@
     const left = daily && not(DAILY).length ? not(DAILY) : not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();

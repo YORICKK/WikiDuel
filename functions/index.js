@@ -521,12 +521,15 @@ const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail'], FX_RARE_FROM = Date.
 const FX_DAILY = ['toile', 'nuee', 'lucioles', 'systeme', 'labyrinthe'];
 // Événements : offertes à qui termine un quiz (solo, entre amis ou du jour) pendant la période (liste EVENT de fx.js).
 const FX_EVENT = [{ id: 'nouvelan', from: Date.parse('2027-01-01T00:00:00+01:00'), to: Date.parse('2027-01-08T00:00:00+01:00') }];
-async function grantEvent(uid) {
+// Exploit : Trou noir, pour 10 bonnes réponses en mort subite dans une partie (champ bonus de EVENT dans fx.js).
+const FX_BONUS = { id: 'trounoir', bonus: 10 };
+async function grantEvent(uid, v) {
   const now = Date.now();
   for (const e of FX_EVENT) if (now >= e.from && now < e.to + 6e4) await db.ref('users/' + uid + '/fx/' + e.id).transaction(t => t || now); // une minute de marge pour l'enregistrement
+  if (v.ok === 10 && !v.m && v.bonus >= FX_BONUS.bonus) await db.ref('users/' + uid + '/fx/' + FX_BONUS.id).transaction(t => t || now);
 }
 async function grantFx(uid, v, daily) {
-  await grantEvent(uid);
+  await grantEvent(uid, v);
   const rare = FX_RARE.includes(v.fx);
   if (v.ok !== 10 || v.m || !(rare || FX_IDS.includes(v.fx) || (daily && FX_DAILY.includes(v.fx)))) return;
   if (rare) {
