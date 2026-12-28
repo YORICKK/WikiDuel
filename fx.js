@@ -1,7 +1,8 @@
 /* Fonds animés de WikiDuel (dessinés en direct, sans image) : plein écran après un 10/10 au quiz,
    puis bannières derrière le profil et les lignes de classement.
    Ajouter un fond : une entrée dans LIST (id de 2 à 12 lettres minuscules) ET dans FX_IDS de functions/index.js.
-   Bannières rares : même chose dans RARE et FX_RARE ; elles demandent d'avoir déjà toutes celles de LIST. */
+   Série 1 = LIST (tout 10/10) ; série 2, rare = RARE et FX_RARE (demande d'avoir toute la série 1) ;
+   quiz du jour = DAILY et FX_DAILY (10/10 au quiz du jour seulement) ; événements = EVENT et FX_EVENT (offertes pendant quelques jours). */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
@@ -266,6 +267,27 @@
   /* ---------- Bannières rares : seulement pour ceux qui ont déjà toutes les autres ---------- */
   const RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00'); // même date que FX_RARE_FROM de functions/index.js
   const RARE = [
+    { id: 'vitrail', name: 'Kaléidoscope de vitrail', draw(c, w, h, t, o) {
+      const S = o.mini ? 6 : 8, rings = o.mini ? 4 : 7, M = o.mini ? 2 : 3, wedge = Math.PI / S, flow = t * (o.mini ? .22 : .3), base = Math.floor(flow), f = flow - base, spin = t * .09;
+      const L = spots(w, h, o, 1.42), R = L[0][2] * (o.mini ? .98 : 1.02) * (o.mini ? 1 : Math.min(1, .25 + t / 1.4)), lead = new Path2D();
+      // Un sommet : anneau i (qui avance vers le bord), position j dans le secteur ; les bords du secteur restent fixes, donc le miroir raccorde.
+      const pt = (i, j) => {
+        const n = (i - base) * 31 + j * 7, side = j === 0 || j === M;
+        return [Math.max(0, i + f + (i + f > .6 ? .34 * Math.sin(t * .7 + rand(n) * TAU) : 0)) / rings * R, side ? j / M : (j + .36 * Math.sin(t * .55 + rand(n + 3) * TAU)) / M];
+      };
+      const each = fn => L.forEach(([x, y], k) => { for (let s = 0; s < S; s++) for (const d of [1, -1]) fn((r, u) => { const a = 2 * s * wedge + d * u * wedge + spin * (k % 2 ? -1 : 1); return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }); });
+      c.save();
+      if (o.mini) { c.beginPath(); L.forEach(([x, y]) => { c.moveTo(x + R, y); c.arc(x, y, R, 0, TAU); }); c.clip(); }
+      for (let i = -1; i < rings + 1; i++) for (let j = 0; j < M; j++) {
+        const A = pt(i, j), B = pt(i, j + 1), C = pt(i + 1, j), D = pt(i + 1, j + 1), n = (i - base) * 17 + j * 5, cut = rand(n + 1) < .5;
+        (cut ? [[A, B, C], [B, D, C]] : [[A, B, D], [A, D, C]]).forEach((T, q) => {
+          const p = new Path2D(); each(to => { T.forEach(([r, u], z) => { const [x, y] = to(r, u); if (z) p.lineTo(x, y); else p.moveTo(x, y); }); p.closePath(); });
+          c.fillStyle = ink(rand(n + q * 9 + 60) * 360 + t * 9, .5 + .42 * Math.abs(Math.sin(t * .8 + rand(n + q) * 9)), o); c.fill(p); lead.addPath(p);
+        });
+      }
+      c.lineJoin = 'round'; c.lineWidth = o.mini ? 1.3 : 3.4; c.strokeStyle = o.dark ? 'rgba(12,13,26,.95)' : 'rgba(23,24,44,.8)'; c.stroke(lead); // le plomb
+      c.restore();
+    } },
     { id: 'galaxie', name: 'Galaxie spirale', draw(c, w, h, t, o) {
       const N = o.mini ? 340 : 1300, grow = o.mini ? 1 : Math.min(1, t / 1.6);
       spots(w, h, o, 2.7).forEach(([x, y, R], k) => {
@@ -321,7 +343,147 @@
       });
     } }
   ];
-  const BY = {}; LIST.concat(RARE).forEach(f => { BY[f.id] = f; });
+  /* ---------- Quiz du jour : gagnées seulement avec un 10/10 au quiz du jour ---------- */
+  // Grille de points reliés, légèrement irrégulière (toile de Wikipédia).
+  function web(cols, rows, seed) {
+    const p = [], near = [];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = p.length; p.push([(i + .5 + (rand(k * 3 + seed) - .5) * .7) / cols, (j + .5 + (rand(k * 5 + seed + 9) - .5) * .7) / rows]); near.push([]); }
+    const link = (a, b) => { near[a].push(b); near[b].push(a); }, edges = [];
+    const add = (a, b) => { link(a, b); edges.push([a, b]); };
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const k = j * cols + i;
+      if (i + 1 < cols) add(k, k + 1);
+      if (j + 1 < rows && rand(k + seed + 70) < .75) add(k, k + cols);
+      if (i + 1 < cols && j + 1 < rows && rand(k + seed + 40) < .4) add(k, k + cols + 1);
+    }
+    const walk = [0]; // promenade sans demi-tour, si possible
+    for (let s = 1; s < 600; s++) { const a = walk[s - 1], n = near[a], far = n.filter(x => !walk.slice(-6).includes(x)), l = far.length ? far : n; walk.push(l[Math.floor(rand(s * 7 + seed) * l.length)]); }
+    return { p: p, edges: edges, walk: walk };
+  }
+  // Labyrinthe parfait (parcours en profondeur) : couloirs dans l'ordre du creusement et chemin de l'entrée à la sortie.
+  function maze(cols, rows, seed) {
+    const from = new Int32Array(cols * rows).fill(-1), cut = [], stack = [0]; let n = seed * 977; from[0] = 0;
+    while (stack.length) {
+      const k = stack[stack.length - 1], x = k % cols, y = Math.floor(k / cols), l = [];
+      if (x && from[k - 1] < 0) l.push(k - 1); if (x + 1 < cols && from[k + 1] < 0) l.push(k + 1);
+      if (y && from[k - cols] < 0) l.push(k - cols); if (y + 1 < rows && from[k + cols] < 0) l.push(k + cols);
+      if (!l.length) { stack.pop(); continue; }
+      const q = l[Math.floor(rand(++n) * l.length)]; from[q] = k; cut.push([k, q]); stack.push(q);
+    }
+    const way = [cols * rows - 1]; while (way[0]) way.unshift(from[way[0]]);
+    return { cut: cut, way: way };
+  }
+  const DAILY = [
+    { id: 'toile', name: 'Toile de Wikipédia', draw(c, w, h, t, o) {
+      const cell = o.mini ? 34 : 78, cols = Math.max(3, Math.round(w / cell)), rows = Math.max(2, Math.round(h / (o.mini ? 26 : cell))), st = o.st, key = cols + 'x' + rows;
+      if (st.key !== key) { st.key = key; st.web = web(cols, rows, 5); }
+      const { p, edges, walk } = st.web, speed = 1.7, s = t * speed, k = Math.floor(s) % (walk.length - 1), f = s % 1, ease = f * f * (3 - 2 * f);
+      const at2 = i => [p[i][0] * w + Math.sin(t * .8 + i) * cell * .07, p[i][1] * h + Math.cos(t * .7 + i * 2) * cell * .07], r = o.mini ? 2.6 : 6, show = o.mini ? 1 : Math.min(1, t / 1.2);
+      c.lineCap = 'round'; c.lineWidth = o.mini ? 1 : 2; c.strokeStyle = ink(222, .42 * show, o);
+      c.beginPath(); edges.forEach(([a, b]) => { const A = at2(a), B = at2(b); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); }); c.stroke();
+      for (let j = 7; j >= 0; j--) { // chemin parcouru, qui s'efface
+        const i = k - j; if (i < 0) continue; const A = at2(walk[i]), B = at2(walk[i + 1]), e = j ? 1 : ease;
+        c.lineWidth = o.mini ? 2.4 : 5.5; c.strokeStyle = ink(18 + j * 4, 1 - (j + f) / 8.5, o); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e); c.stroke();
+      }
+      p.forEach((_, i) => { const A = at2(i), big = rand(i + 3) < .22; c.fillStyle = ink(205 + rand(i) * 70, .95 * show, o); c.beginPath(); c.arc(A[0], A[1], big ? r * 1.7 : r, 0, TAU); c.fill(); });
+      const A = at2(walk[k]), B = at2(walk[k + 1]), x = A[0] + (B[0] - A[0]) * ease, y = A[1] + (B[1] - A[1]) * ease;
+      [[3.4, .22], [2.2, .4], [1.25, 1]].forEach(([m, al]) => { c.fillStyle = ink(42, al, o); c.beginPath(); c.arc(x, y, r * m, 0, TAU); c.fill(); });
+    } },
+    { id: 'nuee', name: 'Nuée d’étourneaux', draw(c, w, h, t, o) {
+      const N = o.mini ? 420 : 1500, B = 6, S = o.mini ? Math.min(w * .2, h * 1.5) : w * .3, V = o.mini ? h * .3 : h * .15, z = o.mini ? 1.5 : 2.6, grow = o.mini ? 1 : Math.min(1, t / 1.5);
+      const X = o.mini ? w * (.62 + .2 * Math.sin(t * .37)) : w * (.5 + .12 * Math.sin(t * .5)), Y = h * (.5 + (o.mini ? .08 : .12) * Math.sin(t * .61));
+      const paths = Array.from({ length: B }, () => new Path2D());
+      for (let i = 0; i < N; i++) {
+        const a = rand(i) + rand(i + 5e3) + rand(i + 1e4) - 1.5, b = rand(i + 2e4) + rand(i + 3e4) + rand(i + 4e4) - 1.5; // plus dense au centre
+        const x = X + S * grow * (a * 1.5 + .55 * Math.sin(b * 2.6 + t * 1.15) + .25 * Math.sin(a * 5 - t * 1.7));
+        const y = Y + V * grow * (b * 1.1 + 1.05 * Math.sin(a * 2.7 + t * 1.35) + .4 * Math.sin(b * 6 + t * 2.1 + a * 3));
+        const flap = Math.sin(t * 9 + i) * z * .7, p = paths[Math.min(B - 1, Math.floor(Math.abs(Math.sin(a * 2 + t * .9)) * B))];
+        p.moveTo(x - z, y - flap); p.lineTo(x, y); p.lineTo(x + z, y - flap);
+      }
+      c.lineWidth = o.mini ? 1.1 : 1.8; c.lineCap = 'round';
+      paths.forEach((p, i) => { c.strokeStyle = ink(200 + i * 27 + 20 * Math.sin(t * .5), .55 + i * .07, o); c.stroke(p); });
+    } },
+    { id: 'lucioles', name: 'Lucioles', draw(c, w, h, t, o) {
+      const N = o.mini ? 26 : 60, blades = Math.ceil(w / (o.mini ? 5 : 9)), H = o.mini ? h * .5 : h * .2, r = o.mini ? 1.5 : 3;
+      for (let l = 0; l < 2; l++) { // deux rangées d'herbe qui ondulent
+        c.strokeStyle = ink(140 + l * 22, .35 + l * .3, o); c.lineWidth = o.mini ? 1.3 : 3; c.lineCap = 'round'; c.beginPath();
+        for (let i = 0; i <= blades; i++) {
+          const x = (i + rand(i + l * 300)) * w / blades, tall = H * (.45 + .55 * rand(i + 90 + l * 200)) * (l ? .75 : 1), sway = Math.sin(t * 1.1 + x * .02 + l) * tall * .22 + (rand(i + 7) - .5) * tall * .4;
+          c.moveTo(x, h + 2); c.quadraticCurveTo(x, h - tall * .6, x + sway, h - tall);
+        }
+        c.stroke();
+      }
+      for (let i = 0; i < N; i++) {
+        const x = w * (.02 + .96 * rand(i + 1)) + Math.sin(t * (.3 + rand(i) * .4) + i) * (o.mini ? 14 : 42), y = h * (.1 + .78 * rand(i + 60)) + Math.sin(t * (.4 + rand(i + 5) * .5) + i * 2) * (o.mini ? 7 : 34);
+        const on = Math.pow(Math.max(0, Math.sin(t * (.9 + rand(i + 33) * .9) + i * 2.4)), 1.6); if (on < .02) continue;
+        [[5.5, .1], [3.3, .2], [1.9, .4], [1, 1]].forEach(([m, al]) => { c.fillStyle = ink(56 + rand(i + 21) * 24, al * on, o); c.beginPath(); c.arc(x, y, r * m, 0, TAU); c.fill(); });
+      }
+    } },
+    { id: 'systeme', name: 'Système solaire', draw(c, w, h, t, o) {
+      const x0 = o.mini ? w * .64 : w / 2, y0 = h / 2, RX = o.mini ? w * .62 : w * .72, RY = o.mini ? h * .95 : h * .3, tilt = o.mini ? -.05 : -.35, U = o.mini ? h / 66 : 2.6;
+      const PL = [[.16, 2.1, 30, 1.6], [.25, 2.9, 42, 1.15], [.34, 3.1, 205, .9], [.43, 2.5, 8, .74], [.6, 6.6, 28, .42], [.76, 5.4, 46, .3], [.89, 4.2, 182, .22], [1, 4, 232, .17]];
+      for (let i = 0; i < (o.mini ? 40 : 120); i++) { c.fillStyle = ink(220 + rand(i) * 80, .2 + .5 * Math.abs(Math.sin(t + i)), o); c.fillRect(rand(i + 8) * w, rand(i + 80) * h, U * .55, U * .55); }
+      at(c, x0, y0, tilt, 1, () => {
+        c.lineWidth = o.mini ? .8 : 1.4; PL.forEach(([d], i) => { c.strokeStyle = ink(230, .38, o); c.beginPath(); c.ellipse(0, 0, RX * d, RY * d, 0, 0, TAU); c.stroke(); });
+        const put = PL.map(([d, r, hue, v], i) => { const a = t * v * 1.1 + i * 2.2; return { x: Math.cos(a) * RX * d, y: Math.sin(a) * RY * d, r: r * U * (.85 + .15 * Math.sin(a)), hue: hue, ring: i === 5, front: Math.sin(a) > 0 }; });
+        const planet = q => {
+          c.fillStyle = ink(q.hue, 1, o); c.beginPath(); c.arc(q.x, q.y, q.r, 0, TAU); c.fill();
+          c.fillStyle = o.dark ? 'rgba(10,12,30,.35)' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(q.x + q.r * .3, q.y + q.r * .2, q.r * .72, 0, TAU); c.fill();
+          if (q.ring) { c.strokeStyle = ink(38, .95, o); c.lineWidth = U * .9; c.beginPath(); c.ellipse(q.x, q.y, q.r * 1.95, q.r * .62, -.3, 0, TAU); c.stroke(); }
+        };
+        put.filter(q => !q.front).forEach(planet);
+        [[2.3, .1], [1.75, .2], [1.35, .35], [1, 1]].forEach(([m, al]) => { c.fillStyle = ink(44, al, o); c.beginPath(); c.arc(0, 0, U * 8.2 * m * (1 + .03 * Math.sin(t * 3 + m)), 0, TAU); c.fill(); });
+        put.filter(q => q.front).forEach(planet);
+      });
+      const q = (t * .16) % 1.5, cx = w * (1.15 - q * 1.3), cy = h * (.08 + q * .55); // comète
+      for (let i = 0; i < 16; i++) { c.fillStyle = ink(190, .8 * (1 - i / 16), o); c.beginPath(); c.arc(cx + i * U * 2.4, cy - i * U * 2.4 * .42 * h / w * (o.mini ? 2 : 1), U * 1.5 * (1 - i / 20), 0, TAU); c.fill(); }
+    } },
+    { id: 'labyrinthe', name: 'Labyrinthe', draw(c, w, h, t, o) {
+      const cell = o.mini ? 11 : 27, cols = Math.max(3, Math.floor(w / cell)), rows = Math.max(3, Math.floor(h / cell)), st = o.st, build = o.mini ? 4 : 2.6, solve = o.mini ? 5 : 3.2, T = build + solve + 1.6;
+      const era = Math.floor(t / T), tt = t % T, key = cols + 'x' + rows + ':' + era, cw = w / cols, ch = h / rows;
+      if (st.key !== key) { st.key = key; st.m = maze(cols, rows, era + 3); }
+      const m = st.m, n = Math.min(m.cut.length, Math.floor(m.cut.length * tt / build)), xy = k => [(k % cols + .5) * cw, (Math.floor(k / cols) + .5) * ch], B = 10, fade = Math.min(1, (T - tt) * 2);
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = cell * .5;
+      for (let b = 0; b < B; b++) {
+        const lo = Math.floor(b * m.cut.length / B), hi = Math.min(n, Math.floor((b + 1) * m.cut.length / B)); if (hi <= lo) break;
+        c.strokeStyle = ink(222 + b * 10, .5 * fade, o); c.beginPath();
+        for (let i = lo; i < hi; i++) { const A = xy(m.cut[i][0]), Z = xy(m.cut[i][1]); c.moveTo(A[0], A[1]); c.lineTo(Z[0], Z[1]); }
+        c.stroke();
+      }
+      const go = Math.min(1, (tt - build) / solve); if (go <= 0) return;
+      const pos = go * (m.way.length - 1), full = Math.floor(pos), f = pos - full; let [x, y] = xy(m.way[0]);
+      c.strokeStyle = ink(46, fade, o); c.lineWidth = cell * .26; c.beginPath(); c.moveTo(x, y);
+      for (let i = 1; i <= full; i++) { [x, y] = xy(m.way[i]); c.lineTo(x, y); }
+      if (full + 1 < m.way.length) { const q = xy(m.way[full + 1]); x += (q[0] - x) * f; y += (q[1] - y) * f; c.lineTo(x, y); }
+      c.stroke(); c.fillStyle = ink(14, fade, o); c.beginPath(); c.arc(x, y, cell * .36, 0, TAU); c.fill();
+    } }
+  ];
+  /* ---------- Événements : offertes à qui termine un quiz pendant ces jours-là ---------- */
+  const EVENT = [
+    { id: 'nouvelan', name: 'Bonne année 2027', from: Date.parse('2027-01-01T00:00:00+01:00'), to: Date.parse('2027-01-08T00:00:00+01:00'), how: 'Offerte à tous ceux qui terminent un quiz entre le 1er et le 7 janvier.', draw(c, w, h, t, o) {
+      const tt = t % 12, x0 = o.mini ? w * .64 : w / 2, y0 = o.mini ? h / 2 : h * .46, R = o.mini ? h * .4 : Math.min(w * .32, 150); c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (tt < 5) { // 5, 4, 3, 2, 1
+        const n = 5 - Math.floor(tt), f = tt % 1, s = f < .18 ? 1.5 - f / .18 * .5 : 1;
+        c.lineWidth = R * .13; c.strokeStyle = ink(230, .3, o); c.beginPath(); c.arc(x0, y0, R, 0, TAU); c.stroke();
+        c.strokeStyle = ink(46, 1, o); c.lineCap = 'round'; c.beginPath(); c.arc(x0, y0, R, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - f)); c.stroke();
+        at(c, x0, y0 + R * .06, 0, s, () => { c.font = '800 ' + R * 1.25 + 'px ' + FONT; c.fillStyle = ink(n * 62 + 300, 1, o); c.fillText(n, 0, 0); });
+        for (let i = 0; i < 24; i++) { const a = i * TAU / 24, d = R * (1.35 + f * (o.mini ? 2.4 : 1.1)); c.fillStyle = ink(46 + i * 15, (1 - f) * .8, o); c.fillRect(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, o.mini ? 2 : 5, o.mini ? 2 : 5); }
+        return;
+      }
+      const u = tt - 5, end = Math.min(1, (12 - tt) * 2);
+      for (let k = 0; k < (o.mini ? 16 : 20); k++) { // feux d'artifice
+        const s = u - k * .38; if (s < 0 || s > 1.9) continue;
+        const x = w * (.06 + .88 * rand(k + 2)), y = h * (.12 + (o.mini ? .6 : .55) * rand(k + 30)), S = (o.mini ? h * .62 : w * .3) * (.7 + .5 * rand(k + 50)), d = S * (1 - Math.pow(1 - Math.min(1, s / 1.3), 3)), hue = rand(k + 70) * 360;
+        for (let i = 0; i < 30; i++) { const a = i * TAU / 30 + k, q = d * (i % 2 ? 1 : .62), z = (o.mini ? 2 : 5) * (1 - s / 2.4); c.fillStyle = ink(hue + (i % 2) * 40, Math.max(0, 1 - s / 1.9) * end, o); c.beginPath(); c.arc(x + Math.cos(a) * q, y + Math.sin(a) * q + s * s * S * .12, z, 0, TAU); c.fill(); }
+      }
+      const pop = Math.min(1, u / .3), z = (pop < 1 ? .4 + pop * .75 : 1 + .15 * Math.max(0, 1 - (u - .3) * 5)) * (1 + .02 * Math.sin(u * 5)), fs = o.mini ? Math.min(h * .3, w * .07) : Math.min(w * .125, 60);
+      at(c, x0, y0, o.mini ? 0 : -.05, z, () => {
+        c.lineJoin = 'round'; c.strokeStyle = o.dark ? 'rgba(18,19,31,' + .85 * end + ')' : 'rgba(255,252,244,' + .9 * end + ')';
+        [['Bonne année', -.52, 1, 46], ['2027', .62, 1.35, 12]].forEach(([s, y, m, hue]) => { c.font = '800 ' + fs * m + 'px ' + FONT; c.lineWidth = fs * .3; c.strokeText(s, 0, y * fs); c.fillStyle = ink(hue + 14 * Math.sin(u * 3), end, o); c.fillText(s, 0, y * fs); });
+      });
+    } }
+  ];
+  const BY = {}; LIST.concat(RARE, DAILY, EVENT).forEach(f => { BY[f.id] = f; });
   const isRare = id => RARE.some(f => f.id === id);
   const has = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id);
 
@@ -388,12 +550,13 @@
     });
   }
   const forget = id => { delete known[id]; };
-  // Au 10/10 : un fond pas encore débloqué si possible, puis les rares une fois la collection complète, sinon n'importe lequel.
+  // Au 10/10 : d'abord celles du quiz du jour (daily), puis la série 1, puis la série 2 une fois la première complète, sinon n'importe laquelle.
+  const eventOn = now => EVENT.filter(f => now >= f.from && now < f.to);
   const rareOpen = now => now >= RARE_FROM;
-  function pick(owned, now) {
+  function pick(owned, now, daily) {
     const not = l => l.filter(f => !(owned && owned[f.id])), all = rareOpen(now) ? LIST.concat(RARE) : LIST;
-    const left = not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
+    const left = daily && not(DAILY).length ? not(DAILY) : not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();

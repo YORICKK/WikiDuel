@@ -279,9 +279,12 @@ button.bn-pic { cursor: pointer; }
 .bn-pic:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
 .bn b { font: 800 14px/1.25 var(--display); text-align: center; align-self: center; }
 .bn .btn { width: 100%; padding: 0 8px; }
-.bn-rare { display: grid; gap: 10px; margin-top: 8px; } .bn-rare h3 { margin: 0; font: 800 22px/1.2 var(--display); } .bn-rare p { margin: 0; color: var(--muted); }
+.bn-list { display: grid; gap: 28px; }
+.bn-sec { display: grid; gap: 10px; min-width: 0; } .bn-sec p { margin: 0; color: var(--muted); }
+.bn-sec h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font: 800 22px/1.2 var(--display); } .bn-sec h3 span { font: 700 15px var(--mono, monospace); color: var(--muted); white-space: nowrap; }
 .bn.lock.rare { border-color: #e0a526; } .bn.lock.rare .bn-pic { color: #c98a12; }
 .bn.lock { border-style: dashed; } .bn.lock b { color: var(--muted); padding-bottom: 6px; }
+.r-fxs { display: grid; gap: 12px; } .r-fxs[hidden] { display: none; }
 .r-fx { display: grid; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--quiz); text-align: center; }
 .r-fx strong { font: 800 18px/1.25 var(--display); } .r-fx small { display: block; font: 600 14px/1.35 var(--display); color: var(--muted); }
 .r-fx .bn-pic { height: 84px; }
@@ -515,9 +518,8 @@ button.bn-pic { cursor: pointer; }
   <div class="wrap">
     <button type="button" class="back-top" id="bnBack" aria-label="Retour">← Retour</button>
     <div><span class="label" id="bnCount"></span><h2 style="font-size:30px">Mes bannières</h2></div>
-    <p style="margin:0;color:var(--muted)">Chaque 10/10 en solo ou au quiz du jour débloque un nouveau fond animé. Ta bannière s’affiche derrière ton profil et ta ligne dans les classements.</p>
-    <ul class="bn-grid" id="bnList"></ul>
-    <div id="bnRareBox" class="bn-rare" hidden><h3>Bannières rares</h3><p id="bnRareTxt"></p><ul class="bn-grid" id="bnRare"></ul></div>
+    <p style="margin:0;color:var(--muted)">Gagne des fonds animés avec des 10/10 au quiz. Celui que tu équipes s’affiche derrière ton profil et ta ligne dans les classements.</p>
+    <div class="bn-list" id="bnList"></div>
     <p class="err" id="bnErr" role="alert"></p>
   </div>
 </section>
@@ -531,7 +533,7 @@ button.bn-pic { cursor: pointer; }
       <div class="marks" id="rMarks" aria-hidden="true"></div>
       <div class="r-stats" id="rStats"></div>
     </div>
-    <div class="r-fx" id="rFx" hidden></div>
+    <div class="r-fxs" id="rFx" hidden></div>
     <ul class="lb" id="rRank" hidden></ul>
     <div class="dm" id="rDemain" hidden></div>
     <div class="stack">
@@ -837,19 +839,26 @@ Promise.all([ready, bankReady]).then(() => {
 /* ---------- Compte (Google facultatif : il garde la progression sur tous les appareils) ---------- */
 /* ---------- Bannières ---------- */
 function renderBanners() {
-  const own = S.fx || {}, n = WDFx.list.filter(f => own[f.id]).length, rares = WDFx.rareOpen(serverNow()) ? WDFx.rare : [], full = n === WDFx.list.length;
+  const own = S.fx || {}, now = serverNow(), got = l => l.filter(f => own[f.id]).length, on = WDFx.eventOn(now);
+  const s1 = WDFx.list, left = s1.length - got(s1), daily = WDFx.daily, events = WDFx.event.filter(f => own[f.id] || on.includes(f.id));
+  const n = got(s1.concat(WDFx.rare, daily, WDFx.event));
   WDFx.set($('accCard'), S.banner);
   $('bnBtn').hidden = $('bnLink').hidden = !n;
-  $('bnCount').textContent = n + ' sur ' + WDFx.list.length + ' débloquée' + (n > 1 ? 's' : '') + (rares.length && full ? ' · ' + rares.filter(f => own[f.id]).length + ' sur ' + rares.length + ' rares' : '');
+  $('bnCount').textContent = n + ' débloquée' + (n > 1 ? 's' : '');
   if (!$('results').hidden) renderFxCard();
   if ($('banners').hidden) return;
-  const tiles = l => l.filter(f => own[f.id]).concat(l.filter(f => !own[f.id])).map(f => !own[f.id]
+  // Les bannières pas encore gagnées restent secrètes : ni nom, ni aperçu.
+  const tile = f => !own[f.id]
     ? '<li class="bn lock' + (WDFx.isRare(f.id) ? ' rare' : '') + '"><span class="bn-pic" aria-hidden="true">?</span><b>À débloquer</b></li>'
     : '<li class="bn' + (S.banner === f.id ? ' on' : '') + '"><button type="button" class="bn-pic" data-see="' + f.id + '" aria-label="Voir en grand : ' + esc(f.name) + '"></button><b>' + esc(f.name) + '</b>' +
-      '<button type="button" class="btn small' + (S.banner === f.id ? ' ghost' : ' quiz') + '" data-eq="' + f.id + '">' + (S.banner === f.id ? 'Retirer' : 'Équiper') + '</button></li>').join('');
-  $('bnList').innerHTML = tiles(WDFx.list);
-  $('bnRareBox').hidden = !rares.length; $('bnRare').innerHTML = tiles(rares);
-  $('bnRareTxt').textContent = rares.length && rares.every(f => own[f.id]) ? 'Tu as toutes les bannières, bravo !' : full ? 'Collection complète, bravo ! Chaque 10/10 débloque maintenant une bannière rare.' : 'Réservées aux joueurs qui ont déjà les ' + WDFx.list.length + ' autres. Il t’en manque ' + (WDFx.list.length - n) + '.';
+      '<button type="button" class="btn small' + (S.banner === f.id ? ' ghost' : ' quiz') + '" data-eq="' + f.id + '">' + (S.banner === f.id ? 'Retirer' : 'Équiper') + '</button></li>';
+  const box = (title, txt, l) => !l.length ? '' : '<section class="bn-sec"><h3>' + title + '<span>' + got(l) + ' / ' + l.length + '</span></h3><p>' + txt + '</p><ul class="bn-grid">' +
+    l.filter(f => own[f.id]).concat(l.filter(f => !own[f.id])).map(tile).join('') + '</ul></section>';
+  $('bnList').innerHTML =
+    box('Quiz du jour', got(daily) === daily.length ? 'Tu les as toutes, bravo\u00a0!' : 'Des bannières secrètes, à gagner seulement avec un 10/10 au quiz du jour.', daily) +
+    box('Événements', events.map(f => esc(f.how)).join(' '), events) +
+    box('Série 1', left ? 'Chaque 10/10 en solo en débloque une.' : 'Série complète, bravo\u00a0!', s1) +
+    box('Série 2', got(WDFx.rare) === WDFx.rare.length ? 'Tu les as toutes, bravo\u00a0!' : left ? 'Des bannières rares, une fois la série 1 complète. Il t’en manque ' + left + '.' : 'Chaque 10/10 en débloque maintenant une.', WDFx.rareOpen(now) ? WDFx.rare : []);
   $('banners').querySelectorAll('[data-see]').forEach(b => WDFx.set(b, b.dataset.see, 'show'));
 }
 async function equipBanner(id) {
@@ -857,7 +866,7 @@ async function equipBanner(id) {
   $('bnErr').textContent = '';
   try { await (id ? ref.set(id) : ref.remove()); } catch (e) { $('bnErr').textContent = 'Bannière non enregistrée. Réessaie dans un instant.'; }
 }
-$('bnList').onclick = $('bnRare').onclick = e => {
+$('bnList').onclick = e => {
   const s = e.target.closest('[data-see]'), q = e.target.closest('[data-eq]');
   if (s) seeFx(s.dataset.see);
   if (q) { q.disabled = true; equipBanner(S.banner === q.dataset.eq ? null : q.dataset.eq).then(() => { q.disabled = false; }); }
@@ -867,15 +876,20 @@ $('bnBtn').onclick = $('bnLink').onclick = openBanners;
 $('bnBack').onclick = () => show('home');
 // Résultats : fond gagné pendant cette partie. « Équiper » attend que le serveur l'ait enregistré.
 function renderFxCard() {
-  const g = G, box = $('rFx');
-  box.hidden = !(g && g.over && g.fxNew);
+  const g = G, won = g && g.over ? (g.fxNew ? [g.fx] : []).concat(g.evNew || []) : [], box = $('rFx');
+  box.hidden = !won.length;
   if (box.hidden) return;
-  const id = g.fx, ok = !!(S.fx && S.fx[id]), on = S.banner === id;
-  if (box.dataset.id !== id) { box.dataset.id = id; box.innerHTML = '<div class="bn-pic"></div><div><strong>' + (WDFx.isRare(id) ? 'Bannière rare débloquée !' : 'Nouveau fond débloqué !') + '</strong><small></small></div><button type="button" class="btn quiz"></button>'; WDFx.set(box.firstChild, id, 'show'); }
-  box.querySelector('small').textContent = WDFx.name(id);
-  const b = box.querySelector('.btn');
-  b.disabled = !ok || on; b.textContent = on ? 'C’est ta bannière ✓' : ok ? 'En faire ma bannière' : 'Enregistrement…';
-  b.onclick = () => equipBanner(id);
+  if (box.dataset.id !== won.join()) {
+    box.dataset.id = won.join();
+    box.innerHTML = won.map(id => '<div class="r-fx" data-id="' + id + '"><div class="bn-pic"></div><div><strong>' + ((g.evNew || []).includes(id) ? 'Cadeau\u00a0: une bannière\u00a0!' : WDFx.isRare(id) ? 'Bannière rare débloquée\u00a0!' : 'Nouvelle bannière débloquée\u00a0!') +
+      '</strong><small>' + esc(WDFx.name(id)) + '</small></div><button type="button" class="btn quiz"></button></div>').join('');
+    [...box.children].forEach(c => WDFx.set(c.firstChild, c.dataset.id, 'show'));
+  }
+  [...box.children].forEach(c => {
+    const id = c.dataset.id, ok = !!(S.fx && S.fx[id]), on = S.banner === id, b = c.querySelector('.btn');
+    b.disabled = !ok || on; b.textContent = on ? 'C’est ta bannière ✓' : ok ? 'En faire ma bannière' : 'Enregistrement…';
+    b.onclick = () => equipBanner(id);
+  });
 }
 function renderAvatar() { $('accAvImg').src = S.avatar || '/avatar.svg'; }
 function renderAccount() {
@@ -1048,7 +1062,7 @@ function bonusIntro(id, isNew, done) {
     else $('fxT').querySelector('.n').textContent = n;
     timer = setTimeout(() => count(n - 1), 900);
   };
-  $('fxName').innerHTML = (isNew ? '<em>' + (WDFx.isRare(id) ? 'Bannière rare :' : 'Nouveau fond :') + '</em> ' : '') + esc(WDFx.name(id));
+  $('fxName').innerHTML = (isNew ? '<em>' + (WDFx.isRare(id) ? 'Bannière rare :' : 'Nouvelle bannière :') + '</em> ' : '') + esc(WDFx.name(id));
   box.hidden = false;
   box.onclick = () => { if (!counting) { clearTimeout(timer); count(3); } };
   say('<b class="n">10/10</b><span>Bravo, sans faute !</span>');
@@ -1129,7 +1143,7 @@ function fitWords(grid) {
 function nextQuestion() {
   // 10/10 au quiz du jour ou en solo : on enchaîne sur les questions bonus.
   if (G.mode !== 'friends' && !G.bonusOn && G.i + 1 === QN && G.res.slice(0, QN).every(r => r && r.s > 0)) {
-    G.bonusOn = true; preload(addBonus(G)); G.fx = WDFx.pick(S.fx, serverNow());
+    G.bonusOn = true; preload(addBonus(G)); G.fx = WDFx.pick(S.fx, serverNow(), G.mode === 'daily');
     if (G.mode === 'daily') saveDailyProgress();
     const g = G; return bonusIntro(g.fx, !(S.fx && S.fx[g.fx]), () => { if (G === g) nextQuestion(); });
   }
@@ -1197,6 +1211,8 @@ function finish() {
   G.marks = marks; G.ok = ok;
   const qids = G.qs.slice(0, n).map(q => q.ans.id).join(',');
   G.bonus = G.bonusOn ? bonusCount(G) : 0;
+  // Cadeau d'événement : pour toute partie terminée (en salon, si on a joué), donné par le serveur.
+  G.evNew = G.mode !== 'friends' || G.res.some(r => r) ? WDFx.eventOn(serverNow()).filter(id => !(S.fx && S.fx[id])) : [];
   G.fxNew = !!(G.bonusOn && WDFx.has(G.fx) && !(S.fx && S.fx[G.fx]));
   G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »
   if (G.mode === 'solo') {

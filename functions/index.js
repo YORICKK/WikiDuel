@@ -516,10 +516,19 @@ async function initCounters() {
 // Fonds animés (bannières) : un 10/10 au quiz débloque celui qui a été joué. Même liste que dans fx.js.
 const FX_IDS = ['arbre', 'flocon', 'triangle', 'julia', 'dragon', 'fougere', 'pi', 'veille', 'alphabets', 'hyperespace', 'vie', 'tournesol'];
 // Bannières rares, à partir du 1er janvier 2027 : seulement si le joueur a déjà toutes celles de FX_IDS (liste RARE de fx.js).
-const FX_RARE = ['galaxie', 'aurore', 'lorenz'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
-async function grantFx(uid, v) {
+const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
+// Quiz du jour : seulement avec un 10/10 au quiz du jour (liste DAILY de fx.js).
+const FX_DAILY = ['toile', 'nuee', 'lucioles', 'systeme', 'labyrinthe'];
+// Événements : offertes à qui termine un quiz (solo, entre amis ou du jour) pendant la période (liste EVENT de fx.js).
+const FX_EVENT = [{ id: 'nouvelan', from: Date.parse('2027-01-01T00:00:00+01:00'), to: Date.parse('2027-01-08T00:00:00+01:00') }];
+async function grantEvent(uid) {
+  const now = Date.now();
+  for (const e of FX_EVENT) if (now >= e.from && now < e.to + 6e4) await db.ref('users/' + uid + '/fx/' + e.id).transaction(t => t || now); // une minute de marge pour l'enregistrement
+}
+async function grantFx(uid, v, daily) {
+  await grantEvent(uid);
   const rare = FX_RARE.includes(v.fx);
-  if (v.ok !== 10 || v.m || !(rare || FX_IDS.includes(v.fx))) return;
+  if (v.ok !== 10 || v.m || !(rare || FX_IDS.includes(v.fx) || (daily && FX_DAILY.includes(v.fx)))) return;
   if (rare) {
     const own = (await db.ref('users/' + uid + '/fx').once('value')).val() || {};
     if (Date.now() < FX_RARE_FROM || !FX_IDS.every(id => own[id])) { logger.warn('Bannière rare refusée', { uid, fx: v.fx }); return; }
@@ -536,7 +545,7 @@ exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' 
 exports.quizDailyXp = onValueCreated(Object.assign({ ref: '/quizDaily/{date}/{uid}/res' }, DB_OPTS), async event => {
   if (!db) db = admin.database();
   const v = event.data.val() || {};
-  await grantFx(event.params.uid, v);
+  await grantFx(event.params.uid, v, true);
   await countGame('quiz');
   const name = (await db.ref('quizDaily/' + event.params.date + '/' + event.params.uid + '/name').once('value')).val();
   await awardQuiz(event.params.uid, v.score, name);
