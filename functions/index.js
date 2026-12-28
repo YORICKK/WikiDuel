@@ -516,7 +516,7 @@ async function initCounters() {
 // Fonds animés (bannières) : un 10/10 au quiz débloque celui qui a été joué. Même liste que dans fx.js.
 const FX_IDS = ['arbre', 'flocon', 'triangle', 'julia', 'dragon', 'fougere', 'pi', 'veille', 'alphabets', 'hyperespace', 'vie', 'tournesol'];
 // Bannières rares, à partir du 1er janvier 2027 : seulement si le joueur a déjà toutes celles de FX_IDS (liste RARE de fx.js).
-const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
+const FX_RARE = ['galaxie', 'aurore', 'lorenz', 'vitrail', 'neon', 'serpent', 'chladni', 'molecules'], FX_RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00');
 // Quiz du jour : seulement avec un 10/10 au quiz du jour (liste DAILY de fx.js).
 const FX_DAILY = ['toile', 'nuee', 'lucioles', 'systeme', 'labyrinthe'];
 // Événements : offertes à qui termine un quiz (solo, entre amis ou du jour) pendant la période (liste EVENT de fx.js).

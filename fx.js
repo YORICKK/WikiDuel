@@ -265,6 +265,43 @@
     } }
   ];
   /* ---------- Bannières rares : seulement pour ceux qui ont déjà toutes les autres ---------- */
+  // Partie de serpent jouée d'avance : suite des cases de la tête, longueur et point à manger à chaque pas.
+  function snakeGame(cols, rows, seed) {
+    const n = cols * rows, near = k => { const x = k % cols, l = []; if (x) l.push(k - 1); if (x + 1 < cols) l.push(k + 1); if (k >= cols) l.push(k - cols); if (k + cols < n) l.push(k + cols); return l; };
+    const head = [], len = [], food = []; let r = seed * 501, L = Math.min(cols - 3, 16), k = cols * Math.floor(rows / 2);
+    for (let i = 0; i < L; i++) { head.push(k + i); len.push(L); food.push(-1); }
+    k += L - 1; let f = -1;
+    for (let s = 0; s < 420; s++) {
+      const body = new Set(head.slice(-L + 1));
+      while (f < 0 || body.has(f) || f === k) f = Math.floor(rand(++r) * n);
+      food[head.length - 1] = f;
+      const from = new Map([[f, -1]]), q = [f]; // plus court chemin, en partant du point
+      for (let i = 0; i < q.length && !from.has(k); i++) for (const y of near(q[i])) if (!from.has(y) && !body.has(y)) { from.set(y, q[i]); q.push(y); }
+      const free = near(k).filter(y => !body.has(y)); if (!free.length) break;
+      k = from.has(k) ? from.get(k) : free.sort((a, b) => near(b).filter(y => !body.has(y)).length - near(a).filter(y => !body.has(y)).length)[0];
+      if (k === f) { L += 5; f = -1; }
+      head.push(k); len.push(L); food.push(f);
+    }
+    return { head: head, len: len, food: food };
+  }
+  // Molécules (formules développées simplifiées) : atomes [x, y, étiquette], liaisons [a, b, double]. Hexagone : sommets 0 à 5, depuis le haut.
+  const MOLS = (() => {
+    const X = .866, hex = l => [[0, -1], [X, -.5], [X, .5], [0, 1], [-X, .5], [-X, -.5]].map((p, i) => [p[0], p[1], (l || {})[i] || '']);
+    const benz = [[0, 1, 1], [1, 2], [2, 3, 1], [3, 4], [4, 5, 1], [5, 0]];
+    return [
+      ['Caféine', 'C₈H₁₀N₄O₂', hex({ 5: 'N', 3: 'N' }).concat([[X + .951, -.809, 'N'], [X + 1.539, 0, ''], [X + .951, .809, 'N'], [0, -2, 'O'], [-2 * X, 1, 'O'], [-2 * X, -1, ''], [0, 2, ''], [X + 1.26, -1.76, '']]),
+        [[5, 0], [0, 1], [1, 2, 1], [2, 3], [3, 4], [4, 5], [1, 6], [6, 7], [7, 8, 1], [8, 2], [0, 9, 1], [4, 10, 1], [5, 11], [3, 12], [6, 13]]],
+      ['Eau', 'H₂O', [[0, -.35, 'O'], [-.95, .45, 'H'], [.95, .45, 'H']], [[1, 0], [0, 2]]],
+      ['Vanilline', 'C₈H₈O₃', hex().concat([[2 * X, -1, ''], [3 * X, -.5, 'O'], [-2 * X, 1, 'HO'], [-2 * X, -1, 'O'], [-2 * X, -2, '']]), benz.concat([[1, 6], [6, 7, 1], [4, 8], [5, 9], [9, 10]])],
+      ['Dopamine', 'C₈H₁₁NO₂', hex().concat([[-2 * X, 1, 'HO'], [-2 * X, -1, 'HO'], [2 * X, -1, ''], [3 * X, -.5, ''], [4 * X, -1, 'NH₂']]), benz.concat([[4, 6], [5, 7], [1, 8], [8, 9], [9, 10]])],
+      ['Aspirine', 'C₉H₈O₄', hex().concat([[0, -2, ''], [-X, -2.5, 'O'], [X, -2.5, 'OH'], [2 * X, -1, 'O'], [3 * X, -.5, ''], [3 * X, .5, 'O'], [4 * X, -1, '']]), benz.concat([[0, 6], [6, 7, 1], [6, 8], [1, 9], [9, 10], [10, 11, 1], [10, 12]])],
+      ['Menthol', 'C₁₀H₂₀O', hex().concat([[2 * X, -1, 'OH'], [2 * X, 1, ''], [2 * X, 2, ''], [3 * X, .5, ''], [-2 * X, -1, '']]), benz.map(b => [b[0], b[1]]).concat([[1, 6], [2, 7], [7, 8], [7, 9], [5, 10]])]
+    ].map(([name, formula, atoms, bonds]) => {
+      const xs = atoms.map(a => a[0]), ys = atoms.map(a => a[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
+      return { name: name, formula: formula, atoms: atoms.map(a => [a[0] - mx, a[1] - my, a[2]]), bonds: bonds, W: Math.max(...xs) - Math.min(...xs), H: Math.max(...ys) - Math.min(...ys) };
+    });
+  })();
+  const CHLADNI = [[1, 3], [2, 5], [3, 4], [1, 4], [2, 3], [3, 5], [1, 5]];
   const RARE_FROM = Date.parse('2027-01-01T00:00:00+01:00'); // même date que FX_RARE_FROM de functions/index.js
   const RARE = [
     { id: 'vitrail', name: 'Kaléidoscope de vitrail', draw(c, w, h, t, o) {
@@ -341,6 +378,101 @@
           }
         });
       });
+    } },
+    { id: 'neon', name: 'Course rétro', draw(c, w, h, t, o) {
+      const x0 = o.mini ? w * .64 : w / 2, hor = h * (o.mini ? .56 : .52), R = o.mini ? h * .42 : Math.min(w * .34, h * .2), D = h - hor, B = 9, u = o.mini ? 1 : 2.2;
+      for (let i = 0, n = o.mini ? 40 : 90; i < n; i++) { c.fillStyle = ink(200 + rand(i) * 120, .25 + .6 * Math.abs(Math.sin(t * 1.5 + i * 2)), o); c.fillRect(rand(i + 8) * w, rand(i + 88) * hor * .9, u, u); }
+      c.save(); c.beginPath(); c.rect(0, 0, w, hor); c.clip(); // soleil couchant à bandes
+      const sy = hor - R * .35, g = c.createLinearGradient(0, sy - R, 0, sy + R * .5); g.addColorStop(0, ink(50, 1, o)); g.addColorStop(.55, ink(18, 1, o)); g.addColorStop(1, ink(325, 1, o)); c.fillStyle = g;
+      c.beginPath(); c.arc(x0, sy, R, 0, TAU); c.clip(); let y = sy - R;
+      c.fillRect(x0 - R, y, 2 * R, R * .85); y += R * .85;
+      for (let i = 0; i < B; i++) { const q = R * (.03 + .012 * i), k = R * .15 - q; c.fillRect(x0 - R, y + q, 2 * R, k); y += R * .15; }
+      c.restore();
+      c.lineWidth = u; c.lineJoin = 'round'; c.strokeStyle = ink(285, .9, o); c.beginPath(); // montagnes
+      const step = o.mini ? 13 : 34; for (let i = 0, x = 0; x <= w + step; i++, x += step) { const far = Math.min(1, Math.abs(x - x0) / (R * 2.1)), my = hor - (far > .62 ? (far - .62) * R * (.5 + 1.5 * rand(i + 5)) * (i % 2 ? 1.5 : .5) : 0); if (i) c.lineTo(x, my); else c.moveTo(x, my); } c.stroke();
+      const road = o.mini ? h * .85 : w * .4, f = (t * 1.6) % 1, cols = Math.ceil(w / road) + 6;
+      c.strokeStyle = ink(312, .75, o); c.beginPath(); // sol quadrillé qui défile
+      for (let i = -cols; i <= cols; i++) { if (!i) continue; const s = (i - Math.sign(i) * .5) * 2; c.moveTo(x0 + s * road * .03, hor); c.lineTo(x0 + s * road * .75, h); }
+      for (let i = 0; i < 9; i++) { const yy = hor + D * Math.pow((i + f) / 9, 2.2); c.moveTo(0, yy); c.lineTo(w, yy); } c.stroke();
+      c.fillStyle = o.dark ? 'rgba(16,12,38,.92)' : 'rgba(60,40,110,.85)'; c.beginPath(); c.moveTo(x0 - road * .03, hor); c.lineTo(x0 + road * .03, hor); c.lineTo(x0 + road * .75, h); c.lineTo(x0 - road * .75, h); c.fill();
+      c.strokeStyle = ink(188, 1, o); c.lineWidth = u * 1.6; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(x0 + s * road * .03, hor); c.lineTo(x0 + s * road * .75, h); c.stroke(); });
+      c.fillStyle = ink(50, 1, o); for (let i = 0; i < 6; i++) { const a = Math.pow((i + f) / 6, 2.2), b = Math.pow((i + f + .42) / 6, 2.2), W = road * .035; c.beginPath(); c.moveTo(x0 - W * a, hor + D * a); c.lineTo(x0 + W * a, hor + D * a); c.lineTo(x0 + W * b, hor + D * b); c.lineTo(x0 - W * b, hor + D * b); c.fill(); }
+      const cw = o.mini ? h * .3 : w * .17, cx = x0 + Math.sin(t * .9) * road * .22, cy = hor + D * (o.mini ? .72 : .6); // voiture vue de dos
+      at(c, cx, cy, Math.cos(t * .9) * .05, cw / 100, () => {
+        c.fillStyle = 'rgba(8,8,20,.95)'; c.fillRect(-46, 8, 20, 20); c.fillRect(26, 8, 20, 20);
+        c.fillStyle = ink(350, 1, o); c.beginPath(); c.moveTo(-50, 16); c.lineTo(-46, -8); c.lineTo(-32, -13); c.lineTo(-22, -32); c.lineTo(22, -32); c.lineTo(32, -13); c.lineTo(46, -8); c.lineTo(50, 16); c.fill();
+        c.fillStyle = 'rgba(18,20,50,.95)'; c.beginPath(); c.moveTo(-26, -13); c.lineTo(-18, -27); c.lineTo(18, -27); c.lineTo(26, -13); c.fill();
+        c.fillStyle = ink(46, 1, o); c.fillRect(-43, -3, 22, 8); c.fillRect(21, -3, 22, 8);
+      });
+    } },
+    { id: 'serpent', name: 'Serpent', draw(c, w, h, t, o) {
+      const cell = o.mini ? 10 : 25, cols = Math.max(8, Math.floor(w / cell)), rows = Math.max(4, Math.floor(h / cell)), cw = w / cols, ch = h / rows, st = o.st, speed = o.mini ? 11 : 13;
+      if (!st.g || st.key !== cols + 'x' + rows) { st.key = cols + 'x' + rows; st.era = 0; st.from = t; st.g = snakeGame(cols, rows, 1); }
+      let s = (t - st.from) * speed, pause = speed * 1.2; const G0 = st.g.head.length - 1 - st.g.len[0];
+      if (s > G0 + pause || s < 0) { st.era++; st.from = t; s = 0; st.g = snakeGame(cols, rows, st.era + 1); }
+      const g = st.g, last = g.head.length - 1, pos = Math.min(last, s + g.len[0]), k = Math.floor(pos), f = pos - k, L = g.len[k], xy = i => [(g.head[i] % cols + .5) * cw, (Math.floor(g.head[i] / cols) + .5) * ch];
+      const over = Math.max(0, (s + g.len[0] - last) / pause), al = pos < last ? 1 : Math.max(0, (1 - over) * (Math.sin(t * 22) > -.2 ? 1 : .35));
+      c.fillStyle = ink(230, .28, o); for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) c.fillRect((x + .5) * cw - .7, (y + .5) * ch - .7, o.mini ? 1.4 : 2.4, o.mini ? 1.4 : 2.4);
+      const fd = g.food[k]; if (fd >= 0 && al === 1) { const x = (fd % cols + .5) * cw, y = (Math.floor(fd / cols) + .5) * ch, z = cell * (.3 + .05 * Math.sin(t * 7)); [[2, .2], [1, 1]].forEach(([m, a]) => { c.fillStyle = ink(352, a, o); c.beginPath(); c.arc(x, y, z * m, 0, TAU); c.fill(); }); }
+      const H = xy(k), N = xy(Math.min(last, k + 1)), hd = [H[0] + (N[0] - H[0]) * f, H[1] + (N[1] - H[1]) * f], body = [hd];
+      for (let i = 0; i < L && k - i >= 0; i++) body.push(xy(k - i));
+      if (body.length > 2) { const a = body[body.length - 1], b = body[body.length - 2]; body[body.length - 1] = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+      c.lineCap = 'round'; c.lineJoin = 'round'; const n = body.length - 1;
+      for (let i = n; i > 0; i--) { c.lineWidth = cell * (.84 - .34 * i / n); c.strokeStyle = ink(140 + 150 * i / Math.max(26, n), al, o); c.beginPath(); c.moveTo(body[i][0], body[i][1]); c.lineTo(body[i - 1][0], body[i - 1][1]); c.stroke(); }
+      const a = Math.atan2(N[1] - H[1], N[0] - H[0]); at(c, hd[0], hd[1], a, 1, () => { // tête
+        c.fillStyle = ink(128, al, o); c.beginPath(); c.arc(0, 0, cell * .46, 0, TAU); c.fill();
+        [-1, 1].forEach(q => { c.fillStyle = 'rgba(255,255,255,' + al + ')'; c.beginPath(); c.arc(cell * .12, q * cell * .2, cell * .14, 0, TAU); c.fill(); c.fillStyle = 'rgba(10,12,30,' + al + ')'; c.beginPath(); c.arc(cell * .17, q * cell * .2, cell * .07, 0, TAU); c.fill(); });
+      });
+    } },
+    { id: 'chladni', name: 'Figures de Chladni', draw(c, w, h, t, o) {
+      const U = o.mini ? h * 1.15 : w, X = w / U, Y = h / U, N = o.mini ? 2600 : 6500, st = o.st, T = 3.4, z = o.mini ? 1.7 : 2.6, key = w + 'x' + h;
+      if (st.key !== key) { st.key = key; st.p = {}; }
+      const sand = m => { // chaque grain rejoint la ligne immobile la plus proche
+        if (st.p[m]) return st.p[m];
+        const [a, b] = CHLADNI[m], A = a * Math.PI, B = b * Math.PI, out = new Float32Array(N * 2);
+        for (let i = 0; i < N; i++) {
+          let x = rand(i + 1) * X, y = rand(i + 9001) * Y;
+          for (let s = 0; s < 9; s++) {
+            const v = Math.cos(A * x) * Math.cos(B * y) - Math.cos(B * x) * Math.cos(A * y);
+            const gx = -A * Math.sin(A * x) * Math.cos(B * y) + B * Math.sin(B * x) * Math.cos(A * y), gy = -B * Math.cos(A * x) * Math.sin(B * y) + A * Math.cos(B * x) * Math.sin(A * y), d = gx * gx + gy * gy + .4;
+            const q = Math.min(1, .05 * Math.sqrt(d) / (Math.abs(v) + 1e-6)); x -= v * gx / d * q; y -= v * gy / d * q;
+          }
+          out[i * 2] = (x + (rand(i + 77) - .5) * .022) * U; out[i * 2 + 1] = (y + (rand(i + 177) - .5) * .022) * U;
+        }
+        return (st.p[m] = out);
+      };
+      const k = Math.floor(t / T), f = Math.min(1, (t % T) / 1.3), e = f * f * (3 - 2 * f), M = CHLADNI.length, P1 = sand((k + M - 1) % M), P2 = sand(k % M), shake = Math.sin(f * Math.PI) * (o.mini ? 5 : 16) + (o.mini ? .35 : .8), C = 6;
+      for (let q = 0; q < C; q++) {
+        c.fillStyle = ink(24 + k * 47 + q * 13, .8 + q * .04, o); c.beginPath();
+        for (let i = q; i < N; i += C) { const a = t * 38 + i * 2.4; c.rect(P1[i * 2] + (P2[i * 2] - P1[i * 2]) * e + Math.cos(a) * shake * rand(i), P1[i * 2 + 1] + (P2[i * 2 + 1] - P1[i * 2 + 1]) * e + Math.sin(a * 1.3) * shake * rand(i + 5), z, z); }
+        c.fill();
+      }
+    } },
+    { id: 'molecules', name: 'Molécules', draw(c, w, h, t, o) {
+      const T = 6, build = 3, k = Math.floor(t / T), tt = t % T, al = Math.min(1, (T - tt) * 2), M = MOLS.length; c.textBaseline = 'middle';
+      const mol = (m, x, y, S, tx, ty, fs, align) => {
+        const nB = m.bonds.length, p = Math.min(1, tt / build) * nB, born = new Array(m.atoms.length).fill(9e9), pos = i => [x + m.atoms[i][0] * S, y + m.atoms[i][1] * S + Math.sin(t * 1.6 + i) * S * .03];
+        m.bonds.forEach(([a, b], i) => { born[a] = Math.min(born[a], i); born[b] = Math.min(born[b], i + .9); });
+        c.lineCap = 'round';
+        m.bonds.forEach(([a, b, dbl], i) => {
+          const f = Math.max(0, Math.min(1, p - i)); if (!f) return;
+          const flip = born[a] > born[b], A = pos(flip ? b : a), B = pos(flip ? a : b), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, lb = q => (m.atoms[q][2] ? S * .3 : 0), s0 = lb(flip ? b : a) / l, s1 = 1 - lb(flip ? a : b) / l;
+          c.strokeStyle = ink(200 + i * 11, al, o); c.lineWidth = Math.max(1.6, S * .12);
+          (dbl ? [-1, 1] : [0]).forEach(q => { const ox = -dy / l * q * S * .1, oy = dx / l * q * S * .1, e = s0 + (s1 - s0) * f; c.beginPath(); c.moveTo(A[0] + dx * s0 + ox, A[1] + dy * s0 + oy); c.lineTo(A[0] + dx * e + ox, A[1] + dy * e + oy); c.stroke(); });
+          if (f < 1) { const e = s0 + (s1 - s0) * f; c.fillStyle = ink(48, 1, o); c.beginPath(); c.arc(A[0] + dx * e, A[1] + dy * e, S * .16, 0, TAU); c.fill(); } // pointe du crayon
+        });
+        m.atoms.forEach(([, , s], i) => {
+          const g = Math.max(0, Math.min(1, (p - born[i]) * 1.6)); if (!g) return; const q = pos(i);
+          if (!s) { c.fillStyle = ink(200, al, o); c.beginPath(); c.arc(q[0], q[1], S * .1 * g, 0, TAU); c.fill(); return; }
+          c.font = '800 ' + S * .56 * g + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = ink(s.includes('N') ? 232 : s.includes('O') ? 355 : 160, al, o);
+          const l = s.length > 1 ? (s === 'HO' ? -1 : 1) * S * .17 * (s.length - 1) : 0; c.fillText(s, q[0] + l, q[1] + S * .03);
+        });
+        const n = Math.floor(Math.min(1, tt / (build * .75)) * (m.name.length + m.formula.length)); c.textAlign = align;
+        c.font = '800 ' + fs + 'px ' + FONT; c.fillStyle = ink(46, al, o); c.fillText(m.name.slice(0, n), tx, ty - fs * .1);
+        c.font = '700 ' + fs * .72 + 'px ' + MONO; c.fillStyle = ink(190, al, o); c.fillText(m.formula.slice(0, Math.max(0, n - m.name.length)), tx, ty + fs * .95);
+      };
+      if (o.mini) { const m = MOLS[k % M], S = Math.min(h * .92 / (m.H + .6), w * .34 / (m.W + 1), h * .3), fs = Math.min(h * .29, w * .055), x = w * .95 - (m.W / 2 + .4) * S; mol(m, x, h / 2, S, x - (m.W / 2 + .9) * S - h * .08, h / 2 - fs * .4, fs, 'right'); return; }
+      [[k * 2, .19], [k * 2 + 1, .78]].forEach(([i, y]) => { const m = MOLS[i % M], S = Math.min(h * .24 / (m.H + .8), w * .86 / (m.W + 1.2), w * .16); mol(m, w / 2, h * y, S, w / 2, h * (y + .145), Math.min(26, w * .065), 'center'); });
     } }
   ];
   /* ---------- Quiz du jour : gagnées seulement avec un 10/10 au quiz du jour ---------- */
