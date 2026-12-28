@@ -232,10 +232,10 @@ button.acc-av:focus-visible { outline: 3px solid var(--flag); outline-offset: 2p
 .ann button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 800 22px/1 var(--display); cursor: pointer; text-shadow: 0 0 4px var(--card), 0 0 4px var(--card); }
 .ann a:focus-visible, .ann button:focus-visible { outline: 3px solid var(--flag); outline-offset: -3px; border-radius: 12px; }
 /* Bannière animée (fx.js) : tout le haut de la carte du compte */
-.acc-head.has-fx { z-index: 2; }
-.acc-head.has-fx > .fxb { left: -16px; top: -16px; width: calc(100% + 32px); height: calc(100% + 23px); border-radius: 16px 16px 0 0; }
-.account.guest .acc-head.has-fx > .fxb { left: -14px; top: -12px; width: calc(100% + 28px); height: calc(100% + 24px); border-radius: 16px; }
-.pf-head.has-fx { padding: 14px 44px 14px 14px; margin-top: 4px; border-radius: 16px; }
+.account.has-fx { z-index: 2; } /* la bannière couvre toute la carte ; le menu des réglages passe par-dessus la suite */
+.account.has-fx .acc-chip { background: color-mix(in srgb, var(--paper) 68%, transparent); }
+.pf-head.has-fx, .pf-head.has-bd { padding: 14px 44px 14px 14px; margin-top: 4px; border-radius: 16px; }
+.pf-head.has-bd { margin-top: 32px; padding-right: 14px; } /* la croix de fermeture reste au-dessus de la bordure */
 .acc-menu { position: relative; flex: none; }
 /* Pastilles de notification (nouveaux badges, succès à récupérer) */
 .gear, .acc-chip { position: relative; }
@@ -1712,8 +1712,8 @@ const ready = (async () => {
 // Bannière animée du joueur (débloquée et choisie dans le quiz), suivie en direct derrière son profil.
 function watchBanner() {
   const d = firebase.database(), me = 'users/' + uid;
-  d.ref(me + '/banner').on('value', s => { WDFx.forget(uid); WDFx.set(document.querySelector('#account .acc-head'), s.val()); }, () => {});
-  d.ref(me + '/border').on('value', s => { WDFx.forget(uid); WDFx.setBorder(document.querySelector('#account .acc-head'), s.val()); }, () => {});
+  d.ref(me + '/banner').on('value', s => { WDFx.forget(uid); WDFx.set($('account'), s.val()); }, () => {});
+  d.ref(me + '/border').on('value', s => { WDFx.forget(uid); WDFx.setBorder($('account'), s.val()); }, () => {});
   const won = {};
   ['fx', 'bd'].forEach(k => d.ref(me + '/' + k).on('value', s => { won[k] = s.exists(); $('bnBtn').hidden = !(won.fx || won.bd); }, () => {}));
 }

@@ -797,6 +797,7 @@
     if (!hasBd(id)) { if (r) r.remove(); el.classList.remove('has-bd'); return; }
     if (!r) { r = document.createElement('i'); r.setAttribute('aria-hidden', 'true'); el.appendChild(r); }
     r.className = 'bdr bd-' + id; el.classList.add('has-bd');
+    r.style.inset = '-' + (parseFloat(getComputedStyle(el).borderTopWidth) || 0) + 'px'; // recouvre exactement le bord de base
   }
 
   /* ---------- Bannières : une seule boucle, seulement pour celles visibles à l'écran ---------- */
@@ -806,8 +807,8 @@
     '.has-fx strong,.has-fx small,.has-fx .pos,.has-fx .sc,.has-fx .score,.has-fx .meta-time,.has-fx .acc-info,.has-fx h3{text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 3px var(--card),0 0 6px var(--card),0 0 10px var(--card)}' +
     '.has-fx small,.has-fx .acc-elo,.has-fx .acc-info>span{color:var(--ink)}' +
     '.fxb.gold{opacity:.8}.fxb.show{opacity:1;-webkit-mask-image:none;mask-image:none}' +
-    // Bordures : anneau posé par-dessus le bord, indépendant de la bannière
-    '.has-bd{position:relative;isolation:isolate}.has-bd>.bdr{position:absolute;z-index:0;inset:0;box-sizing:border-box;padding:3px;border-radius:inherit;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}' +
+    // Bordures : anneau posé à la place du bord de base (rendu transparent), indépendant de la bannière
+    '.has-bd{position:relative;border-color:transparent!important}.has-bd>.bdr{position:absolute;z-index:0;inset:0;box-sizing:border-box;padding:3px;border-radius:inherit;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}' +
     BORDERS.map(b => '.bdr.bd-' + b.id + '{' + b.css + '}').join('') +
     '@keyframes bdRun{to{background-position:-200% 0}}@keyframes bdStep{to{background-position:16px 0}}@keyframes bdFlame{50%{filter:brightness(1.3)}}@media (prefers-reduced-motion:reduce){.has-bd>.bdr{animation:none}}';
   document.head.appendChild(css);
