@@ -709,7 +709,7 @@ function rngFrom(str) {
 // Même graine = mêmes 10 questions pour tout le monde (salon entre amis, quiz du jour).
 // day (quiz du jour) : les catégories ajoutées après ce jour-là sont ignorées, pour que le quiz d'un jour ne change jamais.
 // opt.asOf (solo, salon) : date de la partie, la même pour tous les joueurs d'un salon et pour les questions suivantes.
-// opt (mode infini) : used = questions déjà tirées dans la partie, shift = difficulté de départ plus élevée.
+// opt : used = questions déjà tirées dans la partie (mode infini), shift = difficulté de départ plus élevée (mode infini, solo après la série 1).
 function buildQuiz(seed, day, theme, opt) {
   const rnd = rngFrom(seed), b = S.bank;
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
@@ -1357,10 +1357,13 @@ $('rShare').onclick = () => {
 };
 
 /* ---------- Solo ---------- */
+// Série 1 de bannières complète : le solo démarre directement au niveau de la 5e question.
+const EXPERT_SHIFT = 4;
+const soloShift = () => (WDFx.list.every(f => (S.fx || {})[f.id]) ? EXPERT_SHIFT : 0);
 async function startSolo() {
   if (!(await getName())) return;
   await bankReady;
-  const seed = 'solo-' + Date.now() + '-' + Math.random(), asOf = zurichDate(serverNow()), qs = buildQuiz(seed, null, null, { asOf: asOf });
+  const seed = 'solo-' + Date.now() + '-' + Math.random(), asOf = zurichDate(serverNow()), qs = buildQuiz(seed, null, null, { asOf: asOf, shift: soloShift() });
   $('solo').disabled = true; $('solo').textContent = 'Chargement…';
   await preload(qs, p => { $('solo').textContent = Math.round(p * 100) + ' %'; });
   $('solo').disabled = false; $('solo').textContent = 'Jouer';
