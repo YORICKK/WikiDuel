@@ -835,7 +835,7 @@
         if (last && last[2] && dir !== null && q < 1) at(c, last[0], last[1], dir, o.mini ? 4.6 : R * .062, () => { c.fillStyle = o.dark ? '#fff' : '#17182c'; c.beginPath(); [[1.2, 0], [.3, .22], [-.3, 1.05], [-.62, 1.05], [-.2, .2], [-.8, .16], [-1.1, .5], [-1.3, .5], [-1.12, 0], [-1.3, -.5], [-1.1, -.5], [-.8, -.16], [-.2, -.2], [-.62, -1.05], [-.3, -1.05], [.3, -.22]].forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.fill(); });
       }
     } },
-    { id: 'bobine', name: 'Cinéphile', n: 100, draw(c, w, h, t, o) {
+    { id: 'bobine', name: 'Cinéphile', n: 50, draw(c, w, h, t, o) {
       const m = o.mini, dk = o.dark ? '#0b0c16' : '#23243a', S = m ? h * .74 : Math.min(w * .5, h * .27), W = S * 1.32, body = '#f6ead0';
       // Scènes animées dans les cases de la pellicule.
       const scene = (k, u) => {
@@ -863,7 +863,7 @@
       strip(h * .16, -.16, .3, 2, .9); strip(h * .84, -.16, .3, 4, .9); strip(h * .5, .1, -.42, 0, 1);
       reel(w * .16, h * .31, S * .42, -t * .9); reel(w * .86, h * .69, S * .42, t * .9);
     } },
-    { id: 'faune', name: 'Naturaliste', n: 100, draw(c, w, h, t, o) {
+    { id: 'faune', name: 'Naturaliste', n: 50, draw(c, w, h, t, o) {
       const m = o.mini, gy = h * (m ? .9 : .7), x0 = m ? w * .64 : w * .5, R = m ? h * .4 : Math.min(w * .3, h * .17), U = m ? h * .56 : Math.min(w * .3, h * .16);
       const g = c.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, ink(322, .26, o)); g.addColorStop(.6, ink(18, .34, o)); g.addColorStop(1, ink(44, .5, o)); c.fillStyle = g; c.fillRect(0, 0, w, gy);
       c.fillStyle = ink(42, 1, o); c.beginPath(); c.arc(x0, gy - R * .75, R, 0, TAU); c.fill(); [1.25, 1.55].forEach(k => { c.fillStyle = ink(38, .14, o); c.beginPath(); c.arc(x0, gy - R * .75, R * k, 0, TAU); c.fill(); });
@@ -896,7 +896,7 @@
   }
 
   /* ---------- Bordures (indépendantes des bannières) ----------
-     Gagnées au quiz seulement, en mort subite : 1 chance sur 50 par bonne réponse, tirée par le serveur.
+     Gagnées au quiz seulement, en mort subite : 1 chance sur 50 par bonne réponse (40 une fois la série 1 complète), tirée par le serveur.
      Ajouter une bordure : une entrée ici (id de 2 à 12 lettres minuscules) ET dans BD_IDS de functions/index.js. */
   const run = (g, s) => 'background:linear-gradient(' + g + ') 0 0/200% 100%;animation:bdRun ' + s + 's linear infinite';
   const BORDERS = [

@@ -862,6 +862,8 @@ Promise.all([ready, bankReady]).then(() => {
 /* ---------- Compte (Google facultatif : il garde la progression sur tous les appareils) ---------- */
 /* ---------- Bannières ---------- */
 // Page de personnalisation : deux pages (Bannières, Bordures) ; les bannières sont rangées en onglets.
+// Bordures : 1 chance sur 50 par bonne réponse en mort subite, 1 sur 40 une fois la série 1 complète (mêmes valeurs dans functions/index.js).
+const bdOdds = fx => (WDFx.list.every(f => (fx || {})[f.id]) ? 40 : 50);
 const BN = { page: 'bn', tab: 's1' };
 function renderBanners() {
   const own = S.fx || {}, bd = S.bd || {}, now = serverNow(), got = l => l.filter(f => own[f.id]).length, on = WDFx.eventOn(now);
@@ -887,7 +889,7 @@ function renderBanners() {
   $('bnTabs').hidden = isBd;
   if (isBd) {
     $('bnList').innerHTML = grid(WDFx.borders, bd, b => '<li class="bn' + (S.border === b.id ? ' on' : '') + '"><span class="bn-pic" data-bd="' + b.id + '" aria-hidden="true"></span><b>' + esc(b.name) + '</b>' + btn(b.id, S.border) + '</li>') +
-      '<p>' + (nb === WDFx.borders.length ? 'Tu les as toutes, bravo\u00a0!' : 'À gagner en mort subite, après un 10/10 en solo ou au quiz du jour. Chaque bonne réponse ajoute 1 chance sur ' + BONUS_MAX + '\u00a0: ' + BONUS_MAX + ' bonnes réponses, et la bordure est à toi.') + '</p>';
+      '<p>' + (nb === WDFx.borders.length ? 'Tu les as toutes, bravo\u00a0!' : 'À gagner en mort subite, après un 10/10 en solo ou au quiz du jour. Chaque bonne réponse ajoute 1 chance sur ' + bdOdds(own) + '\u00a0: ' + bdOdds(own) + ' bonnes réponses, et la bordure est à toi.') + '</p>';
     $('bnList').querySelectorAll('[data-bd]').forEach(e => WDFx.setBorder(e, e.dataset.bd));
     return;
   }
@@ -923,7 +925,7 @@ function renderFxCard() {
   const bds = end && g.bonus > 0 && g.bdOld ? Object.keys(S.bd || {}).filter(id => !g.bdOld[id] && WDFx.hasBd(id)) : [];
   const won = bds.map(id => 'border:' + id).concat((end ? (g.fxNew ? [g.fx] : []).concat(g.evNew || [], g.fxOld ? WDFx.count.map(f => f.id).filter(id => (S.fx || {})[id] && !g.fxOld[id]) : []) : []).map(id => 'banner:' + id));
   $('rBd').hidden = !(end && g.bonusOn && g.bonus > 0 && g.mode !== 'friends' && !bds.length && !bdAll);
-  if (!$('rBd').hidden) $('rBd').textContent = 'Mort subite\u00a0: ' + g.bonus + ' chance' + (g.bonus > 1 ? 's' : '') + ' sur ' + BONUS_MAX + ' de gagner une bordure.';
+  if (!$('rBd').hidden) $('rBd').textContent = 'Mort subite\u00a0: ' + Math.min(bdOdds(g.fxOld), g.bonus) + ' chance' + (g.bonus > 1 ? 's' : '') + ' sur ' + bdOdds(g.fxOld) + ' de gagner une bordure.';
   box.hidden = !won.length;
   if (box.hidden) return;
   if (box.dataset.id !== won.join()) {

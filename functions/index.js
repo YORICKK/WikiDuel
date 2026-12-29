@@ -537,10 +537,13 @@ async function grantEvent(uid, v) {
   for (const e of FX_EVENT) if (now >= e.from && now < e.to + 6e4) await db.ref('users/' + uid + '/fx/' + e.id).transaction(t => t || now); // une minute de marge pour l'enregistrement
   if (v.ok === 10 && !v.m && v.bonus >= FX_BONUS.bonus) await db.ref('users/' + uid + '/fx/' + FX_BONUS.id).transaction(t => t || now);
 }
-// Bordures (liste BORDERS de fx.js) : seulement au quiz, en mort subite. Chaque bonne réponse vaut 1 chance sur 50, donc 50 bonnes réponses la garantissent.
-const BD_IDS = ['or', 'arcenciel', 'neon', 'braise', 'glace', 'pixels'], BD_ODDS = 50;
+// Bordures (liste BORDERS de fx.js) : seulement au quiz, en mort subite. Chaque bonne réponse vaut 1 chance sur 50 (2 %),
+// ou 1 sur 40 (2,5 %) si la série 1 était déjà complète avant la partie : le solo est alors plus difficile. 50 (ou 40) bonnes réponses la garantissent.
+const BD_IDS = ['or', 'arcenciel', 'neon', 'braise', 'glace', 'pixels'], BD_ODDS = 50, BD_ODDS_S1 = 40;
 async function grantBorder(uid, v) {
-  if (v.ok !== 10 || v.m || !(v.bonus > 0) || Math.random() * BD_ODDS >= v.bonus) return;
+  if (v.ok !== 10 || v.m || !(v.bonus > 0)) return;
+  const fx = (await db.ref('users/' + uid + '/fx').once('value')).val() || {};
+  if (Math.random() * (FX_IDS.every(id => fx[id]) ? BD_ODDS_S1 : BD_ODDS) >= v.bonus) return;
   const own = (await db.ref('users/' + uid + '/bd').once('value')).val() || {}, left = BD_IDS.filter(id => !own[id]);
   if (!left.length) return;
   const id = left[Math.floor(Math.random() * left.length)];
@@ -548,7 +551,7 @@ async function grantBorder(uid, v) {
   logger.info('Bordure gagnée', { uid, id, bonus: v.bonus });
 }
 // Bannières à compteur (liste COUNT de fx.js) : n bonnes réponses d'un thème, toutes parties de quiz confondues. Compteurs : users/<uid>/qn/<id>.
-const FX_COUNT = [{ id: 'globe', cats: ['drapeau', 'capitale'], n: 100 }, { id: 'bobine', cats: ['film'], n: 100 }, { id: 'faune', cats: ['animal'], n: 100 }];
+const FX_COUNT = [{ id: 'globe', cats: ['drapeau', 'capitale', 'fleuve', 'montagne'], n: 100 }, { id: 'bobine', cats: ['film'], n: 50 }, { id: 'faune', cats: ['animal'], n: 50 }];
 // Thème de chaque question, lu dans la banque du site et gardé en mémoire (relu si une question est inconnue, au plus toutes les 10 minutes).
 let quizCats = null, quizCatsAt = 0;
 async function loadQuizCats() {
