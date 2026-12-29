@@ -719,7 +719,7 @@
   ];
   /* ---------- Événements : offertes à qui termine un quiz pendant ces jours-là (from, to), ou exploit en mort subite (bonus) ---------- */
   const EVENT = [
-    { id: 'trounoir', name: 'Trou noir', bonus: 10, how: 'Réussis 10 questions de mort subite dans une même partie, en solo ou au quiz du jour.', draw(c, w, h, t, o) {
+    { id: 'trounoir', name: 'Trou noir', bonus: 10, n: 20, how: 'Réussis 10 questions de mort subite dans une même partie, en solo ou au quiz du jour.', draw(c, w, h, t, o) {
       const x0 = o.mini ? w * .64 : w / 2, y0 = h / 2, S = o.mini ? h * .25 : Math.min(w * .17, h * .13), flat = .2, tilt = -.16, N = o.mini ? 520 : 1700, z = o.mini ? 1.3 : 2.4, grow = o.mini ? 1 : Math.min(1, t / 1.5);
       const farX = o.mini ? w * .75 : w * .85, farY = o.mini ? h * .9 : h * .62;
       c.lineCap = 'round';
@@ -978,5 +978,5 @@
     const left = daily && not(DAILY).length ? not(DAILY) : not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { borders: BORDERS.map(b => ({ id: b.id, name: b.name })), hasBd: hasBd, bdName: bdName, setBorder: setBorder, list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), count: COUNT.map(f => ({ id: f.id, name: f.name, n: f.n })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { borders: BORDERS.map(b => ({ id: b.id, name: b.name })), hasBd: hasBd, bdName: bdName, setBorder: setBorder, list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, bonus: f.bonus || 0, n: f.n || 0 })), count: COUNT.map(f => ({ id: f.id, name: f.name, n: f.n })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();

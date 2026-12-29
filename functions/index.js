@@ -523,6 +523,15 @@ const FX_DAILY = ['toile', 'nuee', 'lucioles', 'systeme', 'labyrinthe'];
 const FX_EVENT = [{ id: 'nouvelan', from: Date.parse('2027-01-01T00:00:00+01:00'), to: Date.parse('2027-01-08T00:00:00+01:00') }];
 // Exploit : Trou noir, pour 10 bonnes réponses en mort subite dans une partie (champ bonus de EVENT dans fx.js).
 const FX_BONUS = { id: 'trounoir', bonus: 10 };
+// Meilleure partie, sur 20 (10 questions + 10 en mort subite), affichée à la place de la bannière tant qu'elle n'est pas gagnée : users/<uid>/qn/trounoir.
+const bestOf = v => (v && !v.m ? Math.min(10 + FX_BONUS.bonus, (v.ok || 0) + (v.ok === 10 ? v.bonus || 0 : 0)) : 0);
+async function saveBest(uid, v) {
+  const ref = db.ref('users/' + uid + '/qn/' + FX_BONUS.id);
+  let best = bestOf(v);
+  // Première fois : on reprend la meilleure des parties solo déjà jouées.
+  if ((await ref.once('value')).val() === null) best = Math.max(best, ...Object.values((await db.ref('quizSolo/' + uid).once('value')).val() || {}).map(bestOf));
+  if (best) await ref.transaction(x => Math.max(x || 0, best));
+}
 async function grantEvent(uid, v) {
   const now = Date.now();
   for (const e of FX_EVENT) if (now >= e.from && now < e.to + 6e4) await db.ref('users/' + uid + '/fx/' + e.id).transaction(t => t || now); // une minute de marge pour l'enregistrement
@@ -549,6 +558,7 @@ async function loadQuizCats() {
 }
 async function countAnswers(uid, v) {
   try {
+    await saveBest(uid, v);
     const ids = String(v.q || '').split(','), marks = String(v.marks || '');
     if (!v.q || ids.length !== marks.length) return;
     const good = [...new Set(ids.filter((id, i) => marks[i] === '1'))]; // une même question ne compte qu'une fois par partie

@@ -880,7 +880,7 @@ function renderBanners() {
   $('bnPrevTxt').textContent = [WDFx.name(S.banner) || 'Sans bannière', WDFx.bdName(S.border) ? 'bordure ' + WDFx.bdName(S.border) : 'sans bordure'].join(' · ');
   WDFx.set($('bnPrev'), S.banner); WDFx.setBorder($('bnPrev'), S.border);
   // Ce qui n'est pas encore gagné reste secret : ni nom, ni aperçu.
-  // Bannières à compteur : seulement un compteur, sans dire ce qu'il compte.
+  // Bannières à compteur : seulement un compteur, sans dire ce qu'il compte (Trou noir : meilleure partie, sur 20 = 10 questions + 10 en mort subite).
   const lock = f => '<li class="bn lock"><span class="bn-pic" aria-hidden="true">?</span><b>' + (f.n ? Math.min(f.n, (S.qn || {})[f.id] || 0) + '/' + f.n : 'À débloquer') + '</b></li>';
   const btn = (id, cur) => '<button type="button" class="btn small' + (cur === id ? ' ghost' : ' quiz') + '" data-eq="' + id + '">' + (cur === id ? 'Retirer' : 'Équiper') + '</button>';
   const grid = (l, has, tile) => '<ul class="bn-grid">' + l.filter(f => has[f.id]).map(tile).join('') + l.filter(f => !has[f.id]).map(lock).join('') + '</ul>';
@@ -895,10 +895,10 @@ function renderBanners() {
     ['s1', 'Série 1', s1, left ? 'Chaque 10/10 en solo en débloque une.' : 'Série complète, bravo\u00a0!'],
     ['s2', 'Série 2', WDFx.rareOpen(now) ? WDFx.rare : [], got(WDFx.rare) === WDFx.rare.length ? 'Tu les as toutes, bravo\u00a0!' : left ? 'Des bannières rares, une fois la série 1 complète. Il t’en manque ' + left + '.' : 'Chaque 10/10 en débloque maintenant une.'],
     ['jour', 'Quiz du jour', daily, got(daily) === daily.length ? 'Tu les as toutes, bravo\u00a0!' : 'Des bannières secrètes, à gagner seulement avec un 10/10 au quiz du jour.'],
-    ['event', 'Spécial', events.concat(cnt), events.map(f => esc(f.how)).concat(got(cnt) < cnt.length ? 'Les autres sont des bannières mystère\u00a0: joue au quiz et regarde les compteurs monter.' : []).join(' ')]
+    ['event', 'Spécial', events.concat(cnt), '']
   ].filter(t => t[2].length), cur = tabs.find(t => t[0] === BN.tab) || tabs[0];
   $('bnTabs').innerHTML = tabs.map(t => '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t === cur) + '">' + t[1] + '<small>' + got(t[2]) + '/' + t[2].length + '</small></button>').join('');
-  $('bnList').innerHTML = '<p>' + cur[3] + '</p>' + grid(cur[2], own, f => '<li class="bn' + (S.banner === f.id ? ' on' : '') + '"><button type="button" class="bn-pic" data-see="' + f.id + '" aria-label="Voir en grand : ' + esc(f.name) + '"></button><b>' + esc(f.name) + '</b>' + btn(f.id, S.banner) + '</li>');
+  $('bnList').innerHTML = (cur[3] ? '<p>' + cur[3] + '</p>' : '') + grid(cur[2], own, f => '<li class="bn' + (S.banner === f.id ? ' on' : '') + '"><button type="button" class="bn-pic" data-see="' + f.id + '" aria-label="Voir en grand : ' + esc(f.name) + '"></button><b>' + esc(f.name) + '</b>' + btn(f.id, S.banner) + '</li>');
   $('bnList').querySelectorAll('[data-see]').forEach(b => WDFx.set(b, b.dataset.see, 'show'));
 }
 async function equipBanner(id, kind) {
