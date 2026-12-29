@@ -2,7 +2,8 @@
    puis bannières derrière le profil et les lignes de classement.
    Ajouter un fond : une entrée dans LIST (id de 2 à 12 lettres minuscules) ET dans FX_IDS de functions/index.js.
    Série 1 = LIST (tout 10/10) ; série 2, rare = RARE et FX_RARE (demande d'avoir toute la série 1) ;
-   quiz du jour = DAILY et FX_DAILY (10/10 au quiz du jour seulement) ; événements = EVENT et FX_EVENT (offertes pendant quelques jours, ou exploit : bonus = bonnes réponses en mort subite). */
+   quiz du jour = DAILY et FX_DAILY (10/10 au quiz du jour seulement) ; événements = EVENT et FX_EVENT (offertes pendant quelques jours, ou exploit : bonus = bonnes réponses en mort subite) ;
+   à compteur = COUNT et FX_COUNT (n bonnes réponses d'un thème, comptées par le serveur ; le thème reste secret pour le joueur). */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
@@ -763,7 +764,124 @@
       });
     } }
   ];
-  const BY = {}; LIST.concat(RARE, DAILY, EVENT).forEach(f => { BY[f.id] = f; });
+  /* ---------- Bannières à compteur, onglet « Spécial » (bonnes réponses au quiz, comptées par le serveur). La page n'affiche que « 12/100 », sans dire de quoi il s'agit ---------- */
+  // Points de terre ferme répartis sur la sphère (contours simplifiés des continents, en longitude, latitude).
+  const LAND = [
+    [-168,66,-156,71,-125,70,-95,72,-82,68,-94,60,-82,55,-78,62,-64,59,-56,52,-66,45,-70,42,-75,36,-81,31,-80,25,-84,30,-97,26,-97,20,-91,18,-87,21,-88,16,-83,10,-78,8,-85,11,-95,16,-105,20,-112,30,-118,34,-124,41,-124,48,-135,58,-150,60,-162,55,-165,61],
+    [-73,78,-60,82,-30,83,-20,75,-25,70,-42,60,-52,65,-55,70], [-78,8,-72,12,-60,9,-50,1,-35,-6,-39,-15,-48,-26,-57,-36,-65,-42,-68,-54,-74,-52,-73,-38,-70,-20,-76,-14,-81,-5,-78,2],
+    [-17,15,-16,22,-9,32,-5,36,10,37,11,33,20,31,32,31,35,24,43,12,51,12,42,-2,40,-15,35,-22,32,-28,27,-34,18,-34,12,-18,13,-7,9,1,8,5,-7,5,-13,9], [44,-16,50,-13,49,-20,46,-25,44,-22],
+    [-9,37,-9,43,-1,44,-4,48,3,51,8,54,12,54,20,55,24,59,29,60,22,61,25,65,18,62,17,57,12,56,6,58,5,62,14,68,26,71,42,67,55,68,70,73,100,77,140,73,179,69,178,64,163,60,162,53,156,57,155,60,142,59,136,54,140,48,130,42,127,35,126,39,121,39,122,31,118,24,109,21,109,12,105,9,100,13,104,2,98,9,95,17,88,22,80,14,77,8,73,18,67,25,57,26,50,30,51,25,56,26,60,22,52,16,43,13,35,28,35,36,27,37,27,41,41,41,37,46,30,46,28,42,23,37,19,41,13,45,18,40,16,38,12,43,8,44,3,43,0,39,-5,36],
+    [-5,50,1,51,0,54,-3,58,-6,58,-4,54], [130,31,136,34,141,36,142,44,145,44,140,41,137,37], [109,1,117,7,118,1,115,-4,110,-3], [95,5,104,-2,106,-6,114,-8,105,-8], [131,-1,141,-3,150,-10,138,-8],
+    [114,-22,122,-17,130,-12,136,-12,139,-17,142,-11,146,-19,153,-27,150,-37,141,-38,131,-31,116,-35], [173,-35,178,-38,171,-46,167,-46], [-24,65,-14,66,-14,64,-20,63]
+  ];
+  const land = n => once('terre' + n, () => {
+    const inside = (x, y) => y < -72 || LAND.some(p => { let k = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) k = !k; return k; });
+    const out = [];
+    for (let i = 0; i < n; i++) { const z = 1 - 2 * (i + .5) / n, lo = (i * 2.399963) % TAU, la = Math.asin(z); if (inside(lo * 360 / TAU - 180, la * 360 / TAU)) out.push([lo - Math.PI, la]); }
+    return out;
+  });
+  const TOWNS = [[7.4, 47], [-74, 40.7], [139.7, 35.7], [-43, -23], [151, -34], [18.4, -34], [77, 28.6], [-99, 19.4], [37.6, 55.7], [103.8, 1.3], [-122, 37.8], [31, 30], [-58, -34.6], [116, 40], [-17, 14.7], [174, -41]].map(p => { const lo = p[0] * TAU / 360, la = p[1] * TAU / 360; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; });
+  // Animal de profil en course, tourné vers la droite : c est à l'échelle de sa hauteur (1), pattes au sol en y = 0.
+  const BEASTS = [
+    { n: 'elephant', b: [.62, .4], y: .62, leg: .4, lw: .15, v: 1.1, s: 1.15 }, { n: 'girafe', b: [.42, .2], y: .82, leg: .68, lw: .06, v: 1.3, s: 1.2 },
+    { n: 'lion', b: [.48, .19], y: .5, leg: .4, lw: .085, v: 2, s: .78 }, { n: 'gazelle', b: [.4, .15], y: .58, leg: .5, lw: .045, v: 2.3, s: .74 },
+    { n: 'rhino', b: [.6, .3], y: .5, leg: .32, lw: .13, v: 1.4, s: .9 }, { n: 'zebre', b: [.44, .19], y: .6, leg: .5, lw: .06, v: 2, s: .86 }
+  ];
+  function beast(c, k, t, o) {
+    const a = BEASTS[k], [L, H] = a.b, p = t * a.v * 5.2, y = -a.y - Math.abs(Math.sin(p)) * .05, el = (x, yy, rx, ry, r) => { c.beginPath(); c.ellipse(x, yy, rx, ry, r || 0, 0, TAU); c.fill(); };
+    const line = (w, pts) => { c.lineWidth = w; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); };
+    c.lineCap = c.lineJoin = 'round';
+    [[-.72, 0], [-.6, 1.1], [.66, 2.6], [.78, 3.6]].forEach(([x, f], i) => { // pattes à deux segments
+      const s = Math.sin(p + f), lift = Math.max(0, Math.cos(p + f)) * .3, x0 = x * L, x1 = x0 + s * a.leg * .32 + (i < 2 ? -.02 : .02), x2 = x0 + s * a.leg * .62 - lift * .3, y1 = y + (a.y) * .5;
+      c.globalAlpha = i % 2 ? 1 : .62; line(a.lw, [[x0, y + H * .4], [x1, y1], [x2, -lift * a.leg * .6 - a.lw / 2]]);
+    });
+    c.globalAlpha = 1; el(0, y, L, H, a.n === 'lion' ? -.05 : 0);
+    const sw = Math.sin(p) * .06;
+    if (a.n === 'elephant') { el(L * .98, y - .18, .24, .25); line(.1, [[L + .18, y - .12], [L + .3, y + .12], [L + .25 + sw, y + .42]]); line(.05, [[L + .12, y + .02], [L + .3, y + .1], [L + .42, y + .02]]); line(.035, [[-L, y - .1], [-L - .12, y + .2]]); c.save(); c.globalCompositeOperation = 'destination-out'; c.lineWidth = .025; c.beginPath(); c.ellipse(L * .78, y - .14, .17 + sw * .4, .24, .2, 0, TAU); c.stroke(); c.restore(); }
+    if (a.n === 'girafe') { c.beginPath(); c.moveTo(L * .45, y - H * .7); c.lineTo(L + .2 + sw, y - .86); c.lineTo(L + .31 + sw, y - .82); c.lineTo(L * 1.02, y + H * .3); c.fill(); el(L + .34 + sw, y - .85, .15, .065, .35); line(.028, [[L + .24 + sw, y - .88], [L + .21 + sw, y - 1]]); line(.03, [[-L, y - .05], [-L - .1, y + .22]]); }
+    if (a.n === 'lion') { el(L + .02, y - .15, .24, .25); el(L + .2, y - .14, .12, .09, .15); line(.04, [[-L, y - .05], [-L - .2, y - .16 + sw], [-L - .34, y - .02 + sw * 2]]); el(-L - .36, y + sw * 2, .055, .05); }
+    if (a.n === 'gazelle' || a.n === 'zebre') { const z = a.n === 'zebre'; line(z ? .17 : .1, [[L * .8, y - .04], [L + .15, y - .3]]); el(L + .25, y - .33, .14, z ? .07 : .055, .45); if (z) line(.05, [[L * .55, y - .2], [L + .08, y - .42]]); else line(.026, [[L + .16, y - .36], [L + .1, y - .5], [L + .13, y - .64]]); line(z ? .035 : .03, [[-L, y - .06], [-L - .14, y + .1 + sw]]); }
+    if (a.n === 'rhino') { el(L + .04, y + .02, .26, .19, .25); el(L + .24, y + .08, .13, .1, .3); c.beginPath(); c.moveTo(L + .24, y); c.lineTo(L + .42, y - .24); c.lineTo(L + .36, y + .06); c.fill(); line(.06, [[L - .06, y - .16], [L - .1, y - .28]]); line(.03, [[-L, y - .08], [-L - .1, y + .14]]); }
+    if (a.n === 'zebre' || a.n === 'girafe') { // rayures et taches : découpées dans la silhouette
+      c.save(); c.globalCompositeOperation = 'destination-out';
+      if (a.n === 'zebre') { for (let i = -3; i < 4; i++) line(.032, [[i * L * .25 - .02, y - H * .95], [i * L * .25 + .03, y + H * .75]]); }
+      else for (let i = 0; i < 12; i++) el((rand(i) - .5) * L * 1.6, y + (rand(i + 20) - .5) * H * 1.2, .035 + .02 * rand(i + 40), .028);
+      c.restore();
+    }
+  }
+  const COUNT = [
+    { id: 'globe', name: 'Tour du monde', n: 100, draw(c, w, h, t, o) {
+      const x0 = o.mini ? w * .64 : w / 2, y0 = h / 2, R = o.mini ? h * .44 : Math.min(w * .38, h * .3), spin = t * .28, tilt = .38, z = o.mini ? 1.5 : 3, ct = Math.cos(tilt), st = Math.sin(tilt);
+      const turn = ([x, y, q]) => { const cs = Math.cos(spin), sn = Math.sin(spin), a = x * cs + q * sn, b = q * cs - x * sn; return [a, y * ct - b * st, y * st + b * ct]; };
+      const P = v => [x0 + v[0] * R, y0 - v[1] * R];
+      for (let i = 0, n = o.mini ? 46 : 110; i < n; i++) { c.fillStyle = ink(210 + rand(i) * 60, .2 + .5 * Math.abs(Math.sin(t * .9 + i)), o); c.fillRect(rand(i + 7) * w, rand(i + 77) * h, z * .7, z * .7); }
+      const g = c.createRadialGradient(x0 - R * .4, y0 - R * .45, R * .1, x0, y0, R); g.addColorStop(0, ink(200, .42, o)); g.addColorStop(1, ink(225, .2, o)); c.fillStyle = g; c.beginPath(); c.arc(x0, y0, R, 0, TAU); c.fill();
+      c.lineWidth = o.mini ? .6 : 1; c.strokeStyle = ink(205, .3, o); // méridiens et parallèles
+      const curve = f => { c.beginPath(); let up = true; for (let i = 0; i <= 40; i++) { const v = turn(f(i / 40)); if (v[2] < 0) { up = true; continue; } const p = P(v); if (up) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]); up = false; } c.stroke(); };
+      for (let m = 0; m < 12; m++) curve(u => { const la = (u - .5) * Math.PI, lo = m * TAU / 12; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; });
+      for (let m = -2; m < 3; m++) curve(u => { const la = m * .52, lo = u * TAU; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; });
+      const dots = [new Path2D(), new Path2D(), new Path2D()], d = o.mini ? 1.9 : R * .026;
+      land(o.mini ? 1500 : 4200).forEach(([lo, la]) => { const v = turn([Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]); if (v[2] <= 0) return; const p = P(v); dots[v[2] > .6 ? 2 : v[2] > .28 ? 1 : 0].rect(p[0] - d / 2, p[1] - d / 2, d, d); });
+      dots.forEach((q, i) => { c.fillStyle = ink(145, [.4, .7, 1][i], o); c.fill(q); });
+      c.strokeStyle = ink(200, .8, o); c.lineWidth = z * .7; c.beginPath(); c.arc(x0, y0, R, 0, TAU); c.stroke();
+      for (let k = 0; k < 7; k++) { // vols entre deux villes : la trace s'allonge derrière l'avion
+        const u = t * .24 + k / 7 * 1.6, e = Math.floor(u / 1.6), q = (u % 1.6), A = TOWNS[(k * 5 + e * 3) % 16]; let B = TOWNS[(k * 5 + e * 3 + 1 + (k + e) % 6) % 16]; const om = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]))), so = Math.sin(om) || 1;
+        const head = Math.min(1, q), tail = Math.max(0, q - .6), N = 26, hue = [46, 12, 325, 190, 280, 30, 350][k]; let last = null, dir = null;
+        for (let i = 0; i <= N; i++) {
+          const f = tail + (head - tail) * i / N, a = Math.sin((1 - f) * om) / so, b = Math.sin(f * om) / so, up = 1 + .32 * Math.sin(f * Math.PI) * Math.min(1, om), v = turn([(A[0] * a + B[0] * b) * up, (A[1] * a + B[1] * b) * up, (A[2] * a + B[2] * b) * up]), p = P(v), vis = v[2] > 0 || Math.hypot(v[0], v[1]) > 1.01;
+          if (last && vis && last[2]) { c.strokeStyle = ink(hue, .15 + .85 * i / N, o); c.lineWidth = z; c.beginPath(); c.moveTo(last[0], last[1]); c.lineTo(p[0], p[1]); c.stroke(); dir = Math.atan2(p[1] - last[1], p[0] - last[0]); }
+          last = [p[0], p[1], vis];
+        }
+        if (last && last[2] && dir !== null && q < 1) at(c, last[0], last[1], dir, o.mini ? 4.6 : R * .062, () => { c.fillStyle = o.dark ? '#fff' : '#17182c'; c.beginPath(); [[1.2, 0], [.3, .22], [-.3, 1.05], [-.62, 1.05], [-.2, .2], [-.8, .16], [-1.1, .5], [-1.3, .5], [-1.12, 0], [-1.3, -.5], [-1.1, -.5], [-.8, -.16], [-.2, -.2], [-.62, -1.05], [-.3, -1.05], [.3, -.22]].forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.fill(); });
+      }
+    } },
+    { id: 'bobine', name: 'Cinéphile', n: 100, draw(c, w, h, t, o) {
+      const m = o.mini, dk = o.dark ? '#0b0c16' : '#23243a', S = m ? h * .74 : Math.min(w * .5, h * .27), W = S * 1.32, body = '#f6ead0';
+      // Scènes animées dans les cases de la pellicule.
+      const scene = (k, u) => {
+        const sky = [[228, 268], [18, 46], [195, 165], [285, 330], [205, 225]][k], g = c.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, ink(sky[0], .95, o)); g.addColorStop(1, ink(sky[1], .75, o)); c.fillStyle = g; c.fillRect(0, 0, 1.5, 1);
+        c.fillStyle = body;
+        if (k === 0) { c.beginPath(); c.arc(.98, .42, .27, 0, TAU); c.fill(); c.fillStyle = 'rgba(0,0,0,.16)'; [[.9, .33, .06], [1.06, .5, .08], [.93, .55, .04]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], q[2], 0, TAU); c.fill(); }); at(c, .15 + (u * .32 % 1) * .62, .92 - (u * .32 % 1) * .5, .85, .13, () => { c.fillStyle = '#ff5a36'; c.beginPath(); c.moveTo(0, -1.3); c.quadraticCurveTo(.6, -.3, .4, .7); c.lineTo(-.4, .7); c.quadraticCurveTo(-.6, -.3, 0, -1.3); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(-.3, .75); c.lineTo(.3, .75); c.lineTo(0, 1.3 + .4 * Math.sin(u * 30)); c.fill(); }); }
+        else if (k === 1) { c.beginPath(); c.arc(.75, .62, .24, 0, TAU); c.fill(); c.fillStyle = 'rgba(30,20,40,.85)'; c.fillRect(0, .76, 1.5, .24); const x = 1.5 - (u * .3 % 1) * 2; c.fillRect(x, .5, .09, .3); c.fillRect(x - .13, .58, .3, .06); c.fillRect(x - .13, .5, .06, .1); c.fillRect(x + .12, .46, .06, .15); }
+        else if (k === 2) { c.fillStyle = 'rgba(12,30,60,.85)'; c.beginPath(); c.moveTo(0, 1); for (let x = 0; x <= 1.5; x += .1) c.lineTo(x, .78 + .04 * Math.sin(x * 9 + u * 4)); c.lineTo(1.5, 1); c.fill(); at(c, .75, .74, .07 * Math.sin(u * 2), 1, () => { c.beginPath(); c.moveTo(-.38, -.06); c.lineTo(.42, -.1); c.lineTo(.3, .09); c.lineTo(-.3, .09); c.fill(); c.fillStyle = body; c.fillRect(-.22, -.17, .44, .1); c.fillStyle = '#ff5a36'; [-.15, 0, .15].forEach(x => c.fillRect(x - .03, -.33, .07, .16)); }); }
+        else if (k === 3) { const b = 1 + .12 * Math.pow(Math.abs(Math.sin(u * 3)), 4); at(c, .75, .52, 0, .36 * b, () => { c.fillStyle = '#ff3d6e'; c.beginPath(); c.moveTo(0, .85); c.bezierCurveTo(-1.5, -.1, -.75, -1.15, 0, -.4); c.bezierCurveTo(.75, -1.15, 1.5, -.1, 0, .85); c.fill(); }); }
+        else { const n = 3 - Math.floor(u) % 3, f = u % 1; c.strokeStyle = body; c.lineWidth = .025; c.beginPath(); c.arc(.75, .5, .36, 0, TAU); c.moveTo(.1, .5); c.lineTo(1.4, .5); c.moveTo(.75, .06); c.lineTo(.75, .94); c.stroke(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.moveTo(.75, .5); c.arc(.75, .5, .7, -Math.PI / 2, -Math.PI / 2 + f * TAU); c.fill(); c.fillStyle = body; c.font = '800 .5px ' + FONT; c.save(); c.scale(.01, .01); c.font = '800 52px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 75, 53); c.restore(); }
+      };
+      const strip = (y, rot, v, off, al) => at(c, w / 2, y, rot, 1, () => {
+        const L = Math.hypot(w, m ? 0 : h) / 2 + W, x = ((t * v * S) % (W * 5) + W * 5) % (W * 5), n = Math.ceil(2 * L / W) + 1, i0 = Math.floor((x - L) / W), pf = S * .085, stp = W / 6; c.globalAlpha = al;
+        c.fillStyle = dk; c.fillRect(-L, -S / 2, 2 * L, S);
+        for (let i = i0; i <= i0 + n; i++) {
+          const X = i * W - x; c.save(); c.translate(X + W * .04, -S * .34); c.scale(S * .68, S * .68); const fw = W * .92 / (S * .68); c.beginPath(); c.rect(0, 0, fw, 1); c.clip(); c.scale(fw / 1.5, 1); scene((((i + off) % 5) + 5) % 5, t + i * .37); c.restore(); c.globalAlpha = al;
+          c.fillStyle = o.dark ? '#d9d6e8' : '#fffaf0'; for (let j = 0; j < 6; j++) [-S * .455, S * .37].forEach(yy => c.fillRect(X + j * stp + stp * .28, yy, stp * .44, pf));
+        }
+      });
+      const reel = (x, y, r, a) => at(c, x, y, a, 1, () => {
+        c.fillStyle = dk; c.beginPath(); c.arc(0, 0, r * .9, 0, TAU); c.fill(); c.strokeStyle = ink(265, .5, o); c.lineWidth = r * .02; for (let i = 1; i < 5; i++) { c.beginPath(); c.arc(0, 0, r * (.5 + i * .09), 0, TAU); c.stroke(); }
+        c.fillStyle = ink(46, 1, o); c.beginPath(); c.arc(0, 0, r, 0, TAU); for (let i = 0; i < 5; i++) { const q = i * TAU / 5, X = Math.cos(q) * r * .57, Y = Math.sin(q) * r * .57; c.moveTo(X + r * .25, Y); c.arc(X, Y, r * .25, 0, TAU, true); } c.moveTo(r * .11, 0); c.arc(0, 0, r * .11, 0, TAU, true); c.fill();
+      });
+      if (m) { strip(h / 2, 0, .42, 0, 1); reel(w * .9, h * .5, h * .42, t * 1.1); return; }
+      strip(h * .16, -.16, .3, 2, .9); strip(h * .84, -.16, .3, 4, .9); strip(h * .5, .1, -.42, 0, 1);
+      reel(w * .16, h * .31, S * .42, -t * .9); reel(w * .86, h * .69, S * .42, t * .9);
+    } },
+    { id: 'faune', name: 'Naturaliste', n: 100, draw(c, w, h, t, o) {
+      const m = o.mini, gy = h * (m ? .9 : .7), x0 = m ? w * .64 : w * .5, R = m ? h * .4 : Math.min(w * .3, h * .17), U = m ? h * .56 : Math.min(w * .3, h * .16);
+      const g = c.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, ink(322, .26, o)); g.addColorStop(.6, ink(18, .34, o)); g.addColorStop(1, ink(44, .5, o)); c.fillStyle = g; c.fillRect(0, 0, w, gy);
+      c.fillStyle = ink(42, 1, o); c.beginPath(); c.arc(x0, gy - R * .75, R, 0, TAU); c.fill(); [1.25, 1.55].forEach(k => { c.fillStyle = ink(38, .14, o); c.beginPath(); c.arc(x0, gy - R * .75, R * k, 0, TAU); c.fill(); });
+      const far = (v, gap, f) => { const n = Math.ceil(w / gap) + 2, off = (t * v) % gap, k0 = Math.floor(t * v / gap); for (let i = -1; i < n; i++) f(i * gap - off, i + k0); };
+      c.fillStyle = ink(350, .4, o); c.beginPath(); c.moveTo(0, gy); for (let x = 0; x <= w + 12; x += 12) { const q = (x + t * U * .12) / U; c.lineTo(x, gy - U * (.2 + .13 * Math.sin(q * .9) + .07 * Math.sin(q * 2.3))); } c.lineTo(w, gy); c.fill(); // collines
+      const tree = o.dark ? 'rgba(58,28,60,' : 'rgba(86,46,70,';
+      far(U * .32, U * 3.1, (x, k) => { const s = U * (.75 + .4 * rand(k + 3)); x += rand(k) * U * 1.4; c.strokeStyle = c.fillStyle = tree + '.9)'; c.lineCap = 'round'; c.lineWidth = s * .06; c.beginPath(); c.moveTo(x, gy); c.lineTo(x + s * .05, gy - s * .55); c.lineTo(x - s * .28, gy - s * .92); c.moveTo(x + s * .05, gy - s * .55); c.lineTo(x + s * .32, gy - s * .9); c.stroke(); c.beginPath(); c.ellipse(x, gy - s, s * .62, s * .13, 0, 0, TAU); c.ellipse(x + s * .2, gy - s * 1.1, s * .4, s * .1, 0, 0, TAU); c.fill(); });
+      for (let i = 0; i < 6; i++) { const x = (w * 1.2 - ((t * U * .28 + i * U * .42) % (w * 1.4))), y = h * (m ? .2 : .2) + (i % 3) * U * .13 + Math.sin(t + i) * 3, f = Math.sin(t * 7 + i) * .5, s = U * .1; c.strokeStyle = tree + '1)'; c.lineWidth = m ? 1.3 : 2.4; c.beginPath(); c.moveTo(x - s, y - s * f); c.quadraticCurveTo(x - s * .4, y - s * .5, x, y); c.quadraticCurveTo(x + s * .4, y - s * .5, x + s, y - s * f); c.stroke(); } // oiseaux
+      c.fillStyle = tree + (o.dark ? '1)' : '.95)'); c.fillRect(0, gy, w, h - gy);
+      // La troupe : dessinée à part, pour découper les rayures et les taches sans trouer le décor.
+      const cv = once('troupe' + (m ? 1 : 0), () => document.createElement('canvas')), d = Math.min(2, window.devicePixelRatio || 1), H = Math.ceil(U * 2.4), ww = Math.round(w * d), hh = Math.round(H * d); if (cv.width !== ww || cv.height !== hh) { cv.width = ww; cv.height = hh; }
+      const q = cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, ww, hh); q.setTransform(d, 0, 0, d, 0, 0); const span = Math.max(w + U * 3, U * 1.75 * 6);
+      for (let i = 0; i < 6; i++) { const x = ((t * U * .62 + i * span / 6) % span) - U * 1.5, k = [0, 3, 1, 5, 2, 4][i], s = U * BEASTS[k].s * (m ? .74 : .9); q.save(); q.translate(x, H - 1); q.scale(s, s); q.fillStyle = q.strokeStyle = o.dark ? '#150d1f' : '#2b1a33'; beast(q, k, t + i * .4, o); q.restore(); }
+      c.drawImage(cv, 0, gy - H + (m ? 2 : U * .06), w, H);
+      far(U * .95, U * .2, (x, k) => { const s = U * (.08 + .13 * rand(k)); c.strokeStyle = ink(40 + rand(k + 4) * 60, .75, o); c.lineWidth = m ? 1.1 : 2; c.beginPath(); c.moveTo(x, gy + U * .1); c.quadraticCurveTo(x, gy + U * .1 - s * .6, x + s * .5, gy + U * .1 - s); c.stroke(); }); // herbes
+    } }
+  ];
+  const BY = {}; LIST.concat(RARE, DAILY, EVENT, COUNT).forEach(f => { BY[f.id] = f; });
   const isRare = id => RARE.some(f => f.id === id);
   const has = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id);
 
@@ -860,5 +978,5 @@
     const left = daily && not(DAILY).length ? not(DAILY) : not(LIST).length ? not(LIST) : not(all), from = left.length ? left : all;
     return from[Math.floor(Math.random() * from.length)].id;
   }
-  window.WDFx = { borders: BORDERS.map(b => ({ id: b.id, name: b.name })), hasBd: hasBd, bdName: bdName, setBorder: setBorder, list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
+  window.WDFx = { borders: BORDERS.map(b => ({ id: b.id, name: b.name })), hasBd: hasBd, bdName: bdName, setBorder: setBorder, list: LIST.map(f => ({ id: f.id, name: f.name })), rare: RARE.map(f => ({ id: f.id, name: f.name })), daily: DAILY.map(f => ({ id: f.id, name: f.name })), event: EVENT.map(f => ({ id: f.id, name: f.name, how: f.how, bonus: f.bonus || 0 })), count: COUNT.map(f => ({ id: f.id, name: f.name, n: f.n })), eventOn: now => eventOn(now).map(f => f.id), rareOpen: rareOpen, isRare: isRare, name: id => (has(id) ? BY[id].name : ''), has: has, paint: paint, set: set, fill: fill, forget: forget, pick: pick, dark: isDark, calm: isCalm };
 })();

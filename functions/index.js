@@ -538,6 +538,30 @@ async function grantBorder(uid, v) {
   await db.ref('users/' + uid + '/bd/' + id).transaction(t => t || Date.now());
   logger.info('Bordure gagnée', { uid, id, bonus: v.bonus });
 }
+// Bannières à compteur (liste COUNT de fx.js) : n bonnes réponses d'un thème, toutes parties de quiz confondues. Compteurs : users/<uid>/qn/<id>.
+const FX_COUNT = [{ id: 'globe', cats: ['drapeau', 'capitale'], n: 100 }, { id: 'bobine', cats: ['film'], n: 100 }, { id: 'faune', cats: ['animal'], n: 100 }];
+// Thème de chaque question, lu dans la banque du site et gardé en mémoire (relu si une question est inconnue, au plus toutes les 10 minutes).
+let quizCats = null, quizCatsAt = 0;
+async function loadQuizCats() {
+  const r = await fetch('https://wikiduel.ch/quiz-data/questions.json', { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('banque de questions : HTTP ' + r.status);
+  quizCats = new Map((await r.json()).items.map(i => [i.id, i.c])); quizCatsAt = Date.now();
+}
+async function countAnswers(uid, v) {
+  try {
+    const ids = String(v.q || '').split(','), marks = String(v.marks || '');
+    if (!v.q || ids.length !== marks.length) return;
+    const good = [...new Set(ids.filter((id, i) => marks[i] === '1'))]; // une même question ne compte qu'une fois par partie
+    if (!good.length) return;
+    if (!quizCats || (good.some(id => !quizCats.has(id)) && Date.now() - quizCatsAt > 6e5)) await loadQuizCats();
+    for (const f of FX_COUNT) {
+      const k = good.filter(id => f.cats.includes(quizCats.get(id))).length;
+      if (!k) continue;
+      const n = (await db.ref('users/' + uid + '/qn/' + f.id).transaction(x => Math.min(f.n, (x || 0) + k))).snapshot.val();
+      if (n >= f.n) await db.ref('users/' + uid + '/fx/' + f.id).transaction(t => t || Date.now());
+    }
+  } catch (e) { logger.error('Compteurs du quiz', { uid, message: e.message }); }
+}
 async function grantFx(uid, v, daily) {
   await grantEvent(uid, v);
   await grantBorder(uid, v);
@@ -553,6 +577,7 @@ exports.quizSoloXp = onValueCreated(Object.assign({ ref: '/quizSolo/{uid}/{id}' 
   if (!db) db = admin.database();
   const v = event.data.val() || {};
   await grantFx(event.params.uid, v);
+  await countAnswers(event.params.uid, v);
   await countGame('quiz');
   await awardQuiz(event.params.uid, v.score, v.name);
 });
@@ -560,6 +585,7 @@ exports.quizDailyXp = onValueCreated(Object.assign({ ref: '/quizDaily/{date}/{ui
   if (!db) db = admin.database();
   const v = event.data.val() || {};
   await grantFx(event.params.uid, v, true);
+  await countAnswers(event.params.uid, v);
   await countGame('quiz');
   const name = (await db.ref('quizDaily/' + event.params.date + '/' + event.params.uid + '/name').once('value')).val();
   await awardQuiz(event.params.uid, v.score, name);

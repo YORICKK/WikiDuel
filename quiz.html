@@ -623,6 +623,7 @@ const CAPITAL = Object.assign({}, CAPITAL_1, ...Object.values(CAPITAL_FROM));
 const capitalsAt = d => Object.assign({}, CAPITAL_1, ...Object.keys(CAPITAL_FROM).filter(k => d >= k).map(k => CAPITAL_FROM[k]));
 // Au plus une question de chaque groupe par partie, bonus compris (quiz du jour : à partir de cette date).
 const STOCK_SINCE = '2026-12-26';
+const GENRE_SINCE = '2026-12-31'; // personnalités : quatre femmes ou quatre hommes (quiz du jour : à partir de cette date)
 const LIMIT_SINCE = '2026-12-25', LIMITED = [['fleuve', 'montagne'], ['jeuvideo']];
 const S = { clockOffset: 0, bank: null };
 const store = {
@@ -750,7 +751,13 @@ function buildQuiz(seed, day, theme, opt) {
     const kin = (!day || day >= LIMIT_SINCE) ? all.filter(it => it.k === ans.k) : all;
     const close = kin.filter(it => it.id !== ans.id && it.r < lim + 20), tough = close.filter(it => it.r >= floor);
     const near = tough.length >= 3 ? tough : close;
-    const others = shuffle((near.length >= 3 ? near : kin.filter(it => it.id !== ans.id)).slice()).slice(0, 3);
+    let from = near.length >= 3 ? near : kin.filter(it => it.id !== ans.id);
+    if (ans.g && (!day || day >= GENRE_SINCE)) {
+      // Quatre femmes ou quatre hommes, pour ne pas deviner par élimination : même domaine, élargi (sport, puis tous) s'il n'y a pas assez de noms.
+      const same = all.filter(it => it.g === ans.g && it.id !== ans.id), sport = k => k === 'foot' || k === 'sportif';
+      from = [near.filter(it => it.g === ans.g), same.filter(it => it.k === ans.k), same.filter(it => sport(ans.k) && sport(it.k)), same].find((l, i) => l.length >= (i < 3 ? 4 : 3)) || from;
+    }
+    const others = shuffle(from.slice()).slice(0, 3);
     const opts = shuffle([ans].concat(others));
     return { cat, ans, opts, good: opts.indexOf(ans) };
   });
@@ -842,6 +849,7 @@ const ready = (async () => {
   db.ref('users/' + uid + '/bd').on('value', s => { S.bd = s.val() || {}; renderBanners(); }, () => {});
   db.ref('users/' + uid + '/border').on('value', s => { S.border = s.val(); WDFx.forget(uid); renderBanners(); }, () => {});
   db.ref('users/' + uid + '/fx').on('value', s => { S.fx = s.val() || {}; renderBanners(); }, () => {});
+  db.ref('users/' + uid + '/qn').on('value', s => { S.qn = s.val() || {}; renderBanners(); }, () => {}); // compteurs des bannières spéciales
   db.ref('users/' + uid + '/banner').on('value', s => { S.banner = s.val(); WDFx.forget(uid); renderBanners(); }, () => {});
 })();
 Promise.all([ready, bankReady]).then(() => {
@@ -857,8 +865,8 @@ Promise.all([ready, bankReady]).then(() => {
 const BN = { page: 'bn', tab: 's1' };
 function renderBanners() {
   const own = S.fx || {}, bd = S.bd || {}, now = serverNow(), got = l => l.filter(f => own[f.id]).length, on = WDFx.eventOn(now);
-  const s1 = WDFx.list, left = s1.length - got(s1), daily = WDFx.daily, events = WDFx.event.filter(f => own[f.id] || f.bonus || on.includes(f.id));
-  const n = got(s1.concat(WDFx.rare, daily, WDFx.event)), nb = WDFx.borders.filter(b => bd[b.id]).length;
+  const cnt = WDFx.count /* bannières à compteur */, s1 = WDFx.list, left = s1.length - got(s1), daily = WDFx.daily, events = WDFx.event.filter(f => own[f.id] || f.bonus || on.includes(f.id));
+  const n = got(s1.concat(WDFx.rare, daily, WDFx.event, cnt)), nb = WDFx.borders.filter(b => bd[b.id]).length;
   WDFx.set($('accCard'), S.banner); WDFx.setBorder($('accCard'), S.border);
   $('bnBtn').hidden = $('bnLink').hidden = !(n || nb);
   if (!$('results').hidden) renderFxCard();
@@ -872,9 +880,10 @@ function renderBanners() {
   $('bnPrevTxt').textContent = [WDFx.name(S.banner) || 'Sans bannière', WDFx.bdName(S.border) ? 'bordure ' + WDFx.bdName(S.border) : 'sans bordure'].join(' · ');
   WDFx.set($('bnPrev'), S.banner); WDFx.setBorder($('bnPrev'), S.border);
   // Ce qui n'est pas encore gagné reste secret : ni nom, ni aperçu.
-  const lock = '<li class="bn lock"><span class="bn-pic" aria-hidden="true">?</span><b>À débloquer</b></li>';
+  // Bannières à compteur : seulement un compteur, sans dire ce qu'il compte.
+  const lock = f => '<li class="bn lock"><span class="bn-pic" aria-hidden="true">?</span><b>' + (f.n ? Math.min(f.n, (S.qn || {})[f.id] || 0) + '/' + f.n : 'À débloquer') + '</b></li>';
   const btn = (id, cur) => '<button type="button" class="btn small' + (cur === id ? ' ghost' : ' quiz') + '" data-eq="' + id + '">' + (cur === id ? 'Retirer' : 'Équiper') + '</button>';
-  const grid = (l, has, tile) => '<ul class="bn-grid">' + l.filter(f => has[f.id]).map(tile).join('') + l.filter(f => !has[f.id]).map(() => lock).join('') + '</ul>';
+  const grid = (l, has, tile) => '<ul class="bn-grid">' + l.filter(f => has[f.id]).map(tile).join('') + l.filter(f => !has[f.id]).map(lock).join('') + '</ul>';
   $('bnTabs').hidden = isBd;
   if (isBd) {
     $('bnList').innerHTML = grid(WDFx.borders, bd, b => '<li class="bn' + (S.border === b.id ? ' on' : '') + '"><span class="bn-pic" data-bd="' + b.id + '" aria-hidden="true"></span><b>' + esc(b.name) + '</b>' + btn(b.id, S.border) + '</li>') +
@@ -886,7 +895,7 @@ function renderBanners() {
     ['s1', 'Série 1', s1, left ? 'Chaque 10/10 en solo en débloque une.' : 'Série complète, bravo\u00a0!'],
     ['s2', 'Série 2', WDFx.rareOpen(now) ? WDFx.rare : [], got(WDFx.rare) === WDFx.rare.length ? 'Tu les as toutes, bravo\u00a0!' : left ? 'Des bannières rares, une fois la série 1 complète. Il t’en manque ' + left + '.' : 'Chaque 10/10 en débloque maintenant une.'],
     ['jour', 'Quiz du jour', daily, got(daily) === daily.length ? 'Tu les as toutes, bravo\u00a0!' : 'Des bannières secrètes, à gagner seulement avec un 10/10 au quiz du jour.'],
-    ['event', 'Événements', events, events.map(f => esc(f.how)).join(' ')]
+    ['event', 'Spécial', events.concat(cnt), events.map(f => esc(f.how)).concat(got(cnt) < cnt.length ? 'Les autres sont des bannières mystère\u00a0: joue au quiz et regarde les compteurs monter.' : []).join(' ')]
   ].filter(t => t[2].length), cur = tabs.find(t => t[0] === BN.tab) || tabs[0];
   $('bnTabs').innerHTML = tabs.map(t => '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t === cur) + '">' + t[1] + '<small>' + got(t[2]) + '/' + t[2].length + '</small></button>').join('');
   $('bnList').innerHTML = '<p>' + cur[3] + '</p>' + grid(cur[2], own, f => '<li class="bn' + (S.banner === f.id ? ' on' : '') + '"><button type="button" class="bn-pic" data-see="' + f.id + '" aria-label="Voir en grand : ' + esc(f.name) + '"></button><b>' + esc(f.name) + '</b>' + btn(f.id, S.banner) + '</li>');
@@ -912,7 +921,7 @@ function renderFxCard() {
   const g = G, box = $('rFx'), end = !!(g && g.over), bdAll = WDFx.borders.every(b => (S.bd || {})[b.id]);
   // Bordure : tirée par le serveur, elle arrive un instant après la fin de la partie.
   const bds = end && g.bonus > 0 && g.bdOld ? Object.keys(S.bd || {}).filter(id => !g.bdOld[id] && WDFx.hasBd(id)) : [];
-  const won = bds.map(id => 'border:' + id).concat((end ? (g.fxNew ? [g.fx] : []).concat(g.evNew || []) : []).map(id => 'banner:' + id));
+  const won = bds.map(id => 'border:' + id).concat((end ? (g.fxNew ? [g.fx] : []).concat(g.evNew || [], g.fxOld ? WDFx.count.map(f => f.id).filter(id => (S.fx || {})[id] && !g.fxOld[id]) : []) : []).map(id => 'banner:' + id));
   $('rBd').hidden = !(end && g.bonusOn && g.bonus > 0 && g.mode !== 'friends' && !bds.length && !bdAll);
   if (!$('rBd').hidden) $('rBd').textContent = 'Mort subite\u00a0: ' + g.bonus + ' chance' + (g.bonus > 1 ? 's' : '') + ' sur ' + BONUS_MAX + ' de gagner une bordure.';
   box.hidden = !won.length;
@@ -1251,6 +1260,7 @@ function finish() {
   G.bonus = G.bonusOn ? bonusCount(G) : 0;
   // Cadeau d'événement : pour toute partie terminée (en salon, si on a joué), donné par le serveur.
   G.evNew = G.mode !== 'friends' || G.res.some(r => r) ? WDFx.eventOn(serverNow()).concat(WDFx.event.filter(f => f.bonus && G.bonus >= f.bonus).map(f => f.id)).filter(id => !(S.fx && S.fx[id])) : [];
+  G.fxOld = Object.assign({}, S.fx); // bannières déjà gagnées (à compteur : donnée par le serveur juste après la partie)
   G.bdOld = Object.assign({}, S.bd); // bordures déjà gagnées avant cette partie
   G.fxNew = !!(G.bonusOn && WDFx.has(G.fx) && !(S.fx && S.fx[G.fx]));
   G.played = G.bonusOn ? Math.min(G.qs.length, G.i + 1) : n; // questions affichées dans le récapitulatif // questions jouées, pour « Mes parties »

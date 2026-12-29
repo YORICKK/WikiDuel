@@ -184,6 +184,23 @@ async function describe(list) {
   return list.filter(x => !x.bad && x.thumb);
 }
 
+// Personnalités : g = 'f' ou 'h' d'après Wikidata (P21), pour proposer quatre femmes ou quatre hommes. Rien pour les groupes.
+async function addGender(items) {
+  const todo = items.filter(i => i.c === 'personne' && !i.g && i.k !== 'groupe');
+  for (let i = 0; i < todo.length; i += 40) {
+    const part = todo.slice(i, i + 40);
+    const j = await getJSON('https://fr.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageprops&ppprop=wikibase_item&titles=' + encodeURIComponent(part.map(x => x.t).join('|')));
+    const id = new Map(Object.values(j.query.pages || {}).map(p => [p.title, (p.pageprops || {}).wikibase_item])), to = new Map((j.query.redirects || []).concat(j.query.normalized || []).map(r => [r.from, r.to]));
+    const ids = part.map(x => { let t = x.t; for (let n = 0; n < 3 && to.has(t); n++) t = to.get(t); return id.get(t); });
+    const e = (await getJSON('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&ids=' + ids.filter(Boolean).join('|'))).entities || {};
+    part.forEach((x, k) => {
+      const c = ((e[ids[k]] || {}).claims || {}).P21, v = c && c[0].mainsnak.datavalue && c[0].mainsnak.datavalue.value.id;
+      if (v === 'Q6581072') x.g = 'f'; else if (v === 'Q6581097') x.g = 'h'; else console.warn('  ? femme ou homme à indiquer à la main (champ g) : ' + x.l);
+    });
+    await sleep(2000);
+  }
+}
+
 // tools/quiz-extra.json : éléments choisis et contrôlés à la main (films, et ajouts aux jeux vidéo et tableaux).
 // Films : jamais d'affiche ni d'image protégée, seulement des photos libres (objets, costumes, lieux) ou des films du domaine public.
 // « r » : rang de notoriété ; « since » : absents des quiz du jour d'avant cette date.
@@ -253,10 +270,11 @@ function planMondays(list) {
       fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
       await sleep(400);
     }
-    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), ...(x.k ? { k: x.k } : {}), ...(x.since ? { since: x.since } : {}), ...(x.from ? { from: x.from } : {}) });
+    items.push({ id: x.id, c: x.c, l: x.l, t: x.t, d: x.d, r: x.r, cr: x.credit, src: x.page, ...(x.lu ? { lu: x.lu } : {}), ...(x.k ? { k: x.k } : {}), ...(x.g ? { g: x.g } : {}), ...(x.since ? { since: x.since } : {}), ...(x.from ? { from: x.from } : {}) });
   }
   // Domaine des personnalités : les mauvaises réponses sont prises dans le même domaine.
   items.forEach(i => { if (i.c === 'personne' && !i.k) { const k = Object.keys(KIND).find(k => KIND[k].includes(i.l)); if (k) i.k = k; } });
+  await addGender(items);
   cats.personne.one = CATS.personne.one;
   fs.writeFileSync(path.join(OUT, 'questions.json'), JSON.stringify({ v: 1, cats, items }));
   console.log('Total :', items.length, 'éléments');
